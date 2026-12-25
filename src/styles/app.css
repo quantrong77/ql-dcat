@@ -243,3 +243,4 @@ h1 { margin: 0 0 12px; font-size: clamp(1.5rem, 3vw, 2rem); }
 .bb-items td strong { white-space: nowrap; }
 .bb-items input[name="kiem_tra_ngoai"], .bb-items input[name="nguyen_nhan"] { min-width: 130px; }
 @media (max-width: 720px) { .bb-items td strong { white-space: normal; } .bb-items input, .bb-items select { min-width: 0; } }
+.tool-hint { margin: -4px 0 4px; color: var(--muted); font-size: .86rem; }

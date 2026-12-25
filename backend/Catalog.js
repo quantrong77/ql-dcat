@@ -4,7 +4,7 @@
  */
 var DC_FIELDS = ['vi_tri', 'ma_hieu', 'loai', 'cap_kv', 'hieu', 'kieu', 'nam_sx', 'so_seri'];
 var TRANG_THAI = { chua_tn: 'Chưa thí nghiệm', dang_dung: 'Đang sử dụng', khong_dat: 'Không đạt', hu_hong: 'Hư hỏng', da_huy: 'Đã hủy' };
-var BIEN_DONG = { cap_moi: 'Cấp mới', hu_hong: 'Hư hỏng', dieu_chuyen: 'Điều chuyển', huy: 'Hủy', khoi_phuc: 'Đưa lại sử dụng' };
+var BIEN_DONG = { cap_moi: 'Cấp mới', hu_hong: 'Hư hỏng', dieu_chuyen: 'Điều chuyển', huy: 'Hủy', khoi_phuc: 'Đưa lại sử dụng', doi_ma: 'Đổi mã hiệu' };
 var MAU_BIEN_BAN = ['BBTN_GUB', 'BBTN_THAM', 'BBTN_GHE', 'BBTN_DAY', 'BBKD_SAO'];
 var TRUC_THUOC = ['TTĐLĐ', 'TTĐKH'];
 var MA_RE = /^[A-Za-z0-9ĐđÀ-ỹ_-]{2,20}$/;
@@ -39,6 +39,14 @@ function cell_(column, value) { return toCellValue_(column, value); }
 
 /* ---------- Kiểm tra dữ liệu (hàm thuần, có test) ---------- */
 
+/** Mã đã có ở dụng cụ khác (chưa hủy) của đơn vị? Dụng cụ đã hủy nhường mã cho dụng cụ thay thế. */
+function codeInUse(all, unit, ma, exceptId) {
+  return (all || []).some(function (d) {
+    return str_(d.don_vi_ql) === str_(unit) && str_(d.ma_hieu).toUpperCase() === str_(ma).toUpperCase() &&
+      str_(d.trang_thai) !== 'da_huy' && str_(d.id) !== str_(exceptId);
+  });
+}
+
 /** ctx = { existing (dòng cũ hoặc null), all (mọi dụng cụ), donVi, loai (mảng mã), scope } → mảng lỗi. */
 function validateDungCu(input, ctx) {
   var errors = [];
@@ -55,13 +63,7 @@ function validateDungCu(input, ctx) {
   else if (ma.length > 60) errors.push('Mã hiệu quá dài.');
   var loai = str_(input.loai);
   if (ctx.loai.indexOf(loai) < 0) errors.push('Chọn loại dụng cụ.');
-  if (ma && unit) {
-    var dup = ctx.all.some(function (d) {
-      return str_(d.don_vi_ql) === unit && str_(d.ma_hieu).toUpperCase() === ma.toUpperCase() &&
-        (!ctx.existing || str_(d.id) !== str_(ctx.existing.id));
-    });
-    if (dup) errors.push('Đơn vị đã có dụng cụ mã ' + ma + '.');
-  }
+  if (ma && unit && codeInUse(ctx.all, unit, ma, ctx.existing && ctx.existing.id)) errors.push('Đơn vị đã có dụng cụ mã ' + ma + '.');
   var nam = str_(input.nam_sx);
   if (nam && !/^(19|20)\d{2}$/.test(nam) && !/^\d{1,2}[-/](19|20)\d{2}$/.test(nam)) errors.push('Năm sản xuất dạng 2022 hoặc 11-2019.');
   ['vi_tri', 'hieu', 'kieu', 'so_seri'].forEach(function (k) { if (str_(input[k]).length > 120) errors.push('Trường ' + k + ' quá dài.'); });
@@ -97,9 +99,17 @@ function applyBienDong(input, dc, ctx) {
     else if (ctx.donVi.indexOf(den) < 0) errors.push('Đơn vị nhận không tồn tại.');
     else if (den === str_(dc.don_vi_ql)) errors.push('Đơn vị nhận trùng đơn vị hiện tại.');
     patch.don_vi_ql = den;
+    var moi = str_(input.ma_hieu_moi);
+    if (moi.length > 60) errors.push('Mã hiệu mới quá dài.');
+    var maNhan = moi || str_(dc.ma_hieu);
+    if (den && ctx.all && codeInUse(ctx.all, den, maNhan, dc.id)) {
+      errors.push('Đơn vị nhận đã có dụng cụ mã ' + maNhan + (moi ? '.' : ', hãy đặt mã hiệu mới.'));
+    }
+    if (moi && moi !== str_(dc.ma_hieu)) patch.ma_hieu = moi;
   }
   var ghiChu = str_(input.ghi_chu);
   if (ghiChu.length > 500) errors.push('Ghi chú quá dài.');
+  if (patch.ma_hieu) ghiChu = renameNote(dc.ma_hieu, patch.ma_hieu, ghiChu);
   if ((loai === 'hu_hong' || loai === 'huy') && !ghiChu) errors.push('Ghi rõ lý do.');
   if (errors.length) return { errors: errors };
   return {
@@ -107,6 +117,10 @@ function applyBienDong(input, dc, ctx) {
     patch: patch,
     record: { dung_cu_id: str_(dc.id), loai: loai, tu_don_vi: str_(dc.don_vi_ql), den_don_vi: den, ngay: ngay, ghi_chu: ghiChu }
   };
+}
+
+function renameNote(oldMa, newMa, note) {
+  return 'Đổi mã ' + str_(oldMa) + ' → ' + str_(newMa) + (str_(note) ? '. ' + str_(note) : '');
 }
 
 function validateDonViQL(input, isNew) {
@@ -191,6 +205,10 @@ function handleDungCuSave(payload, user) {
     row.trang_thai = 'chua_tn';
   }
   dbUpsertMany('DungCu', 'id', [row], cell_, { created_at: now });
+  if (existing && str_(existing.ma_hieu) !== row.ma_hieu) {
+    dbUpsertMany('BienDong', 'id', [{ id: newId_('BD-'), dung_cu_id: row.id, loai: 'doi_ma', tu_don_vi: str_(existing.don_vi_ql), den_don_vi: str_(existing.don_vi_ql),
+      ngay: todayVN_(), ghi_chu: renameNote(existing.ma_hieu, row.ma_hieu, payload.ghi_chu), nguoi_ghi: user.email }], cell_);
+  }
   if (!existing) {
     dbUpsertMany('BienDong', 'id', [{ id: newId_('BD-'), dung_cu_id: row.id, loai: 'cap_moi', tu_don_vi: '', den_don_vi: row.don_vi_ql,
       ngay: todayVN_(), ghi_chu: str_(payload.ghi_chu), nguoi_ghi: user.email }], cell_);
@@ -205,7 +223,7 @@ function handleBienDongSave(payload, user) {
   payload = payload || {};
   var id = str_(payload.dung_cu_id);
   var dc = dbFind('DungCu', function (d) { return str_(d.id) === id; })[0];
-  var r = applyBienDong(payload, dc ? plainRow_(dc) : null, { scope: user.scope, donVi: codes_('DonViQL'), today: todayVN_() });
+  var r = applyBienDong(payload, dc ? plainRow_(dc) : null, { scope: user.scope, donVi: codes_('DonViQL'), today: todayVN_(), all: dbAll('DungCu') });
   if (r.errors.length) throw vError_(r.errors);
   var patch = r.patch;
   patch.id = id;
@@ -284,7 +302,7 @@ function handleLoaiDCSave(payload, user) {
 
 if (typeof module !== 'undefined') {
   module.exports = {
-    vnDate_: vnDate_, plainRow_: plainRow_, validateDungCu: validateDungCu, applyBienDong: applyBienDong,
+    vnDate_: vnDate_, plainRow_: plainRow_, validateDungCu: validateDungCu, applyBienDong: applyBienDong, codeInUse: codeInUse,
     validateDonViQL: validateDonViQL, validateDonViTN: validateDonViTN, validateLoaiDC: validateLoaiDC, parseEmails: parseEmails,
     TRANG_THAI: TRANG_THAI, BIEN_DONG: BIEN_DONG
   };

@@ -126,3 +126,30 @@ describe('permissions for phase 5 routes', () => {
     expect(globalThis.handleDungCuSave).not.toHaveBeenCalled();
   });
 });
+
+describe('tool codes can change', () => {
+  const base = { donVi: ['ĐZLH', 'ĐZKN'], loai: ['GANG'], scope: '*' };
+  const all = [
+    { id: 'A', ma_hieu: 'G-01', don_vi_ql: 'ĐZLH', trang_thai: 'da_huy' },
+    { id: 'B', ma_hieu: 'G-02', don_vi_ql: 'ĐZLH', trang_thai: 'dang_dung' },
+    { id: 'C', ma_hieu: 'G-02', don_vi_ql: 'ĐZKN', trang_thai: 'dang_dung' }
+  ];
+  it('lets a replacement reuse the code of a cancelled tool but not of a live one', () => {
+    expect(C.validateDungCu({ don_vi_ql: 'ĐZLH', ma_hieu: 'g-01', loai: 'GANG' }, { ...base, all })).toEqual([]);
+    expect(C.validateDungCu({ don_vi_ql: 'ĐZLH', ma_hieu: 'G-02', loai: 'GANG' }, { ...base, all }).join(' ')).toContain('đã có');
+  });
+  it('lets an existing tool be renamed', () => {
+    const existing = all[1];
+    expect(C.validateDungCu({ ma_hieu: 'GCĐ-ĐZLH-02', loai: 'GANG' }, { ...base, all, existing })).toEqual([]);
+  });
+  it('renames on transfer and blocks a clash at the receiving unit', () => {
+    const ctx = { ...base, today: '2026-12-25', all };
+    const dc = all[1];
+    const clash = C.applyBienDong({ loai: 'dieu_chuyen', ngay: '2026-12-25', den_don_vi: 'ĐZKN' }, dc, ctx);
+    expect(clash.errors.join(' ')).toContain('hãy đặt mã hiệu mới');
+    const r = C.applyBienDong({ loai: 'dieu_chuyen', ngay: '2026-12-25', den_don_vi: 'ĐZKN', ma_hieu_moi: 'G-15', ghi_chu: 'Bổ sung' }, dc, ctx);
+    expect(r.errors).toEqual([]);
+    expect(r.patch).toEqual({ don_vi_ql: 'ĐZKN', ma_hieu: 'G-15' });
+    expect(r.record.ghi_chu).toBe('Đổi mã G-02 → G-15. Bổ sung');
+  });
+});
