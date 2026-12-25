@@ -1,1 +1,254 @@
-export function render(el) { el.innerHTML = '<h1>Kế hoạch</h1><p>Đang xây dựng</p>'; }
+// Kế hoạch thí nghiệm, kiểm định định kỳ: dụng cụ đến hạn theo đơn vị, đợt thí nghiệm, đăng ký số lượng.
+import { escapeHtml as esc } from '../util/html.js';
+import { fmtDate, normalizeText } from './thietbi.js';
+
+export const BAND = {
+  qua_han: 'Quá hạn',
+  gap: 'Gấp đến hạn',
+  con: 'Còn thời gian',
+  chua_co: 'Chưa có ngày thí nghiệm'
+};
+export const DOT_STATE = { mo: 'Đang đăng ký', dong: 'Đã khóa đăng ký', xong: 'Đã thí nghiệm xong' };
+const NUM = ['so_luong', 'bo_sung', 'huy'];
+
+const unitName = (dm, ma) => (dm.donViQl || []).find((u) => u.ma === ma)?.ten || ma;
+const loaiName = (dm, ma) => (dm.loaiDc || []).find((l) => l.ma === ma)?.ten || ma;
+const has = (user, p) => (user.perms || []).includes(p);
+
+export function daysText(n) {
+  if (n === null || n === undefined || n === '') return 'Chưa có ngày';
+  if (n < 0) return `Quá ${-n} ngày`;
+  if (n === 0) return 'Đến hạn hôm nay';
+  return `Còn ${n} ngày`;
+}
+
+export function filterDue(rows = [], f = {}, dm = {}) {
+  const q = normalizeText(f.q || '').trim();
+  return rows.filter((r) => (!f.muc || r.muc === f.muc) &&
+    (!f.donVi || r.don_vi_ql === f.donVi) &&
+    (!f.loai || r.loai === f.loai) &&
+    (!f.truoc || (r.ngay_tn_tiep && r.ngay_tn_tiep <= f.truoc) || !r.ngay_tn_tiep) &&
+    (!q || normalizeText(`${r.ma_hieu} ${loaiName(dm, r.loai)} ${unitName(dm, r.don_vi_ql)}`).includes(q)));
+}
+
+export function countBands(rows = []) {
+  const c = { qua_han: 0, gap: 0, con: 0, chua_co: 0 };
+  rows.forEach((r) => { c[r.muc] = (c[r.muc] || 0) + 1; });
+  return c;
+}
+
+/** Nhóm theo đơn vị, đơn vị gấp nhất lên trước (dụng cụ chưa có ngày coi như đến hạn hôm nay). */
+export function groupByUnit(rows = []) {
+  const map = new Map();
+  rows.forEach((r) => { if (!map.has(r.don_vi_ql)) map.set(r.don_vi_ql, []); map.get(r.don_vi_ql).push(r); });
+  return [...map.entries()].map(([don_vi_ql, list]) => {
+    const dated = list.filter((r) => r.ngay_tn_tiep);
+    const first = dated.length ? dated.reduce((a, b) => (b.ngay_tn_tiep < a.ngay_tn_tiep ? b : a)) : null;
+    const undated = list.length - dated.length;
+    const urgency = Math.min(first ? first.con_ngay : Infinity, undated ? 0 : Infinity);
+    return { don_vi_ql, rows: list, som_nhat: first ? first.ngay_tn_tiep : null, con_ngay: first ? first.con_ngay : null, undated, urgency };
+  }).sort((a, b) => a.urgency - b.urgency || String(a.don_vi_ql).localeCompare(String(b.don_vi_ql)));
+}
+
+/** Các dòng đăng ký của một đơn vị: mọi loại đang dùng; số lượng TN mặc định = gợi ý khi đơn vị chưa đăng ký. */
+export function dangKyRows(dk = {}, unit, loaiDc = []) {
+  const mine = (dk.dangKy || []).filter((r) => r.don_vi_ql === unit);
+  const fresh = !mine.length;
+  return loaiDc.map((l) => {
+    const r = mine.find((x) => x.loai === l.ma) || {};
+    const goiY = (dk.goiY || {})[`${unit}|${l.ma}`] || 0;
+    return {
+      loai: l.ma, ten: l.ten, goi_y: goiY,
+      so_luong: fresh ? goiY : Number(r.so_luong) || 0,
+      bo_sung: Number(r.bo_sung) || 0, huy: Number(r.huy) || 0, ghi_chu: r.ghi_chu || ''
+    };
+  });
+}
+
+/** Tổng đăng ký theo loại trên mọi đơn vị (cho người thí nghiệm chuẩn bị đợt). */
+export function totals(dangKy = []) {
+  const t = {};
+  dangKy.forEach((r) => {
+    const x = t[r.loai] || (t[r.loai] = { loai: r.loai, so_luong: 0, bo_sung: 0, huy: 0, don_vi: new Set() });
+    NUM.forEach((k) => { x[k] += Number(r[k]) || 0; });
+    x.don_vi.add(r.don_vi_ql);
+  });
+  return Object.values(t).map((x) => ({ ...x, don_vi: x.don_vi.size }));
+}
+
+/** Gợi ý tên đợt kế tiếp trong năm của ngày bắt đầu: "Đợt n.yyyy". */
+export function nextDotName(dots = [], tuNgay = '') {
+  const y = String(tuNgay || '').slice(0, 4) || String(new Date().getFullYear());
+  const n = dots.filter((d) => String(d.tu_ngay || '').startsWith(y)).length + 1;
+  return `Đợt ${n}.${y}`;
+}
+
+/* ---------- Giao diện ---------- */
+
+function dueMarkup(state) {
+  const { due, dm } = state;
+  if (!due) return '<p role="status">Đang tải…</p>';
+  const f = state.filters;
+  const base = filterDue(due.rows, { ...f, muc: '' }, dm);
+  const c = countBands(base);
+  const rows = filterDue(due.rows, f, dm);
+  const groups = groupByUnit(rows);
+  const chips = Object.entries(BAND).map(([k, l]) => `<button type="button" class="kh-chip kh-${k}" data-muc="${k}" aria-pressed="${f.muc === k}"><span>${k === 'gap' ? `${l} (dưới ${due.canh_bao_ngay} ngày)` : l}</span><strong>${c[k]}</strong></button>`).join('');
+  const filters = `<div class="tool-filters">
+    <label>Tìm kiếm<input name="q" type="search" value="${esc(f.q || '')}" placeholder="Mã hiệu, loại, đơn vị"></label>
+    <label>Đơn vị<select name="donVi"><option value="">Tất cả đơn vị</option>${(dm.donViQl || []).map((u) => `<option value="${esc(u.ma)}"${f.donVi === u.ma ? ' selected' : ''}>${esc(u.ten)}</option>`).join('')}</select></label>
+    <label>Loại<select name="loai"><option value="">Tất cả loại</option>${(dm.loaiDc || []).map((l) => `<option value="${esc(l.ma)}"${f.loai === l.ma ? ' selected' : ''}>${esc(l.ten)}</option>`).join('')}</select></label>
+    <label>Hạn đến ngày<input name="truoc" type="date" value="${esc(f.truoc || '')}"></label></div>`;
+  const body = groups.map((g) => `<section class="kh-unit">
+      <h3>${esc(unitName(dm, g.don_vi_ql))}</h3>
+      <p class="kh-unit-meta">${[g.som_nhat ? `Sớm nhất ${fmtDate(g.som_nhat)} · ${esc(daysText(g.con_ngay))}` : '', g.undated ? `${g.undated} chưa có ngày thí nghiệm` : '', `${g.rows.length} dụng cụ`].filter(Boolean).join(' · ')}</p>
+      <div class="admin-table-wrap"><table class="admin-table kh-table"><thead><tr><th>Mã hiệu</th><th>Loại</th><th>Cấp kV</th><th>TN gần nhất</th><th>Hạn TN tiếp</th><th>Chu kỳ</th><th>Tình trạng</th></tr></thead><tbody>
+      ${g.rows.map((r) => `<tr class="kh-row kh-${r.muc}"><td data-label="Mã hiệu"><strong>${esc(r.ma_hieu)}</strong></td><td data-label="Loại">${esc(loaiName(dm, r.loai))}</td><td data-label="Cấp kV">${esc(r.cap_kv)}</td><td data-label="TN gần nhất">${fmtDate(r.ngay_tn_gan_nhat)}</td><td data-label="Hạn TN tiếp">${fmtDate(r.ngay_tn_tiep)}</td><td data-label="Chu kỳ">${r.chu_ky_thang ? `${r.chu_ky_thang} tháng` : ''}</td><td data-label="Tình trạng"><span class="kh-badge kh-${r.muc}">${esc(daysText(r.con_ngay))}</span></td></tr>`).join('')}
+      </tbody></table></div></section>`).join('');
+  return `<p class="muted">Tính đến ${fmtDate(due.today)}. Hạn thí nghiệm tiếp = lần thí nghiệm gần nhất + chu kỳ của loại dụng cụ. Không tính dụng cụ hư hỏng, không đạt, đã hủy.</p>
+    <div class="kh-chips">${chips}</div>${filters}
+    <p role="status" class="kh-count">${rows.length} dụng cụ${groups.length ? ` ở ${groups.length} đơn vị` : ''}.</p>
+    ${body || '<p>Không có dụng cụ phù hợp.</p>'}`;
+}
+
+function dotFormMarkup(state) {
+  const d = state.dotForm;
+  return `<form class="admin-form kh-dot-form" data-form="dot"><h2>${d.id ? 'Sửa đợt thí nghiệm' : 'Thêm đợt thí nghiệm'}</h2>
+    <label>Tên đợt<input name="ten" required maxlength="60" value="${esc(d.ten || '')}" placeholder="Đợt 1.2027"></label>
+    <label>Bắt đầu<input type="date" name="tu_ngay" required value="${esc(d.tu_ngay || '')}"></label>
+    <label>Kết thúc<input type="date" name="den_ngay" required value="${esc(d.den_ngay || '')}"></label>
+    <label>Hạn đăng ký<input type="date" name="han_dang_ky" required value="${esc(d.han_dang_ky || '')}"><span class="muted">Người quản lý DCAT đăng ký số lượng đến hết ngày này.</span></label>
+    <label>Trạng thái<select name="trang_thai">${Object.entries(DOT_STATE).map(([k, l]) => `<option value="${k}"${(d.trang_thai || 'mo') === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+    <div role="alert"></div>
+    <div class="admin-form-actions"><button class="btn btn-primary" type="submit">Lưu đợt</button><button class="btn btn-secondary" type="button" data-act="dot-cancel">Hủy</button></div></form>`;
+}
+
+function dotsMarkup(state, user) {
+  if (!state.dots) return '<p role="status">Đang tải…</p>';
+  if (state.dk) return dangKyMarkup(state, user);
+  const canPlan = has(user, 'bbtn.write');
+  const rows = state.dots.map((d) => `<tr><td data-label="Đợt"><strong>${esc(d.ten)}</strong></td><td data-label="Thời gian">${fmtDate(d.tu_ngay)} – ${fmtDate(d.den_ngay)}</td><td data-label="Hạn đăng ký">${fmtDate(d.han_dang_ky)}</td><td data-label="Trạng thái">${esc(DOT_STATE[d.trang_thai] || d.trang_thai)}</td><td data-label="Đã đăng ký">${d.so_don_vi_dk} đơn vị</td>
+    <td class="kh-actions"><button class="btn btn-primary btn-sm" type="button" data-act="dk-open" data-id="${esc(d.id)}">${d.trang_thai === 'mo' ? 'Đăng ký' : 'Xem đăng ký'}</button>${canPlan ? ` <button class="btn btn-secondary btn-sm" type="button" data-act="dot-edit" data-id="${esc(d.id)}">Sửa</button>` : ''}</td></tr>`).join('');
+  return `<p class="muted">Trước mỗi đợt, người quản lý DCAT đăng ký số lượng dụng cụ từng loại đưa đi thí nghiệm, số bổ sung mới và số hủy sau đợt.</p>
+    ${canPlan ? '<button class="btn btn-primary" type="button" data-act="dot-add">Thêm đợt thí nghiệm</button>' : ''}
+    <div data-dot-form>${state.dotForm ? dotFormMarkup(state) : ''}</div>
+    <div class="admin-table-wrap"><table class="admin-table kh-dots"><thead><tr><th>Đợt</th><th>Thời gian</th><th>Hạn đăng ký</th><th>Trạng thái</th><th>Đã đăng ký</th><th></th></tr></thead>
+    <tbody>${rows || `<tr><td colspan="6">Chưa có đợt thí nghiệm.${canPlan ? ' Bấm "Thêm đợt thí nghiệm" để lập đợt đầu tiên.' : ''}</td></tr>`}</tbody></table></div>`;
+}
+
+function dangKyMarkup(state, user) {
+  const { dk, dm } = state;
+  const d = dk.dot;
+  const writable = dk.mo && has(user, 'dangky.write');
+  const units = (dm.donViQl || []);
+  const sum = totals(dk.dangKy);
+  const cards = units.map((u) => {
+    const rows = dangKyRows(dk, u.ma, dm.loaiDc || []);
+    const mine = (dk.dangKy || []).filter((r) => r.don_vi_ql === u.ma);
+    const who = mine[0] ? `Đã đăng ký: ${esc(mine[0].nguoi_dk)}, ${fmtDate(mine[0].ngay_dk)}` : 'Chưa đăng ký';
+    return `<form class="kh-dk" data-form="dangky" data-unit="${esc(u.ma)}"><h3>${esc(u.ten)}</h3><p class="kh-unit-meta">${who}</p>
+      <div class="admin-table-wrap"><table class="admin-table kh-dk-table"><thead><tr><th>Loại</th><th>Đến hạn trong đợt</th><th>Số lượng thí nghiệm</th><th>Bổ sung mới</th><th>Hủy sau đợt</th><th>Ghi chú</th></tr></thead><tbody>
+      ${rows.map((r) => `<tr data-loai="${esc(r.loai)}"><td data-label="Loại">${esc(r.ten)}</td><td data-label="Đến hạn trong đợt">${r.goi_y}</td>
+        ${NUM.map((k) => `<td data-label="${({ so_luong: 'Số lượng TN', bo_sung: 'Bổ sung mới', huy: 'Hủy sau đợt' })[k]}"><input type="number" inputmode="numeric" min="0" max="9999" step="1" name="${k}" value="${r[k]}" aria-label="${esc(r.ten)}: ${k === 'so_luong' ? 'số lượng thí nghiệm' : k === 'bo_sung' ? 'bổ sung mới' : 'hủy sau đợt'}"${writable ? '' : ' disabled'}></td>`).join('')}
+        <td data-label="Ghi chú"><input name="ghi_chu" maxlength="300" value="${esc(r.ghi_chu)}" aria-label="${esc(r.ten)}: ghi chú"${writable ? '' : ' disabled'}></td></tr>`).join('')}
+      </tbody></table></div><div role="alert"></div>
+      ${writable ? `<button class="btn btn-primary" type="submit">Lưu đăng ký ${esc(u.ten)}</button>` : ''}</form>`;
+  }).join('');
+  const sumTable = sum.length && units.length > 1 ? `<section><h3>Tổng đăng ký</h3><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Loại</th><th>Số đơn vị</th><th>Số lượng TN</th><th>Bổ sung mới</th><th>Hủy</th></tr></thead><tbody>
+    ${sum.map((t) => `<tr><td>${esc(loaiName(dm, t.loai))}</td><td>${t.don_vi}</td><td>${t.so_luong}</td><td>${t.bo_sung}</td><td>${t.huy}</td></tr>`).join('')}</tbody></table></div></section>` : '';
+  const note = dk.mo
+    ? (has(user, 'dangky.write') ? `Đăng ký đến hết ngày ${fmtDate(d.han_dang_ky)}. Cột "Đến hạn trong đợt" đếm dụng cụ có hạn thí nghiệm trước ${fmtDate(d.den_ngay)}.` : 'Bạn chỉ xem được đăng ký.')
+    : 'Đợt đã hết hạn hoặc đã khóa đăng ký. Cần bổ sung, liên hệ người thí nghiệm.';
+  return `<p><a href="#/ke-hoach" data-act="dk-close">← Danh sách đợt</a></p>
+    <h2>${esc(d.ten)}: ${fmtDate(d.tu_ngay)} – ${fmtDate(d.den_ngay)}</h2>
+    <p class="muted">${esc(note)}</p>${sumTable}${cards || '<p>Không có đơn vị trong phạm vi của bạn.</p>'}`;
+}
+
+export function render(el, params = {}, { user = {}, call } = {}) {
+  const state = { tab: 'due', dm: {}, due: null, dots: null, dk: null, dotForm: null, filters: {}, notice: '', busy: false };
+  const paint = () => {
+    el.innerHTML = `<section class="page kh-page"><h1>Kế hoạch thí nghiệm, kiểm định</h1>
+      <div class="kh-tabs" role="tablist">
+        <button type="button" role="tab" data-tab="due" aria-selected="${state.tab === 'due'}">Dụng cụ đến hạn</button>
+        <button type="button" role="tab" data-tab="dots" aria-selected="${state.tab === 'dots'}">Đợt thí nghiệm và đăng ký</button></div>
+      <p role="status" class="tool-notice" data-notice>${esc(state.notice)}</p>
+      <div role="tabpanel">${state.tab === 'due' ? dueMarkup(state) : dotsMarkup(state, user)}</div></section>`;
+  };
+  const setNotice = (t) => { state.notice = t; const n = el.querySelector('[data-notice]'); if (n) n.textContent = t; };
+  const run = async (btn, fn) => {
+    if (state.busy) return;
+    state.busy = true; if (btn) btn.disabled = true;
+    try { await fn(); } catch (e) { setNotice(e?.message || 'Đã xảy ra lỗi.'); } finally { state.busy = false; if (btn?.isConnected) btn.disabled = false; }
+  };
+  const loadDots = async () => { state.dots = await call('dot.list'); };
+
+  el.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-tab],[data-muc],[data-act]');
+    if (!t) return;
+    if (t.dataset.tab) {
+      state.tab = t.dataset.tab; state.notice = ''; paint();
+      if (state.tab === 'dots' && !state.dots) run(null, async () => { await loadDots(); paint(); });
+      return;
+    }
+    if (t.dataset.muc) { state.filters.muc = state.filters.muc === t.dataset.muc ? '' : t.dataset.muc; paint(); return; }
+    const act = t.dataset.act;
+    if (act === 'dot-add') {
+      state.dotForm = { ten: nextDotName(state.dots || [], ''), trang_thai: 'mo' };
+      paint(); el.querySelector('[data-form="dot"] input')?.focus(); return;
+    }
+    if (act === 'dot-edit') { state.dotForm = { ...(state.dots || []).find((d) => d.id === t.dataset.id) }; paint(); el.querySelector('[data-form="dot"] input')?.focus(); return; }
+    if (act === 'dot-cancel') { state.dotForm = null; paint(); return; }
+    if (act === 'dk-open') { run(t, async () => { state.dk = await call('dangky.get', { dot_id: t.dataset.id }); state.notice = ''; paint(); }); return; }
+    if (act === 'dk-close') { e.preventDefault(); state.dk = null; paint(); run(null, async () => { await loadDots(); paint(); }); }
+  });
+
+  el.addEventListener('input', (e) => {
+    const t = e.target;
+    if (t.closest('.tool-filters') && t.name) {
+      state.filters[t.name] = t.value;
+      if (t.name !== 'q') { paint(); return; }
+      paint();
+      const q = el.querySelector('.tool-filters [name=q]');
+      q?.focus(); q?.setSelectionRange(q.value.length, q.value.length);
+    }
+    if (t.closest('[data-form="dot"]') && t.name === 'tu_ngay' && !state.dotForm.id) {
+      const ten = t.form.querySelector('[name="ten"]');
+      if (!ten.dataset.touched) ten.value = nextDotName(state.dots || [], t.value);
+    }
+    if (t.closest('[data-form="dot"]') && t.name === 'ten') t.dataset.touched = '1';
+  });
+
+  el.addEventListener('submit', (e) => {
+    const f = e.target;
+    e.preventDefault();
+    const alert = f.querySelector('[role="alert"]');
+    const btn = f.querySelector('[type="submit"]');
+    if (f.matches('[data-form="dot"]')) {
+      const v = (n) => f.querySelector(`[name="${n}"]`).value.trim();
+      const payload = { id: state.dotForm.id || '', ten: v('ten'), tu_ngay: v('tu_ngay'), den_ngay: v('den_ngay'), han_dang_ky: v('han_dang_ky'), trang_thai: v('trang_thai') };
+      run(btn, async () => {
+        try { state.dots = await call('dot.save', payload); } catch (err) { alert.textContent = err?.message || 'Không lưu được đợt.'; return; }
+        state.dotForm = null; state.notice = `Đã lưu ${payload.ten}.`; paint();
+      });
+      return;
+    }
+    if (f.matches('[data-form="dangky"]')) {
+      const unit = f.dataset.unit;
+      const rows = [...f.querySelectorAll('tr[data-loai]')].map((tr) => {
+        const val = (n) => tr.querySelector(`[name="${n}"]`).value;
+        return { loai: tr.dataset.loai, so_luong: Number(val('so_luong') || 0), bo_sung: Number(val('bo_sung') || 0), huy: Number(val('huy') || 0), ghi_chu: val('ghi_chu').trim() };
+      });
+      run(btn, async () => {
+        try { state.dk = await call('dangky.save', { dot_id: state.dk.dot.id, don_vi_ql: unit, rows }); } catch (err) { alert.textContent = err?.message || 'Không lưu được đăng ký.'; return; }
+        const name = unitName(state.dm, unit);
+        state.notice = `Đã lưu đăng ký của ${name}.`; paint();
+      });
+    }
+  });
+
+  paint();
+  run(null, async () => {
+    const [dm, due] = await Promise.all([call('danhmuc.get'), call('kehoach.due')]);
+    state.dm = dm; state.due = due; paint();
+  });
+}

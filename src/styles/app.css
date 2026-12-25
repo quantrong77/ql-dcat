@@ -256,3 +256,46 @@ h1 { margin: 0 0 12px; font-size: clamp(1.5rem, 3vw, 2rem); }
 .bb-signed-form [role="alert"] { flex-basis: 100%; color: var(--fail); }
 .btn-sm { padding: 4px 10px; font-size: .875rem; min-height: 32px; }
 .bb-certs li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 6px 0; }
+/* Kế hoạch thí nghiệm */
+.kh-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin: 12px 0 4px; flex-wrap: wrap; }
+.kh-tabs button { min-height: 44px; padding: 0 16px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--ink-2); font-weight: 600; cursor: pointer; }
+.kh-tabs button[aria-selected="true"] { color: var(--brand-700); border-bottom-color: var(--spark); }
+.kh-tabs button:focus-visible, .kh-chip:focus-visible { outline: 3px solid var(--brand-200); outline-offset: 2px; }
+.kh-chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 14px 0; }
+.kh-chip { display: grid; gap: 6px; min-height: 72px; padding: 12px; text-align: left; background: var(--panel); border: 1px solid var(--line); border-left: 5px solid var(--line-strong); border-radius: 7px; color: var(--ink); cursor: pointer; }
+.kh-chip strong { font: 700 1.4rem var(--font-code); }
+.kh-chip.kh-qua_han { border-left-color: var(--fail); } .kh-chip.kh-qua_han strong { color: var(--fail); }
+.kh-chip.kh-gap { border-left-color: var(--warn-fill); } .kh-chip.kh-gap strong { color: var(--warn); }
+.kh-chip.kh-con { border-left-color: var(--pass); } .kh-chip.kh-con strong { color: var(--pass); }
+.kh-chip[aria-pressed="true"] { background: var(--brand-50); border-color: var(--brand-700); }
+.kh-count { color: var(--ink-2); }
+.kh-unit { margin: 18px 0 26px; }
+.kh-unit h3 { margin: 0; font-size: 1.05rem; }
+.kh-unit-meta { margin: 2px 0 8px; color: var(--muted); font-size: .92rem; }
+.kh-badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: .85rem; font-weight: 600; white-space: nowrap; background: var(--line-soft); color: var(--ink-2); }
+.kh-badge.kh-qua_han { background: var(--fail-bg); color: var(--fail); }
+.kh-badge.kh-gap { background: var(--warn-bg); color: var(--warn); }
+.kh-badge.kh-con { background: var(--pass-bg); color: var(--pass); }
+.kh-table td:first-child { white-space: nowrap; }
+.kh-actions { white-space: nowrap; text-align: right; }
+.kh-dk { margin: 18px 0 28px; padding: 14px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 7px; }
+.kh-dk h3 { margin: 0; }
+.kh-dk-table input[type="number"] { width: 6.5em; min-height: 40px; }
+.kh-dk-table input[name="ghi_chu"] { width: 100%; min-width: 12em; min-height: 40px; }
+.kh-dot-form { margin: 14px 0; }
+@media (max-width: 720px) {
+  .kh-table thead, .kh-dots thead, .kh-dk-table thead { display: none; }
+  .kh-table, .kh-table tbody, .kh-table tr, .kh-dots, .kh-dots tbody, .kh-dots tr, .kh-dk-table, .kh-dk-table tbody, .kh-dk-table tr { display: block; width: 100%; min-width: 0; }
+  .kh-table tr, .kh-dots tr, .kh-dk-table tr { margin: 8px 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel); }
+  .kh-table td, .kh-dots td, .kh-dk-table td { display: grid; grid-template-columns: minmax(110px, 40%) 1fr; gap: 8px; align-items: center; padding: 4px 0; border: 0; }
+  .kh-table td::before, .kh-dots td::before, .kh-dk-table td::before { content: attr(data-label); color: var(--muted); font-size: .88rem; }
+  .kh-dots td.kh-actions { display: flex; gap: 8px; justify-content: flex-start; }
+  .kh-dots td.kh-actions::before { content: none; }
+  .kh-dk { padding: 12px; }
+}
+.dash-alert { margin: 18px 0; padding: 16px 18px; background: var(--panel); border: 1px solid var(--line); border-left: 5px solid var(--warn-fill); border-radius: 7px; max-width: 760px; }
+.dash-alert.dash-ok { border-left-color: var(--pass); }
+.dash-alert h2 { margin: 0 0 6px; font-size: 1.1rem; }
+.dash-alert ul { margin: 8px 0; padding-left: 20px; }
+.dash-fail { color: var(--fail); } .dash-warn { color: var(--warn); }
+.kh-dk button[type="submit"] { margin-top: 12px; }

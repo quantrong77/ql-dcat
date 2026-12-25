@@ -55,7 +55,13 @@ beforeEach(() => {
     handleBienBanPdf: vi.fn(() => ({})),
     handleBienBanSigned: vi.fn(() => ({})),
     handleDeXuatSave: vi.fn(() => ({})),
-    handleDeXuatReply: vi.fn(() => ({}))
+    handleDeXuatReply: vi.fn(() => ({})),
+    handleKeHoachDue: vi.fn(() => ({})),
+    handleDotList: vi.fn(() => []),
+    handleDotSave: vi.fn(() => []),
+    handleDangKyGet: vi.fn(() => ({})),
+    handleDangKySave: vi.fn(() => ({})),
+    handleRemindRun: vi.fn(() => ({}))
   });
 });
 afterEach(() => vi.restoreAllMocks());
@@ -109,5 +115,10 @@ describe('dispatch_', () => {
     expect(dispatch_({ action: 'giaycn.issue', idToken: 'ntn-token' }).error.code).toBe('FORBIDDEN');
     expect(dispatch_({ action: 'doc.toPdf', idToken: 'ntn-token' }).ok).toBe(true);
     expect(globalThis.handleDocToPdf).toHaveBeenCalledTimes(1);
+    for (const action of ['kehoach.due', 'dot.list', 'dangky.get', 'dangky.save']) expect(dispatch_({ action, idToken: 'ql-token' }).ok).toBe(true);
+    expect(dispatch_({ action: 'dot.save', idToken: 'ql-token' }).error.code).toBe('FORBIDDEN');
+    expect(dispatch_({ action: 'dot.save', idToken: 'ntn-token' }).ok).toBe(true);
+    expect(dispatch_({ action: 'remind.run', idToken: 'ntn-token' }).error.code).toBe('FORBIDDEN');
+    expect(dispatch_({ action: 'remind.run', idToken: 'admin-token' }).ok).toBe(true);
   });
 });

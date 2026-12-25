@@ -37,7 +37,7 @@ export function renderTemplates(state) {
       </td></tr>`;
   }).join('');
   const ch = state.cauHinh || { nhan: {}, gia_tri: {} };
-  const fields = Object.entries(ch.nhan || {}).map(([k, label]) =>
+  const fields = Object.entries(ch.nhan || {}).filter(([k]) => k.startsWith('ky_')).map(([k, label]) =>
     `<label>${e(label)}<input name="${e(k)}" value="${e(ch.gia_tri?.[k] || '')}" maxlength="100"></label>`).join('');
   const bbs = state.bienBan || [];
   const opts = bbs.map((b) => `<option value="${e(b.id)}"${b.id === state.chon ? ' selected' : ''}>${e(b.ngay_tn)} · ${e(BB_SHORT[b.loai_bb] || b.loai_bb)} · ${e(b.don_vi_ql)}${b.so_bb ? ' · ' + e(b.so_bb) : ''}</option>`).join('');
