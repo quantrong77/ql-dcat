@@ -26,6 +26,27 @@ export function downloadBytes(bytes, name, mime) {
   setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
 
+/**
+ * Hỏi nơi lưu (hộp thoại "Lưu thành" của trình duyệt) trước khi sinh file, vì trình duyệt chỉ
+ * mở hộp thoại ngay sau cú bấm. Trả về { name, write(bytes) }, hoặc null nếu người dùng bấm Hủy.
+ * Trình duyệt không hỗ trợ (điện thoại, Firefox, Safari): tải về thư mục Tải xuống như cũ.
+ */
+export async function pickSaveTarget(name, mime, description = 'Tài liệu') {
+  const fallback = { name, picked: false, write: async (bytes) => downloadBytes(bytes, name, mime) };
+  if (typeof globalThis.showSaveFilePicker !== 'function') return fallback;
+  const ext = (name.match(/\.[^.]+$/) || [''])[0];
+  try {
+    const h = await globalThis.showSaveFilePicker({ suggestedName: name, types: ext ? [{ description, accept: { [mime]: [ext] } }] : undefined });
+    return {
+      name: h.name, picked: true,
+      write: async (bytes) => { const w = await h.createWritable(); await w.write(bytes); await w.close(); }
+    };
+  } catch (e) {
+    if (e?.name === 'AbortError') return null;
+    return fallback;
+  }
+}
+
 export const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
 /** Tên file gợi ý: ngày_loại_đơn vị. */

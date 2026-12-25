@@ -4,7 +4,7 @@ import { escapeHtml as esc } from '../util/html.js';
 import { fmtDate, localToday, normalizeText } from './thietbi.js';
 import { readSignedPdf } from '../docgen/signed.js';
 import {
-  base64ToBytes, bytesToBase64, certValidUntil, DOCX_MIME, downloadBytes, generateBienBanDocx, generateGiayCnDocx, giayCnName, polesNeedingCert, qrDataUrl, zipFiles
+  base64ToBytes, bytesToBase64, certValidUntil, DOCX_MIME, generateBienBanDocx, generateGiayCnDocx, giayCnName, pickSaveTarget, docName, polesNeedingCert, qrDataUrl, zipFiles
 } from '../docgen/index.js';
 
 export const BB_TYPES = {
@@ -412,11 +412,13 @@ export function render(el, params = {}, { user = {}, call } = {}, opts = {}) {
     if (act === 'save') { run(b, async () => { await saveDraft(); state.notice = 'Đã lưu nháp.'; paint(); }); return; }
     if (act === 'docx') {
       run(b, async () => {
+        const target = await pickSaveTarget(docName(state.bb.bienBan, state.bb.donVi) + '.docx', DOCX_MIME, 'Văn bản Word');
+        if (!target) return;
         if (state.dirty) await saveDraft();
         setNotice('Đang sinh DOCX…');
         const gen = await generateBienBanDocx(call, state.bb.bienBan.id, {}, state.bb);
-        downloadBytes(gen.bytes, gen.name, DOCX_MIME);
-        state.notice = 'Đã tải DOCX.'; paint();
+        await target.write(gen.bytes);
+        state.notice = `Đã lưu ${target.name}.`; paint();
       });
       return;
     }
@@ -472,19 +474,22 @@ export function render(el, params = {}, { user = {}, call } = {}, opts = {}) {
       const item = (state.bb.items || []).find((i) => i.dung_cu_id === b.dataset.dc);
       if (!item) return;
       run(b, async () => {
+        const target = await pickSaveTarget(giayCnName(state.bb, item), DOCX_MIME, 'Văn bản Word');
+        if (!target) return;
         const [f] = await localCert([item]);
-        downloadBytes(f.bytes, f.name, DOCX_MIME);
-        setNotice(`Đã lưu ${f.name}.`);
+        await target.write(f.bytes);
+        setNotice(`Đã lưu ${target.name}.`);
       });
       return;
     }
     if (act === 'certs-zip') {
       run(b, async () => {
-        const files = await localCert((state.bb.items || []).filter((i) => i.ket_qua === 'dat'));
-        const zip = await zipFiles(files);
         const name = `GCN_${state.bb.bienBan.ngay_tn}_${unitName(state.danhMuc, state.bb.bienBan.don_vi_ql)}.zip`.replace(/[\\/:*?"<>|]+/g, '-');
-        downloadBytes(zip, name, 'application/zip');
-        setNotice(`Đã lưu ${files.length} giấy trong ${name}.`);
+        const target = await pickSaveTarget(name, 'application/zip', 'Tệp nén ZIP');
+        if (!target) return;
+        const files = await localCert((state.bb.items || []).filter((i) => i.ket_qua === 'dat'));
+        await target.write(await zipFiles(files));
+        setNotice(`Đã lưu ${files.length} giấy trong ${target.name}.`);
       });
       return;
     }

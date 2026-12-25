@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import PizZip from 'pizzip';
 import { addMonths, buildBienBanData, buildGiayCnData, commonValue, fmtCapKv, fmtVnDate, tenMa } from '../src/docgen/bienban.js';
 import { listTags, renderDocx, replaceNamedImage } from '../src/docgen/render.js';
@@ -141,5 +141,28 @@ describe('local certificate files', async () => {
   it('zips files and keeps duplicate names apart', async () => {
     const z = new PizZip(await zipFiles([{ name: 'a.docx', bytes: new Uint8Array([1]) }, { name: 'a.docx', bytes: new Uint8Array([2]) }]));
     expect(Object.keys(z.files).sort()).toEqual(['a (2).docx', 'a.docx']);
+  });
+});
+
+describe('save dialog', async () => {
+  const { pickSaveTarget } = await import('../src/docgen/index.js');
+  it('opens the save dialog and writes to the chosen file', async () => {
+    const w = { write: vi.fn(), close: vi.fn() };
+    globalThis.showSaveFilePicker = vi.fn(async () => ({ name: 'chon.docx', createWritable: async () => w }));
+    const t = await pickSaveTarget('a.docx', 'application/x-test');
+    expect(globalThis.showSaveFilePicker.mock.calls[0][0]).toMatchObject({ suggestedName: 'a.docx', types: [{ accept: { 'application/x-test': ['.docx'] } }] });
+    await t.write(new Uint8Array([1]));
+    expect(t.name).toBe('chon.docx');
+    expect(w.write).toHaveBeenCalled(); expect(w.close).toHaveBeenCalled();
+  });
+  it('returns null when the dialog is cancelled', async () => {
+    globalThis.showSaveFilePicker = vi.fn(async () => { throw Object.assign(new Error('x'), { name: 'AbortError' }); });
+    expect(await pickSaveTarget('a.docx', 'm')).toBeNull();
+  });
+  it('falls back to a normal download when the dialog is unavailable', async () => {
+    delete globalThis.showSaveFilePicker;
+    const t = await pickSaveTarget('a.docx', 'm');
+    expect(t.picked).toBe(false);
+    expect(t.name).toBe('a.docx');
   });
 });

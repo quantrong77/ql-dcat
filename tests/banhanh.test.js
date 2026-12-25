@@ -5,7 +5,7 @@ vi.mock('../src/docgen/index.js', async (importOriginal) => ({
   ...(await importOriginal()),
   generateBienBanDocx: vi.fn(async (call, id, over) => ({ bytes: new Uint8Array([80, 75, 1]), name: 'bb.docx', over })),
   generateGiayCnDocx: vi.fn(async () => new Uint8Array([80, 75, 2])),
-  downloadBytes: vi.fn()
+  pickSaveTarget: vi.fn(async (name) => ({ name, write: vi.fn() }))
 }));
 vi.mock('../src/docgen/signed.js', () => ({
   readSignedPdf: vi.fn(async () => ({ so: '1853/BBTN-SCTNĐ3', ngay: '2026-12-14', signed: true }))
@@ -111,11 +111,18 @@ describe('report page', () => {
     expect(el.textContent).toContain('Đã lưu số 1853/BBTN-SCTNĐ3, ngày 14/12/2026. Đã cấp 1 giấy chứng nhận.');
     el.querySelector('[data-act="cert-local"][data-dc="D4"]').click();
     for (let i = 0; i < 6; i++) await flush();
-    const [bytes, name, mime] = docgen.downloadBytes.mock.calls.at(-1);
-    expect([...bytes]).toEqual([80, 75, 2]);
+    const [name, mime] = docgen.pickSaveTarget.mock.calls.at(-1);
     expect(name).toMatch(/^GCN_.+\.docx$/);
     expect(mime).toContain('wordprocessingml');
+    const target = await docgen.pickSaveTarget.mock.results.at(-1).value;
+    expect([...target.write.mock.calls[0][0]]).toEqual([80, 75, 2]);
     expect(el.textContent).toContain('Đã lưu ' + name);
+    docgen.pickSaveTarget.mockResolvedValueOnce(null);
+    const before = docgen.generateGiayCnDocx.mock.calls.length;
+    el.querySelector('[data-act="certs-zip"]')?.click();
+    el.querySelector('[data-act="cert-local"]').click();
+    for (let i = 0; i < 6; i++) await flush();
+    expect(docgen.generateGiayCnDocx.mock.calls.length).toBe(before);
   });
 
   it('shows a read-only draft with a proposal form to unit managers', async () => {
