@@ -83,3 +83,20 @@ describe('issuePatches', () => {
     expect(I.bbWritePerm('BBTN_THAM')).toBe('bbtn.write');
   });
 });
+
+describe('signed copy from D-Office', () => {
+  const bb = { id: 'BB-1', trang_thai: 'ban_hanh', ngay_tn: '2026-12-10' };
+  it('accepts the number and date stamped by D-Office', () => {
+    expect(I.validateSigned(bb, { so_bb: '1853/BBTN-SCTNĐ3', ngay_ban_hanh: '2026-12-14' })).toEqual([]);
+  });
+  it('rejects drafts, bad numbers and early dates', () => {
+    expect(I.validateSigned({ ...bb, trang_thai: 'nhap' }, {})).toEqual(['Chỉ nạp bản đã ký cho biên bản đã ban hành.']);
+    expect(I.validateSigned(bb, { so_bb: '/BBTN', ngay_ban_hanh: '2026-12-14' }).join(' ')).toContain('Số biên bản');
+    expect(I.validateSigned(bb, { so_bb: '1/BB', ngay_ban_hanh: '2026-12-01' }).join(' ')).toContain('trước ngày thí nghiệm');
+  });
+  it('reads Drive file ids from links', () => {
+    expect(I.driveIdFromUrl('https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUvWx/view?usp=drivesdk')).toBe('1AbCdEfGhIjKlMnOpQrStUvWx');
+    expect(I.driveIdFromUrl('https://drive.google.com/open?id=1AbCdEfGhIjKlMnOpQrStUvWx')).toBe('1AbCdEfGhIjKlMnOpQrStUvWx');
+    expect(I.driveIdFromUrl('')).toBe('');
+  });
+});

@@ -244,3 +244,13 @@ h1 { margin: 0 0 12px; font-size: clamp(1.5rem, 3vw, 2rem); }
 .bb-items input[name="kiem_tra_ngoai"], .bb-items input[name="nguyen_nhan"] { min-width: 130px; }
 @media (max-width: 720px) { .bb-items td strong { white-space: normal; } .bb-items input, .bb-items select { min-width: 0; } }
 .tool-hint { margin: -4px 0 4px; color: var(--muted); font-size: .86rem; }
+.tool-info { background: var(--brand-100); color: var(--brand-900); }
+.bb-issued.bb-wait { border-left-color: var(--brand-700); background: var(--brand-50); }
+.bb-signed-tools { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.bb-upload { position: relative; }
+.bb-upload:focus-within { outline: 3px solid var(--spark); outline-offset: 2px; }
+.bb-signed-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; margin: 10px 0; padding: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--admin-radius); }
+.bb-signed-form p { flex-basis: 100%; margin: 0; }
+.bb-signed-form label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; }
+.bb-signed-form input { min-height: 40px; padding: 6px 8px; border: 1px solid var(--line-strong); border-radius: 5px; font: inherit; }
+.bb-signed-form [role="alert"] { flex-basis: 100%; color: var(--fail); }

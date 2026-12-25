@@ -38,6 +38,8 @@ function getRoutes_() {
     'bienban.save': { perm: 'bbtn.write', fn: handleBienBanSave },
     'bienban.delete': { perm: 'bbtn.write', fn: handleBienBanDelete },
     'bienban.issue': { perm: 'bbtn.write', fn: handleBienBanIssue },
+    'bienban.pdf': { perm: 'read', fn: handleBienBanPdf },
+    'bienban.signed': { perm: 'bbtn.write', fn: handleBienBanSigned },
     'giaycn.issue': { perm: 'cnkd.write', fn: handleGiayCnIssue },
     'dexuat.save': { perm: 'dexuat.write', fn: handleDeXuatSave },
     'dexuat.reply': { perm: 'bbtn.write', fn: handleDeXuatReply }

@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "docxtemplater": "^3.72.0",
+    "pdfjs-dist": "^4.10.38",
     "pizzip": "^3.3.0",
     "qrcode": "^1.5.4"
   }

@@ -158,7 +158,6 @@ export function buildBienBanData({ bienBan, items, donVi = {}, loaiMap = {}, cau
 export function buildGiayCnData({ bienBan, item, donVi = {}, loaiMap = {}, cauHinh = {}, giay = {}, linkBb = '' }) {
   const bb = bienBan || {};
   const loai = loaiMap[item.loai] || {};
-  const km = /^(\d{4})-(\d{2})-(\d{2})/.exec(txt(bb.ngay_ban_hanh));
   return {
     so_giay: txt(giay.so_giay),
     loai_ten: txt(loai.ten) || txt(item.loai),
@@ -177,8 +176,9 @@ export function buildGiayCnData({ bienBan, item, donVi = {}, loaiMap = {}, cauHi
     lanh_dao: txt(bb.lanh_dao) || txt(cauHinh.ky_lanh_dao),
     noi_nhan_1: txt(donVi.truc_thuoc),
     noi_nhan_2: txt(donVi.ten_viet_tat) || txt(donVi.ma),
-    ky_ngay: km ? String(Number(km[3])) : '     ',
-    ky_thang: km ? String(Number(km[2])) : '     ',
-    ky_nam: km ? km[1] : (txt(bb.ngay_tn).slice(0, 4) || String(new Date().getFullYear()))
+    // Ngày ký giấy do D-Office đóng khi ký, để trống ngày/tháng.
+    ky_ngay: '     ',
+    ky_thang: '     ',
+    ky_nam: txt(bb.ngay_ban_hanh).slice(0, 4) || txt(bb.ngay_tn).slice(0, 4) || String(new Date().getFullYear())
   };
 }

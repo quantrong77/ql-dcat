@@ -110,6 +110,25 @@ function issuePatches(bb, items, dungCu, loaiMap) {
   return out;
 }
 
+/** Mã file Drive trong link (…/d/<id>/… hoặc ?id=<id>). */
+function driveIdFromUrl(url) {
+  var m = /\/d\/([\w-]{20,})/.exec(str_(url)) || /[?&]id=([\w-]{20,})/.exec(str_(url));
+  return m ? m[1] : '';
+}
+
+/** Kiểm tra số, ngày lấy từ bản đã ký trên D-Office (hàm thuần). */
+function validateSigned(bb, input) {
+  if (!bb) return ['Không tìm thấy biên bản.'];
+  if (str_(bb.trang_thai) !== 'ban_hanh') return ['Chỉ nạp bản đã ký cho biên bản đã ban hành.'];
+  var errors = [];
+  var so = str_(input.so_bb);
+  if (!/^\d+\s*\/\s*\S+$/.test(so) || so.length > 60) errors.push('Số biên bản dạng 1853/BBTN-SCTNĐ3.');
+  var ngay = str_(input.ngay_ban_hanh);
+  if (!isIso_(ngay)) errors.push('Nhập ngày ban hành.');
+  else if (ngay < str_(bb.ngay_tn)) errors.push('Ngày ban hành không được trước ngày thí nghiệm.');
+  return errors;
+}
+
 /* ---------- Drive ---------- */
 
 function folderPath_(names) {
@@ -261,11 +280,49 @@ function handleBienBanIssue(payload, user) {
   return handleBienBanGet({ id: bb.id }, user);
 }
 
+/** Tải PDF đang lưu của biên bản (để trình duyệt đọc số, ngày D-Office). */
+function handleBienBanPdf(payload, user) {
+  var bb = findBb_(payload && payload.id, user);
+  var id = driveIdFromUrl(bb.file_pdf);
+  if (!id) throw appError_('VALIDATION', 'Biên bản chưa có file PDF trên Drive.');
+  var bytes = DriveApp.getFileById(id).getBlob().getBytes();
+  if (bytes.length > 15 * 1024 * 1024) throw appError_('VALIDATION', 'File PDF lớn hơn 15 MB.');
+  return { id: bb.id, base64: Utilities.base64Encode(bytes) };
+}
+
+/**
+ * Ghi số, ngày D-Office của biên bản đã ban hành: payload { id, so_bb, ngay_ban_hanh, base64? (PDF đã ký) }.
+ * Có base64 thì lưu PDF đã ký lên Drive và thay link PDF của biên bản.
+ */
+function handleBienBanSigned(payload, user) {
+  payload = payload || {};
+  var bb = findBb_(payload.id, user);
+  requirePerm_(user, bbWritePerm(bb.loai_bb));
+  var errors = validateSigned(bb, payload);
+  if (errors.length) throw vError_(errors);
+  var so = str_(payload.so_bb).replace(/\s+/g, '');
+  var ngay = str_(payload.ngay_ban_hanh);
+  var patch = { id: bb.id, so_bb: so, ngay_ban_hanh: ngay, updated_at: new Date().toISOString() };
+  if (payload.base64) {
+    var bytes = [];
+    try { bytes = Utilities.base64Decode(String(payload.base64)); } catch (e) { bytes = []; }
+    var head = bytes.length >= 4 ? String.fromCharCode(bytes[0] & 255, bytes[1] & 255, bytes[2] & 255, bytes[3] & 255) : '';
+    if (head !== '%PDF' || bytes.length > 15 * 1024 * 1024) throw appError_('VALIDATION', 'File PDF đã ký không hợp lệ (tối đa 15 MB).');
+    var donVi = dbFind('DonViQL', function (d) { return str_(d.ma) === bb.don_vi_ql; })[0] || {};
+    var name = safeName_(so.split('/')[0] + ' ' + bb.loai_bb + ' ' + (donVi.ten_viet_tat || bb.don_vi_ql) + ' ' + bb.ngay_tn + ' da ky') + '.pdf';
+    patch.file_pdf = folderPath_(['Bien ban', ngay.slice(0, 4)]).createFile(Utilities.newBlob(bytes, 'application/pdf', name)).getUrl();
+  }
+  dbUpsertMany('BienBan', 'id', [patch], cell_);
+  logAction_(user, 'bienban.signed', bb.id, so + ' · ' + ngay + (payload.base64 ? ' · PDF đã ký' : ''));
+  return handleBienBanGet({ id: bb.id }, user);
+}
+
 /** Cấp Giấy CN cho một sào đạt: payload { bien_ban_id, dung_cu_id, hieu_luc_den, base64 }. Số giấy do D-Office cấp. */
 function handleGiayCnIssue(payload, user) {
   payload = payload || {};
   var bb = findBb_(payload.bien_ban_id, user);
   if (bb.loai_bb !== 'BBKD_SAO' || bb.trang_thai !== 'ban_hanh') throw appError_('VALIDATION', 'Chỉ cấp giấy cho biên bản kiểm định sào đã ban hành.');
+  if (!str_(bb.so_bb)) throw appError_('VALIDATION', 'Biên bản chưa có số D-Office: nạp bản đã ký trước khi cấp giấy.');
   var dcId = str_(payload.dung_cu_id);
   var item = joinBienBanItems(bb.id, dbAll('KetQua'), dbAll('DungCu')).filter(function (i) { return str_(i.dung_cu_id) === dcId; })[0];
   if (!item || item.ket_qua !== 'dat') throw appError_('VALIDATION', 'Sào này không đạt hoặc không có trong biên bản.');
@@ -317,6 +374,7 @@ if (typeof module !== 'undefined') {
   module.exports = {
     bbWritePerm: bbWritePerm, addMonthsIso: addMonthsIso,
     validateBienBanDraft: validateBienBanDraft, validateIssue: validateIssue, issuePatches: issuePatches,
+    validateSigned: validateSigned, driveIdFromUrl: driveIdFromUrl,
     BB_STATE: BB_STATE, DEXUAT_STATE: DEXUAT_STATE
   };
 }

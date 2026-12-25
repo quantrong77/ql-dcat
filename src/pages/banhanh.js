@@ -2,15 +2,20 @@
 // ban hành (cấp số, lưu DOCX/PDF), cấp Giấy chứng nhận cho từng sào đạt.
 import { escapeHtml as esc } from '../util/html.js';
 import { fmtDate, localToday, normalizeText } from './thietbi.js';
+import { readSignedPdf } from '../docgen/signed.js';
 import {
-  bytesToBase64, certValidUntil, DOCX_MIME, downloadBytes, generateBienBanDocx, generateGiayCnDocx, polesNeedingCert, qrDataUrl
+  base64ToBytes, bytesToBase64, certValidUntil, DOCX_MIME, downloadBytes, generateBienBanDocx, generateGiayCnDocx, polesNeedingCert, qrDataUrl
 } from '../docgen/index.js';
 
 export const BB_TYPES = {
   BBTN_GUB: 'BBTN găng, ủng, bút', BBTN_THAM: 'BBTN thảm', BBTN_GHE: 'BBTN ghế',
   BBTN_DAY: 'BBTN dây an toàn, khóa chống ngã, hộp chống rơi', BBKD_SAO: 'BBKĐ sào'
 };
-export const BB_STATE = { nhap: 'Nháp', ban_hanh: 'Đã ban hành' };
+export const BB_STATE = { nhap: 'Nháp', cho_ky: 'Chờ ký D-Office', ban_hanh: 'Đã ban hành' };
+/** Trạng thái hiển thị: đã hoàn tất trong phần mềm nhưng chưa có số D-Office = chờ ký. */
+export const statusOf = (b = {}) => (b.trang_thai === 'ban_hanh' && !String(b.so_bb || '').trim() ? 'cho_ky' : b.trang_thai);
+/** Biên bản đã hoàn tất, có PDF trên Drive, chưa có số D-Office (để đọc số hàng loạt). */
+export const needsSignedInfo = (list = []) => list.filter((b) => statusOf(b) === 'cho_ky' && String(b.file_pdf || '').startsWith('https://'));
 
 /** Cột kết quả nhập theo loại biên bản (khớp cột của mẫu). */
 export const COLUMNS = {
@@ -56,7 +61,7 @@ export function tally(items = []) {
 }
 
 export function filterList(list = [], f = {}) {
-  return list.filter((b) => (!f.trang_thai || b.trang_thai === f.trang_thai)
+  return list.filter((b) => (!f.trang_thai || statusOf(b) === f.trang_thai)
     && (!f.loai_bb || b.loai_bb === f.loai_bb) && (!f.don_vi_ql || b.don_vi_ql === f.don_vi_ql));
 }
 
@@ -77,7 +82,7 @@ function draftFrom(bb) {
 
 const unitName = (danhMuc, ma) => (danhMuc.donViQl || []).find((u) => u.ma === ma)?.ten || ma;
 const loaiName = (danhMuc, ma) => (danhMuc.loaiDc || []).find((l) => l.ma === ma)?.ten || ma;
-const stateBadge = (s) => `<span class="tool-status tool-${s === 'ban_hanh' ? 'pass' : 'warn'}">${esc(BB_STATE[s] || s || '')}</span>`;
+const stateBadge = (b) => { const s = statusOf(b); return `<span class="tool-status tool-${s === 'ban_hanh' ? 'pass' : s === 'cho_ky' ? 'info' : 'warn'}">${esc(BB_STATE[s] || s || '')}</span>`; };
 const link = (url, text) => (String(url || '').startsWith('https://') ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(text)}</a>` : '');
 
 /* ---------- Danh sách ---------- */
@@ -91,12 +96,14 @@ function listMarkup(state, user, opts) {
     <td data-label="Đơn vị">${esc(unitName(state.danhMuc, b.don_vi_ql))}</td>
     <td data-label="Số">${esc(b.so_bb || '—')}</td>
     <td data-label="Dụng cụ">${Number(b.so_dc) || 0}${b.khong_dat ? ` <span class="bb-fail">${b.khong_dat} không đạt</span>` : ''}</td>
-    <td data-label="Trạng thái">${stateBadge(b.trang_thai)}${b.de_xuat ? ` <span class="bb-flag">${b.de_xuat} đề xuất</span>` : ''}</td></tr>`).join('');
+    <td data-label="Trạng thái">${stateBadge(b)}${b.de_xuat ? ` <span class="bb-flag">${b.de_xuat} đề xuất</span>` : ''}</td></tr>`).join('');
   const types = typesFor(user);
+  const pending = needsSignedInfo(state.list).filter((b) => canWrite(user, b.loai_bb));
   return `<h1>${esc(opts.title)}</h1>
     <p class="bb-lead">${esc(opts.lead)}</p>
     <p role="status" class="tool-notice">${esc(state.notice)}</p>
     ${types.length ? '<button class="btn btn-primary" type="button" data-act="new">Lập biên bản mới</button>' : ''}
+    ${pending.length ? `<button class="btn btn-secondary" type="button" data-act="bulk-signed">Lấy số, ngày D-Office cho ${pending.length} biên bản chờ ký</button>` : ''}
     <div data-new></div>
     <div class="tool-filters bb-filters">
       ${sel('trang_thai', Object.entries(BB_STATE), 'Trạng thái')}
@@ -211,20 +218,34 @@ function issuedMarkup(state, user) {
       const it = (state.bb.items || []).find((i) => i.dung_cu_id === g.dung_cu_id) || {};
       return `<li>${esc([g.so_giay, it.ma_hieu].filter(Boolean).join(' · '))} · hiệu lực đến ${fmtDate(g.hieu_luc_den)} ${link(g.file_pdf, 'PDF')} ${link(g.file_docx, 'DOCX')}</li>`;
     }).join('') || '<li>Chưa cấp giấy nào.</li>'}</ul>
-    ${need.length && (user.perms || []).includes('cnkd.write') ? `<button class="btn btn-primary" type="button" data-act="certs">Cấp ${need.length} giấy chứng nhận còn thiếu</button>` : ''}
-    ${need.length && !(user.perms || []).includes('cnkd.write') ? `<p>${need.length} sào đạt chưa có giấy; Kiểm định viên cấp giấy.</p>` : ''}</section>` : '';
-  return `<section class="bb-issued"><h2>Đã ban hành</h2>
-    <p>${bb.so_bb ? `Số <strong>${esc(bb.so_bb)}</strong>, ` : ''}Ngày ban hành ${fmtDate(bb.ngay_ban_hanh)}. ${link(bb.file_pdf, 'Mở PDF')} ${link(bb.file_docx, 'Mở DOCX')}</p>
+    ${need.length && !bb.so_bb ? '<p>Nạp bản đã ký trên D-Office (phần trên) để có số, ngày biên bản rồi mới cấp giấy.</p>' : ''}
+    ${need.length && bb.so_bb && (user.perms || []).includes('cnkd.write') ? `<button class="btn btn-primary" type="button" data-act="certs">Cấp ${need.length} giấy chứng nhận còn thiếu</button>` : ''}
+    ${need.length && bb.so_bb && !(user.perms || []).includes('cnkd.write') ? `<p>${need.length} sào đạt chưa có giấy; Kiểm định viên cấp giấy.</p>` : ''}</section>` : '';
+  const writable = canWrite(user, bb.loai_bb);
+  const s = state.signed;
+  const signedForm = s ? `<form class="bb-signed-form" data-form="signed">
+      <p>${s.from ? `Đọc từ ${esc(s.from)}` : ''}${s.so ? '' : ' — không thấy số, hãy nhập tay'}.</p>
+      <label>Số biên bản<input name="so_bb" value="${esc(s.so)}" required placeholder="1853/BBTN-SCTNĐ3"></label>
+      <label>Ngày ban hành<input type="date" name="ngay_ban_hanh" value="${esc(s.ngay)}" min="${esc(bb.ngay_tn)}" required></label>
+      <div role="alert"></div>
+      <button class="btn btn-primary" type="submit">Lưu số, ngày${bb.loai_bb === 'BBKD_SAO' && (user.perms || []).includes('cnkd.write') ? ' và cấp giấy chứng nhận' : ''}</button>
+      <button class="btn btn-secondary" type="button" data-act="signed-cancel">Hủy</button></form>` : '';
+  const signedTools = writable ? `<div class="bb-signed-tools">
+      <label class="btn btn-secondary bb-upload">Nạp PDF đã ký<input type="file" accept="application/pdf,.pdf" data-signed-file class="tpl-file"></label>
+      ${bb.file_pdf ? '<button class="btn btn-secondary" type="button" data-act="read-signed">Đọc số, ngày từ PDF đang lưu</button>' : ''}</div>` : '';
+  return `<section class="bb-issued${bb.so_bb ? '' : ' bb-wait'}"><h2>${bb.so_bb ? 'Đã ban hành' : 'Chờ ký trên D-Office'}</h2>
+    <p>${bb.so_bb ? `Số <strong>${esc(bb.so_bb)}</strong>, ngày ${fmtDate(bb.ngay_ban_hanh)}.` : 'Trình ký file PDF/DOCX dưới đây trên D-Office. Ký xong, nạp PDF đã ký để lấy số và ngày ban hành.'} ${link(bb.file_pdf, 'Mở PDF')} ${link(bb.file_docx, 'Mở DOCX')}</p>
+    ${signedTools}${signedForm}
     ${bb.file_pdf ? '<button class="btn btn-secondary" type="button" data-act="qr">Mã QR của biên bản</button><div data-qr></div>' : ''}
   </section>${certList}`;
 }
 
 function issueFormMarkup(state) {
-  return `<form class="admin-form bb-issue" data-form="issue"><h2>Ban hành</h2>
-    <p>Khi ban hành: biên bản được lưu DOCX và PDF vào Drive, hạn thí nghiệm của dụng cụ được cập nhật${state.bb.bienBan.loai_bb === 'BBKD_SAO' ? ', mỗi sào đạt được cấp một giấy chứng nhận' : ''}. Sau đó không sửa được biên bản. Ô "Số:" để trống, D-Office cấp số khi ký.</p>
-    <label>Ngày ban hành<input type="date" name="ngay_ban_hanh" value="${esc(state.issue.ngay)}" min="${esc(state.draft.ngay_tn)}" required></label>
+  return `<form class="admin-form bb-issue" data-form="issue"><h2>Hoàn tất để trình ký</h2>
+    <p>Biên bản được lưu DOCX và PDF vào Drive để trình ký trên D-Office, hạn thí nghiệm của dụng cụ được cập nhật. Sau đó không sửa được biên bản. Ô "Số:" và ngày ký để trống, D-Office đóng khi ký.</p>
+    <p>Ký xong trên D-Office, nạp PDF đã ký vào biên bản này để lấy số, ngày ban hành${state.bb.bienBan.loai_bb === 'BBKD_SAO' ? ' rồi cấp giấy chứng nhận cho từng sào đạt' : ''}.</p>
     <div role="alert"></div>
-    <button class="btn btn-primary" type="submit">Ban hành</button>
+    <button class="btn btn-primary" type="submit">Hoàn tất</button>
     <button class="btn btn-secondary" type="button" data-act="issue-cancel">Hủy</button></form>`;
 }
 
@@ -236,7 +257,7 @@ function editorMarkup(state, user) {
   const openDx = (state.bb.deXuat || []).filter((d) => d.trang_thai === 'moi').length;
   return `<p><a href="#/ban-hanh" data-act="back">← Danh sách biên bản</a></p>
     <h1>${esc(BB_TYPES[bb.loai_bb] || bb.loai_bb)}</h1>
-    <p class="bb-lead">${esc(unitName(state.danhMuc, bb.don_vi_ql))} · ${stateBadge(bb.trang_thai)}${bb.so_bb ? ' · ' + esc(bb.so_bb) : ''}</p>
+    <p class="bb-lead">${esc(unitName(state.danhMuc, bb.don_vi_ql))} · ${stateBadge(bb)}${bb.so_bb ? ' · ' + esc(bb.so_bb) : ''}</p>
     <p role="status" class="tool-notice" data-notice>${esc(state.notice)}</p>
     ${bb.trang_thai === 'ban_hanh' ? issuedMarkup(state, user) : ''}
     ${headerMarkup(state, editable)}
@@ -245,7 +266,7 @@ function editorMarkup(state, user) {
     <div class="bb-actions">
       ${editable ? `<button class="btn btn-primary" type="button" data-act="save">Lưu nháp</button><span class="bb-dirty" data-dirty>${state.dirty ? 'Có thay đổi chưa lưu' : ''}</span>` : ''}
       <button class="btn btn-secondary" type="button" data-act="docx">${bb.trang_thai === 'nhap' ? 'Tải DOCX nháp' : 'Tải lại DOCX'}</button>
-      ${editable ? `<button class="btn btn-primary" type="button" data-act="issue-open"${s.chua || !s.tong ? ' disabled title="Nhập kết quả cho mọi dụng cụ trước khi ban hành"' : ''}${openDx ? ` data-open-dx="${openDx}"` : ''}>Ban hành…</button>` : ''}
+      ${editable ? `<button class="btn btn-primary" type="button" data-act="issue-open"${s.chua || !s.tong ? ' disabled title="Nhập kết quả cho mọi dụng cụ trước khi hoàn tất"' : ''}${openDx ? ` data-open-dx="${openDx}"` : ''}>Hoàn tất, trình ký…</button>` : ''}
       ${editable ? '<button class="btn btn-secondary bb-danger" type="button" data-act="delete">Xóa nháp</button>' : ''}
     </div>
     <div data-issue>${state.issue ? issueFormMarkup(state) : ''}</div>`;
@@ -261,7 +282,7 @@ export function render(el, params = {}, { user = {}, call } = {}, opts = {}) {
   };
   const state = {
     list: [], danhMuc: {}, filters: { trang_thai: options.onlyDraft ? 'nhap' : '' }, visible: 50, notice: '',
-    bb: null, draft: null, dirty: false, picker: false, tools: null, pickQ: '', issue: null, busy: false
+    bb: null, draft: null, dirty: false, picker: false, tools: null, pickQ: '', issue: null, signed: null, busy: false
   };
   const page = (inner) => { el.innerHTML = `<section class="page bb-page">${inner}</section>`; };
   const paint = () => page(state.bb ? editorMarkup(state, user) : listMarkup(state, user, options));
@@ -295,6 +316,7 @@ export function render(el, params = {}, { user = {}, call } = {}, opts = {}) {
     state.draft = draftFrom(state.bb);
     state.dirty = false;
     state.issue = null;
+    state.signed = null;
   };
   const saveDraft = async () => {
     state.bb = await call('bienban.save', savePayload(state.bb.bienBan.id, state.draft));
@@ -379,7 +401,7 @@ export function render(el, params = {}, { user = {}, call } = {}, opts = {}) {
       return;
     }
     if (act === 'issue-open') {
-      if (b.dataset.openDx && !confirm(`Còn ${b.dataset.openDx} đề xuất hiệu chỉnh chưa xử lý. Vẫn ban hành?`)) return;
+      if (b.dataset.openDx && !confirm(`Còn ${b.dataset.openDx} đề xuất hiệu chỉnh chưa xử lý. Vẫn hoàn tất?`)) return;
       run(b, async () => {
         if (state.dirty) await saveDraft();
         const today = localToday();
@@ -393,6 +415,37 @@ export function render(el, params = {}, { user = {}, call } = {}, opts = {}) {
     if (act === 'delete') {
       if (!confirm('Xóa biên bản nháp này cùng toàn bộ kết quả đã nhập?')) return;
       run(b, async () => { await call('bienban.delete', { id: state.bb.bienBan.id }); location.hash = '#/ban-hanh'; });
+      return;
+    }
+    if (act === 'signed-cancel') { state.signed = null; paint(); return; }
+    if (act === 'read-signed') {
+      run(b, async () => {
+        setNotice('Đang đọc PDF đã lưu…');
+        const { base64 } = await call('bienban.pdf', { id: state.bb.bienBan.id });
+        const r = await readSignedPdf(base64ToBytes(base64));
+        state.signed = { so: r.so, ngay: r.ngay, from: 'PDF đang lưu' + (r.signed ? '' : ' (không thấy chữ ký số D-Office)') };
+        state.notice = ''; paint();
+      });
+      return;
+    }
+    if (act === 'bulk-signed') {
+      run(b, async () => {
+        const todo = needsSignedInfo(state.list).filter((x) => canWrite(user, x.loai_bb));
+        let ok = 0; const miss = [];
+        for (const [k, x] of todo.entries()) {
+          setNotice(`Đang đọc ${k + 1}/${todo.length}…`);
+          try {
+            const { base64 } = await call('bienban.pdf', { id: x.id });
+            const r = await readSignedPdf(base64ToBytes(base64));
+            if (!r.so || !r.ngay) { miss.push(x); continue; }
+            await call('bienban.signed', { id: x.id, so_bb: r.so, ngay_ban_hanh: r.ngay });
+            ok++;
+          } catch { miss.push(x); }
+        }
+        state.list = await call('bienban.list');
+        state.notice = `Đã lấy số, ngày cho ${ok}/${todo.length} biên bản.` + (miss.length ? ` Chưa đọc được ${miss.length} biên bản (${miss.slice(0, 3).map((x) => `${fmtDate(x.ngay_tn)} ${unitName(state.danhMuc, x.don_vi_ql)}`).join('; ')}${miss.length > 3 ? '…' : ''}): mở từng biên bản để nạp PDF đã ký hoặc nhập tay.` : '');
+        paint();
+      });
       return;
     }
     if (act === 'certs') {
@@ -423,6 +476,18 @@ export function render(el, params = {}, { user = {}, call } = {}, opts = {}) {
 
   el.addEventListener('change', (e) => {
     const t = e.target;
+    if (t.matches('[data-signed-file]') && t.files?.[0]) {
+      const file = t.files[0];
+      run(null, async () => {
+        if (file.size > 15 * 1024 * 1024) throw new Error('File PDF lớn hơn 15 MB.');
+        setNotice(`Đang đọc ${file.name}…`);
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        const r = await readSignedPdf(bytes.slice());
+        state.signed = { so: r.so, ngay: r.ngay, base64: bytesToBase64(bytes), from: file.name + (r.signed ? '' : ' (không thấy chữ ký số D-Office)') };
+        state.notice = ''; paint();
+      });
+      return;
+    }
     if (t.matches('.bb-filters select')) { state.filters[t.name] = t.value; state.visible = 50; paint(); return; }
     if (state.draft && t.name === 'ket_qua' && t.dataset.i !== undefined) {
       state.draft.items[Number(t.dataset.i)].ket_qua = t.value;
@@ -465,22 +530,34 @@ export function render(el, params = {}, { user = {}, call } = {}, opts = {}) {
     if (form.dataset.form === 'issue') {
       run(submit, async () => {
         try {
-          const over = { ngay_ban_hanh: fd.get('ngay_ban_hanh') };
           setNotice('Đang sinh biên bản…');
-          const gen = await generateBienBanDocx(call, state.bb.bienBan.id, over, state.bb);
+          // Ngày ký để trống trong file (D-Office đóng); ngay_ban_hanh tạm = hôm nay, thay bằng ngày D-Office khi nạp bản đã ký.
+          const gen = await generateBienBanDocx(call, state.bb.bienBan.id, {}, state.bb);
           setNotice('Đang lưu DOCX, PDF lên Drive (khoảng 20 giây)…');
-          state.bb = await call('bienban.issue', { id: state.bb.bienBan.id, ...over, base64: bytesToBase64(gen.bytes) });
+          state.bb = await call('bienban.issue', { id: state.bb.bienBan.id, ngay_ban_hanh: state.issue.ngay, base64: bytesToBase64(gen.bytes) });
           state.draft = draftFrom(state.bb);
           state.issue = null;
-          let note = `Đã ban hành biên bản ngày ${fmtDate(over.ngay_ban_hanh)}.`;
+          state.notice = 'Đã hoàn tất. Trình ký file trên D-Office, ký xong nạp PDF đã ký vào đây.';
+          paint();
+        } catch (err) { fail(err); setNotice(''); }
+      });
+      return;
+    }
+    if (form.dataset.form === 'signed') {
+      run(submit, async () => {
+        try {
+          const s = state.signed;
+          state.bb = await call('bienban.signed', { id: state.bb.bienBan.id, so_bb: String(fd.get('so_bb')).trim(), ngay_ban_hanh: fd.get('ngay_ban_hanh'), ...(s.base64 ? { base64: s.base64 } : {}) });
+          state.signed = null;
+          let note = `Đã lưu số ${state.bb.bienBan.so_bb}, ngày ${fmtDate(state.bb.bienBan.ngay_ban_hanh)}.`;
+          state.list = state.list.map((x) => (x.id === state.bb.bienBan.id ? { ...x, so_bb: state.bb.bienBan.so_bb } : x));
           if (polesNeedingCert(state.bb).length && (user.perms || []).includes('cnkd.write')) {
             paint();
             const n = await issueCerts();
             note += ` Đã cấp ${n} giấy chứng nhận.`;
           }
-          state.notice = note;
-          paint();
-        } catch (err) { fail(err); setNotice(''); }
+          state.notice = note; paint();
+        } catch (err) { fail(err); }
       });
       return;
     }

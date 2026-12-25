@@ -52,6 +52,8 @@ beforeEach(() => {
     handleBienBanDelete: vi.fn(() => ({})),
     handleBienBanIssue: vi.fn(() => ({})),
     handleGiayCnIssue: vi.fn(() => ({})),
+    handleBienBanPdf: vi.fn(() => ({})),
+    handleBienBanSigned: vi.fn(() => ({})),
     handleDeXuatSave: vi.fn(() => ({})),
     handleDeXuatReply: vi.fn(() => ({}))
   });
@@ -100,7 +102,7 @@ describe('dispatch_', () => {
     expect(dispatch_({ action: 'cauhinh.save', idToken: 'ntn-token' }).error.code).toBe('FORBIDDEN');
     expect(dispatch_({ action: 'doc.toPdf', idToken: 'ql-token' }).error.code).toBe('FORBIDDEN');
     expect(dispatch_({ action: 'dexuat.save', idToken: 'ql-token' }).ok).toBe(true);
-    for (const action of ['bienban.save', 'bienban.delete', 'bienban.issue', 'dexuat.reply']) {
+    for (const action of ['bienban.save', 'bienban.delete', 'bienban.issue', 'bienban.signed', 'dexuat.reply']) {
       expect(dispatch_({ action, idToken: 'ql-token' }).error.code).toBe('FORBIDDEN');
       expect(dispatch_({ action, idToken: 'ntn-token' }).ok).toBe(true);
     }

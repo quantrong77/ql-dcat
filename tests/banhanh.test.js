@@ -6,8 +6,11 @@ vi.mock('../src/docgen/index.js', async (importOriginal) => ({
   generateBienBanDocx: vi.fn(async (call, id, over) => ({ bytes: new Uint8Array([80, 75, 1]), name: 'bb.docx', over })),
   generateGiayCnDocx: vi.fn(async () => new Uint8Array([80, 75, 2]))
 }));
+vi.mock('../src/docgen/signed.js', () => ({
+  readSignedPdf: vi.fn(async () => ({ so: '1853/BBTN-SCTNĐ3', ngay: '2026-12-14', signed: true }))
+}));
 const docgen = await import('../src/docgen/index.js');
-const { candidates, filterList, newItem, render, savePayload, tally, typesFor } = await import('../src/pages/banhanh.js');
+const { candidates, filterList, needsSignedInfo, newItem, render, savePayload, statusOf, tally, typesFor } = await import('../src/pages/banhanh.js');
 
 const loaiDc = [
   { ma: 'GANG', ten: 'Găng', mau_bien_ban: 'BBTN_GUB', chu_ky_thang: 6 },
@@ -38,6 +41,12 @@ describe('helpers', () => {
     expect(filterList(list, { trang_thai: 'nhap' })).toHaveLength(1);
     expect(filterList(list, { loai_bb: 'BBKD_SAO', don_vi_ql: 'U1' })).toHaveLength(1);
   });
+  it('treats finished reports without a D-Office number as waiting for signature', () => {
+    const list = [{ id: 'A', trang_thai: 'ban_hanh', so_bb: '', file_pdf: 'https://drive/x' }, { id: 'B', trang_thai: 'ban_hanh', so_bb: '12/BBTN' }, { id: 'C', trang_thai: 'nhap' }];
+    expect(list.map(statusOf)).toEqual(['cho_ky', 'ban_hanh', 'nhap']);
+    expect(needsSignedInfo(list).map((b) => b.id)).toEqual(['A']);
+    expect(filterList(list, { trang_thai: 'cho_ky' }).map((b) => b.id)).toEqual(['A']);
+  });
   it('builds the save payload with trimmed results', () => {
     const draft = { ngay_tn: '2026-12-10', ly_do: ' Định kỳ ', items: [{ ...newItem(tools[1]), ket_qua: 'dat', dong_ro: ' 1,2 ' }] };
     const p = savePayload('BB-1', draft);
@@ -60,7 +69,7 @@ describe('report page', () => {
   let el;
   beforeEach(() => { el = document.createElement('div'); document.body.append(el); vi.clearAllMocks(); });
 
-  it('issues a pole report and a certificate for each passing pole', async () => {
+  it('finishes a pole report, reads the D-Office number from the signed PDF, then issues certificates', async () => {
     let current = bbData();
     const call = vi.fn(async (action, p) => {
       if (action === 'danhmuc.get') return danhMuc;
@@ -70,28 +79,35 @@ describe('report page', () => {
         current = bbData({ trang_thai: 'ban_hanh', ngay_ban_hanh: p.ngay_ban_hanh, file_pdf: 'https://drive.google.com/file/d/X/view' });
         return current;
       }
+      if (action === 'bienban.pdf') return { base64: 'JVBERg==' };
+      if (action === 'bienban.signed') { current = { ...current, bienBan: { ...current.bienBan, so_bb: p.so_bb, ngay_ban_hanh: p.ngay_ban_hanh } }; return current; }
       if (action === 'template.get') return { base64: '' };
       if (action === 'giaycn.issue') { current = { ...current, giayCn: [{ dung_cu_id: p.dung_cu_id, hieu_luc_den: p.hieu_luc_den }] }; return {}; }
       throw new Error('unexpected ' + action);
     });
-    render(el, { id: 'BB-1' }, { user: { perms: ['read', 'bbtn.write', 'bbkd.write', 'cnkd.write'] }, call });
+    const user = { perms: ['read', 'bbtn.write', 'bbkd.write', 'cnkd.write'] };
+    render(el, { id: 'BB-1' }, { user, call });
     await flush(); await flush();
-    expect(el.textContent).toContain('BBKĐ sào');
     el.querySelector('[data-act="issue-open"]').click();
     await flush(); await flush();
-    const form = el.querySelector('[data-form="issue"]');
-    expect(form.querySelector('[name=so_bb]')).toBeNull();
-    form.querySelector("[name=ngay_ban_hanh]").value = '2026-12-12';
+    el.querySelector('[data-form="issue"]').requestSubmit();
+    for (let i = 0; i < 8; i++) await flush();
+    expect(docgen.generateBienBanDocx.mock.calls[0][2]).toEqual({});
+    expect(call.mock.calls.find(([a]) => a === 'bienban.issue')[1].base64).toBe('UEsB');
+    expect(call.mock.calls.some(([a]) => a === 'giaycn.issue')).toBe(false);
+    expect(el.textContent).toContain('Chờ ký trên D-Office');
+    expect(el.textContent).toContain('Nạp bản đã ký trên D-Office');
+    el.querySelector('[data-act="read-signed"]').click();
+    for (let i = 0; i < 5; i++) await flush();
+    const form = el.querySelector('[data-form="signed"]');
+    expect(form.querySelector('[name=so_bb]').value).toBe('1853/BBTN-SCTNĐ3');
+    expect(form.querySelector('[name=ngay_ban_hanh]').value).toBe('2026-12-14');
     form.requestSubmit();
     for (let i = 0; i < 10; i++) await flush();
-    expect(docgen.generateBienBanDocx.mock.calls[0][2]).toEqual({ ngay_ban_hanh: '2026-12-12' });
-    const issue = call.mock.calls.find(([a]) => a === 'bienban.issue')[1];
-    expect(issue.base64).toBe('UEsB');
+    expect(call).toHaveBeenCalledWith('bienban.signed', { id: 'BB-1', so_bb: '1853/BBTN-SCTNĐ3', ngay_ban_hanh: '2026-12-14' });
     const cert = call.mock.calls.find(([a]) => a === 'giaycn.issue')[1];
     expect(cert).toMatchObject({ bien_ban_id: 'BB-1', dung_cu_id: 'D4', hieu_luc_den: '2027-12-10' });
-    expect(cert.so_giay).toBeUndefined();
-    expect(el.textContent).toContain('Đã ban hành biên bản ngày 12/12/2026. Đã cấp 1 giấy chứng nhận.');
-    expect(el.querySelector('[data-act="save"]')).toBeNull();
+    expect(el.textContent).toContain('Đã lưu số 1853/BBTN-SCTNĐ3, ngày 14/12/2026. Đã cấp 1 giấy chứng nhận.');
   });
 
   it('shows a read-only draft with a proposal form to unit managers', async () => {
