@@ -3,3 +3,4 @@ dist/
 .npm-cache/
 .env
 .clasp.json
+backend/Local.js

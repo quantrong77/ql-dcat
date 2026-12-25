@@ -10,6 +10,7 @@
     "test": "vitest run"
   },
   "devDependencies": {
+    "@google/clasp": "^3.4.1",
     "jsdom": "^25.0.1",
     "vite": "^6.0.7",
     "vitest": "^2.1.8"
