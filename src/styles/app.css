@@ -322,7 +322,7 @@ h1 { margin: 0 0 12px; font-size: clamp(1.5rem, 3vw, 2rem); }
 .dash-stats { position: relative; margin-top: 8px; }
 .dash-filters { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: flex-end; margin: 4px 0 16px; }
 .dash-filters label { display: flex; flex-direction: column; gap: 4px; font-size: .85rem; color: var(--muted); }
-.dash-filters select { min-width: 180px; }
+.dash-filters select { min-width: 180px; min-height: 44px; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: 5px; background: var(--panel); color: var(--ink); font: inherit; }
 .dash-filters [data-act="export"] { margin-left: auto; }
 .kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 16px; }
 .kpi { background: var(--panel); border: 1px solid var(--line); border-top: 4px solid var(--line-strong); border-radius: 7px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; }
