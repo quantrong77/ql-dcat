@@ -21,6 +21,7 @@ function setupSchema() {
   var id = PropertiesService.getScriptProperties().getProperty('SPREADSHEET_ID');
   if (!id) throw new Error('Thiếu Script Property SPREADSHEET_ID.');
   var spreadsheet = SpreadsheetApp.openById(id);
+  if (spreadsheet.getSpreadsheetTimeZone() !== 'Asia/Ho_Chi_Minh') spreadsheet.setSpreadsheetTimeZone('Asia/Ho_Chi_Minh');
   Object.keys(SCHEMA).forEach(function (name) {
     var sheet = spreadsheet.getSheetByName(name) || spreadsheet.insertSheet(name);
     if (sheet.getLastRow() === 0) sheet.getRange(1, 1, 1, SCHEMA[name].length).setValues([SCHEMA[name]]);
