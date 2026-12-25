@@ -1,4 +1,4 @@
-var API_VERSION = '1.2.0';
+var API_VERSION = '1.3.0';
 
 /**
  * Bảng định tuyến. auth:false = không cần đăng nhập; perm = quyền tối thiểu (Permissions.js).
@@ -15,7 +15,8 @@ function getRoutes_() {
     'phancong.save': { perm: 'admin', fn: handlePhanCongSave },
     'admin.sync': { perm: 'admin', fn: handleAdminSync },
     'admin.import': { perm: 'admin', fn: handleAdminImport },
-    'admin.stats': { perm: 'admin', fn: handleAdminStats }
+    'admin.stats': { perm: 'admin', fn: handleAdminStats },
+    'admin.linkFiles': { perm: 'admin', fn: handleAdminLinkFiles }
   };
 }
 

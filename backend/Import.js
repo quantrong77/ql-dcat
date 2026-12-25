@@ -116,6 +116,50 @@ function handleAdminStats() {
   return computeStats(tables);
 }
 
+var DRIVE_ID_RE = /^[\w-]{20,}$/;
+
+/** Lấy ID thư mục từ ID hoặc link Drive (…/folders/<id>). */
+function parseFolderId(input) {
+  var s = String(input || '').trim();
+  var m = /\/folders\/([\w-]+)/.exec(s) || /[?&]id=([\w-]+)/.exec(s);
+  var id = m ? m[1] : s;
+  return DRIVE_ID_RE.test(id) ? id : '';
+}
+
+/** Ghép tên file PDF trong thư mục với BienBan.file_pdf (đang là tên file) → patch đổi thành link Drive. */
+function matchPdfLinks(bienBan, files) {
+  var byName = {};
+  files.forEach(function (f) { byName[String(f.name).trim().toLowerCase()] = f.url; });
+  var patches = [], missing = [];
+  bienBan.forEach(function (b) {
+    var name = String(b.file_pdf || '').trim();
+    if (!name || /^https?:\/\//.test(name)) return;
+    var url = byName[name.toLowerCase()];
+    if (url) patches.push({ id: String(b.id), file_pdf: url });
+    else missing.push(name);
+  });
+  return { patches: patches, missing: missing };
+}
+
+/** Quét thư mục Drive (cả thư mục con), gắn link PDF vào các biên bản có file_pdf trùng tên file. */
+function handleAdminLinkFiles(payload, user) {
+  var folderId = parseFolderId(payload && payload.folder);
+  if (!folderId) throw importError_(['Thư mục Drive không hợp lệ: dán ID hoặc link thư mục.']);
+  var files = [];
+  var walk = function (folder, depth) {
+    var it = folder.getFilesByType('application/pdf');
+    while (it.hasNext()) { var f = it.next(); files.push({ name: f.getName(), url: f.getUrl() }); }
+    if (depth < 3) { var sub = folder.getFolders(); while (sub.hasNext()) walk(sub.next(), depth + 1); }
+  };
+  var root;
+  try { root = DriveApp.getFolderById(folderId); } catch (e) { throw importError_(['Không mở được thư mục Drive này (kiểm tra ID và quyền truy cập).']); }
+  walk(root, 0);
+  var m = matchPdfLinks(dbAll('BienBan'), files);
+  if (m.patches.length) dbUpsertMany('BienBan', 'id', m.patches, function (c, v) { return toCellValue_(c, v); });
+  logAction_(user, 'admin.linkFiles', folderId, m.patches.length + ' file');
+  return { so_file: files.length, da_gan: m.patches.length, chua_thay: m.missing };
+}
+
 if (typeof module !== 'undefined') {
-  module.exports = { prepareImport: prepareImport, toCellValue_: toCellValue_, computeStats: computeStats, IMPORT_TABLES: IMPORT_TABLES };
+  module.exports = { parseFolderId: parseFolderId, matchPdfLinks: matchPdfLinks, prepareImport: prepareImport, toCellValue_: toCellValue_, computeStats: computeStats, IMPORT_TABLES: IMPORT_TABLES };
 }

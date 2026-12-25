@@ -27,7 +27,8 @@ beforeEach(() => {
     handlePhanCongSave: vi.fn(() => { throw new Error('secret stack detail'); }),
     handleAdminSync: vi.fn(() => ({})),
     handleAdminImport: vi.fn(() => ({ ket_qua: {} })),
-    handleAdminStats: vi.fn(() => ({}))
+    handleAdminStats: vi.fn(() => ({})),
+    handleAdminLinkFiles: vi.fn(() => ({}))
   });
 });
 afterEach(() => vi.restoreAllMocks());

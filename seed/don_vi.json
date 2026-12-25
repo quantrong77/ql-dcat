@@ -22,19 +22,23 @@
     { "ten_cu": "Tổ TTLĐ Phan Thiết",       "ten": "Tổ TTLĐ Phan Thiết",        "ten_viet_tat": "TTLĐPTHIET", "truc_thuoc": "TTĐLĐ" },
     { "ten_cu": "Tổ TTLĐ Phan Rí",          "ten": "Tổ TTLĐ Phan Rí",           "ten_viet_tat": "TTLĐPR",     "truc_thuoc": "TTĐLĐ" },
     { "ten_cu": "Tổ TTLĐ Vĩnh Hảo",         "ten": "Tổ TTLĐ Vĩnh Hảo",          "ten_viet_tat": "TTLĐVH",     "truc_thuoc": "TTĐLĐ" },
+    { "ten_cu": "Đội QLVH ĐZ Bảo Lộc",      "ten": "Đội QLVH ĐZ Bảo Lộc",      "ten_viet_tat": "ĐZBL",       "truc_thuoc": "TTĐLĐ" },
+    { "ten_cu": "Tổ TTLĐ Bảo Lộc",          "ten": "Tổ TTLĐ Bảo Lộc",           "ten_viet_tat": "TTLĐBL",     "truc_thuoc": "TTĐLĐ" },
     { "ten_cu": "Tổ QLVH ĐZ Phan Rang",     "ten": "Đội QLVH ĐZ Phan Rang",     "ten_viet_tat": "ĐZPR",       "truc_thuoc": "TTĐKH" },
     { "ten_cu": "Tổ TTLĐ Tháp Chàm",        "ten": "Tổ TTLĐ Tháp Chàm",         "ten_viet_tat": "TTLĐTC",     "truc_thuoc": "TTĐKH" },
     { "ten_cu": "Tổ TTLĐ Ninh Phước",       "ten": "Tổ TTLĐ Ninh Phước",        "ten_viet_tat": "TTLĐNP",     "truc_thuoc": "TTĐKH" },
     { "ten_cu": "Tổ TTLĐ Phước Thái",       "ten": "Tổ TTLĐ Phước Thái",        "ten_viet_tat": "TTLĐPTHAI",  "truc_thuoc": "TTĐKH" }
   ],
   "loai_dc": [
-    { "ma": "SAO_CD",  "ten": "Sào cách điện",  "chu_ky_thang": 12, "mau_bien_ban": "BBKD_SAO" },
-    { "ma": "SAO_TD",  "ten": "Sào thử điện",   "chu_ky_thang": 12, "mau_bien_ban": "BBKD_SAO" },
-    { "ma": "GANG",    "ten": "Găng cách điện", "chu_ky_thang": 6,  "mau_bien_ban": "BBTN_GUB" },
-    { "ma": "UNG",     "ten": "Ủng cách điện",  "chu_ky_thang": 6,  "mau_bien_ban": "BBTN_GUB" },
-    { "ma": "BUT",     "ten": "Bút thử điện",   "chu_ky_thang": 6,  "mau_bien_ban": "BBTN_GUB" },
-    { "ma": "DAY_AT",  "ten": "Dây an toàn",    "chu_ky_thang": 6,  "mau_bien_ban": "BBTN_DAY" },
-    { "ma": "THAM",    "ten": "Thảm cách điện", "chu_ky_thang": 24, "mau_bien_ban": "BBTN_THAM" },
-    { "ma": "GHE",     "ten": "Ghế cách điện",  "chu_ky_thang": 36, "mau_bien_ban": "BBTN_GHE" }
+    {"ma": "SAO_CD", "ten": "Sào cách điện", "chu_ky_thang": 12, "mau_bien_ban": "BBKD_SAO"},
+    {"ma": "SAO_TD", "ten": "Sào thử điện", "chu_ky_thang": 12, "mau_bien_ban": "BBKD_SAO"},
+    {"ma": "GANG", "ten": "Găng cách điện", "chu_ky_thang": 6, "mau_bien_ban": "BBTN_GUB"},
+    {"ma": "UNG", "ten": "Ủng cách điện", "chu_ky_thang": 6, "mau_bien_ban": "BBTN_GUB"},
+    {"ma": "BUT", "ten": "Bút thử điện", "chu_ky_thang": 6, "mau_bien_ban": "BBTN_GUB"},
+    {"ma": "DAY_AT", "ten": "Dây an toàn", "chu_ky_thang": 6, "mau_bien_ban": "BBTN_DAY"},
+    {"ma": "THAM", "ten": "Thảm cách điện", "chu_ky_thang": 24, "mau_bien_ban": "BBTN_THAM"},
+    {"ma": "GHE", "ten": "Ghế cách điện", "chu_ky_thang": 36, "mau_bien_ban": "BBTN_GHE"},
+    {"ma": "KHOA_CN", "ten": "Khóa chống ngã", "chu_ky_thang": 6, "mau_bien_ban": "BBTN_DAY"},
+    {"ma": "HOP_CR", "ten": "Hộp chống rơi", "chu_ky_thang": 6, "mau_bien_ban": "BBTN_DAY"}
   ]
 }

@@ -87,12 +87,14 @@ function handleAdminSync(payload, user) {
 
 /** Mặc định: SCTNĐ Lâm Đồng phụ trách đơn vị thuộc TTĐ Lâm Đồng, TNĐ Khánh Hòa phụ trách TTĐ Khánh Hòa. */
 function seedDefaultPhanCong_() {
-  if (dbAll('PhanCong').length) return 0;
   var map = { 'TTĐLĐ': 'SCTNĐLĐ', 'TTĐKH': 'TNĐKH' };
+  // Chỉ giao các đơn vị QL chưa được đơn vị TN nào phụ trách (đơn vị mới thêm), không đụng phân công đã có.
+  var assigned = {};
+  dbAll('PhanCong').forEach(function (r) { assigned[String(r.don_vi_ql)] = true; });
   var n = 0;
   dbAll('DonViQL').forEach(function (d) {
     var tn = map[String(d.truc_thuoc)];
-    if (tn) { dbInsert('PhanCong', { don_vi_tn: tn, don_vi_ql: d.ma }); n++; }
+    if (tn && !assigned[String(d.ma)]) { dbInsert('PhanCong', { don_vi_tn: tn, don_vi_ql: d.ma }); n++; }
   });
   return n;
 }

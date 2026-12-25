@@ -120,6 +120,18 @@ var SEED = {
       "truc_thuoc": "TTĐLĐ"
     },
     {
+      "ten_cu": "Đội QLVH ĐZ Bảo Lộc",
+      "ten": "Đội QLVH ĐZ Bảo Lộc",
+      "ten_viet_tat": "ĐZBL",
+      "truc_thuoc": "TTĐLĐ"
+    },
+    {
+      "ten_cu": "Tổ TTLĐ Bảo Lộc",
+      "ten": "Tổ TTLĐ Bảo Lộc",
+      "ten_viet_tat": "TTLĐBL",
+      "truc_thuoc": "TTĐLĐ"
+    },
+    {
       "ten_cu": "Tổ QLVH ĐZ Phan Rang",
       "ten": "Đội QLVH ĐZ Phan Rang",
       "ten_viet_tat": "ĐZPR",
@@ -192,6 +204,18 @@ var SEED = {
       "ten": "Ghế cách điện",
       "chu_ky_thang": 36,
       "mau_bien_ban": "BBTN_GHE"
+    },
+    {
+      "ma": "KHOA_CN",
+      "ten": "Khóa chống ngã",
+      "chu_ky_thang": 6,
+      "mau_bien_ban": "BBTN_DAY"
+    },
+    {
+      "ma": "HOP_CR",
+      "ten": "Hộp chống rơi",
+      "chu_ky_thang": 6,
+      "mau_bien_ban": "BBTN_DAY"
     }
   ]
 };

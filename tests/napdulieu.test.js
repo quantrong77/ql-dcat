@@ -67,3 +67,28 @@ describe('nạp dữ liệu', () => {
     expect(el.textContent).toContain('Tất cả 4 mục khớp.');
   });
 });
+
+describe('Drive PDF linking UI', () => {
+  it('summarises the link result and escapes missing names', async () => {
+    const mod = await import('../src/pages/napdulieu.js');
+    expect(mod.linkSummary({ da_gan: 39, so_file: 40 })).toBe('Đã gắn 39 biên bản với file PDF (thư mục có 40 file PDF).');
+    const html = mod.renderImportPanel({ linkMissing: ['<b>x.pdf</b>'], folder: '"><script>' });
+    expect(html).toContain('1 biên bản chưa tìm thấy file');
+    expect(html).not.toContain('<b>x.pdf</b>');
+    expect(html).not.toContain('"><script>');
+  });
+  it('calls admin.linkFiles with the folder input', async () => {
+    const mod = await import('../src/pages/napdulieu.js');
+    const el = document.createElement('div');
+    const state = {};
+    const call = vi.fn(async () => ({ da_gan: 2, so_file: 3, chua_thay: ['a.pdf'] }));
+    const rerender = () => { el.innerHTML = mod.renderImportPanel(state); };
+    rerender();
+    mod.bindImportPanel(el, state, call, rerender);
+    el.querySelector('#import-folder').value = 'https://drive.google.com/drive/folders/1FakeFolderIdForTests_abcdefghij';
+    el.querySelector('[data-action="import-link"]').click();
+    await vi.waitFor(() => expect(el.textContent).toContain('Đã gắn 2 biên bản'));
+    expect(call).toHaveBeenCalledWith('admin.linkFiles', { folder: 'https://drive.google.com/drive/folders/1FakeFolderIdForTests_abcdefghij' });
+    expect(el.textContent).toContain('1 biên bản chưa tìm thấy file');
+  });
+});

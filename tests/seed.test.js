@@ -8,10 +8,10 @@ describe('seed data', () => {
   it('backend/Seed.js is regenerated from seed/don_vi.json', () => {
     expect(SEED).toEqual(seedJson);
   });
-  it('has 22 management units with unique abbreviations', () => {
+  it('has 24 management units with unique abbreviations', () => {
     const abbr = SEED.don_vi_ql.map((d) => d.ten_viet_tat);
-    expect(abbr).toHaveLength(22);
-    expect(new Set(abbr).size).toBe(22);
+    expect(abbr).toHaveLength(24);
+    expect(new Set(abbr).size).toBe(24);
   });
   it('applies the approved unit renames', () => {
     const names = SEED.don_vi_ql.map((d) => d.ten);

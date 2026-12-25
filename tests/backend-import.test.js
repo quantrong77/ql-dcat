@@ -82,9 +82,18 @@ describe('computeStats', () => {
   const dataDir = resolve(dirname(fileURLToPath(import.meta.url)), '../../data');
   const files = existsSync(dataDir) ? readdirSync(dataDir).filter((f) => /^migration_.*\.json$/.test(f)) : [];
   it.skipIf(!files.length)('matches the Python stats of the migration file', () => {
+    const load = (f) => JSON.parse(readFileSync(join(dataDir, f), 'utf8'));
+    const excel = files.map(load).filter((m) => /\.xlsx?$/i.test(m.nguon));
+    // File từ PDF chỉ chứa phần mới; expected là tổng sau khi nạp chồng lên file Excel (ghép theo id).
+    const merge = (base, add) => Object.fromEntries(['DungCu', 'BienBan', 'KetQua', 'GiayCN'].map((t) => {
+      const byId = new Map((base[t] || []).map((r) => [r.id, r]));
+      (add[t] || []).forEach((r) => byId.set(r.id, { ...byId.get(r.id), ...r }));
+      return [t, [...byId.values()]];
+    }));
     for (const f of files) {
-      const m = JSON.parse(readFileSync(join(dataDir, f), 'utf8'));
-      expect(computeStats(m.tables)).toEqual(m.expected);
+      const m = load(f);
+      const isExcel = /\.xlsx?$/i.test(m.nguon);
+      expect(computeStats(isExcel ? m.tables : merge(excel[0].tables, m.tables))).toEqual(m.expected);
       expect(() => prepareImport({ tables: m.tables }, {
         donVi: Object.keys(m.expected.don_vi), loai: Object.keys(m.expected.loai)
       })).not.toThrow();
@@ -130,3 +139,20 @@ function makeSheet(data) {
     }
   };
 }
+
+describe('Drive PDF linking', () => {
+  const { parseFolderId, matchPdfLinks } = require('../backend/Import.js');
+  it('parses folder ids from ids and links', () => {
+    expect(parseFolderId('1FakeFolderIdForTests_abcdefghij')).toBe('1FakeFolderIdForTests_abcdefghij');
+    expect(parseFolderId('https://drive.google.com/drive/folders/1FakeFolderIdForTests_abcdefghij?usp=sharing')).toBe('1FakeFolderIdForTests_abcdefghij');
+    expect(parseFolderId('abc')).toBe('');
+    expect(parseFolderId("x'; drop")).toBe('');
+  });
+  it('links by file name, case-insensitive, skipping already linked rows', () => {
+    const r = matchPdfLinks(
+      [{ id: 'BB-1', file_pdf: 'A.pdf' }, { id: 'BB-2', file_pdf: 'https://drive.google.com/x' }, { id: 'BB-3', file_pdf: 'B.pdf' }, { id: 'BB-4', file_pdf: '' }],
+      [{ name: 'a.PDF', url: 'u1' }]
+    );
+    expect(r).toEqual({ patches: [{ id: 'BB-1', file_pdf: 'u1' }], missing: ['B.pdf'] });
+  });
+});

@@ -22,6 +22,10 @@ export function importSummary(ketQua = {}) {
   return `Đã nạp: ${TABLES.filter(([key]) => ketQua[key]).map(([key, label]) => `${label} thêm ${Number(ketQua[key].them) || 0}, cập nhật ${Number(ketQua[key].cap_nhat) || 0}`).join('; ')}.`;
 }
 
+export function linkSummary(r = {}) {
+  return `Đã gắn ${Number(r.da_gan) || 0} biên bản với file PDF (thư mục có ${Number(r.so_file) || 0} file PDF).`;
+}
+
 export function compareStats(expected, actual, danhMuc = {}) {
   const rows = [];
   const addGroup = (nhom, exp = {}, act = {}, labels = {}) => {
@@ -62,7 +66,14 @@ export function renderImportPanel(state = {}) {
     ${file ? `<section class="import-preview"><h2>Tóm tắt file</h2><dl><dt>Nguồn</dt><dd>${escapeHtml(file.nguon || '')}</dd><dt>Thời điểm tạo</dt><dd>${escapeHtml(file.tao_luc || '')}</dd></dl><div class="admin-table-wrap"><table class="admin-table import-table"><thead><tr><th>Bảng</th><th>Số dòng</th></tr></thead><tbody>${rows}</tbody></table></div>${warnings}<button class="btn btn-primary" type="button" data-action="import-run"${state.busy ? ' disabled' : ''}>${state.busy ? 'Đang nạp…' : 'Nạp lên hệ thống'}</button></section>` : ''}
     <p role="status" class="import-status">${escapeHtml(state.status || '')}</p><p role="alert" class="import-error">${escapeHtml(state.serverError || '')}</p>
     <button class="btn btn-secondary" type="button" data-action="import-stats"${state.statsBusy ? ' disabled' : ''}>${state.statsBusy ? 'Đang tải thống kê…' : 'Xem thống kê hệ thống'}</button>
-    ${reconciliation(state)}</div>`;
+    ${reconciliation(state)}
+    <section class="import-link"><h2>Gắn file PDF từ Google Drive</h2>
+      <p class="muted">Dán link hoặc ID thư mục Drive chứa biên bản PDF đã ban hành. Biên bản nào có tên file trùng sẽ được gắn link để mở và tra cứu.</p>
+      <div class="import-file"><label for="import-folder">Thư mục Drive</label><input id="import-folder" type="text" inputmode="url" autocomplete="off" value="${escapeHtml(state.folder || '')}" placeholder="https://drive.google.com/drive/folders/…"></div>
+      <button class="btn btn-secondary" type="button" data-action="import-link"${state.linkBusy ? ' disabled' : ''}>${state.linkBusy ? 'Đang gắn…' : 'Gắn file PDF'}</button>
+      <p role="status" class="import-status">${escapeHtml(state.linkStatus || '')}</p>
+      ${state.linkMissing?.length ? `<details class="import-warnings"><summary>${state.linkMissing.length} biên bản chưa tìm thấy file</summary><ul>${state.linkMissing.map((n) => `<li>${escapeHtml(n)}</li>`).join('')}</ul></details>` : ''}
+    </section></div>`;
 }
 
 export function bindImportPanel(el, state = {}, call, rerender = () => {}) {
@@ -91,6 +102,16 @@ export function bindImportPanel(el, state = {}, call, rerender = () => {}) {
         state.comparison = compareStats(state.file.expected, result?.thong_ke, state.danhMuc || {});
       } catch (error) { state.serverError = error?.message || 'Không nạp được dữ liệu.'; }
       finally { state.busy = false; refresh(); }
+    } else if (button.dataset.action === 'import-link' && !state.linkBusy) {
+      state.folder = el.querySelector('#import-folder')?.value.trim() || '';
+      if (!state.folder) { state.serverError = 'Nhập link hoặc ID thư mục Drive.'; return refresh(); }
+      state.linkBusy = true; state.serverError = ''; state.linkStatus = ''; state.linkMissing = []; refresh();
+      try {
+        const r = await call('admin.linkFiles', { folder: state.folder });
+        state.linkStatus = linkSummary(r);
+        state.linkMissing = r?.chua_thay || [];
+      } catch (error) { state.serverError = error?.message || 'Không gắn được file.'; }
+      finally { state.linkBusy = false; refresh(); }
     } else if (button.dataset.action === 'import-stats' && !state.statsBusy) {
       state.statsBusy = true; state.serverError = ''; refresh();
       try {
