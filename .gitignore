@@ -5,3 +5,5 @@ dist/
 .clasp.json
 backend/Local.js
 migration_*.json
+__pycache__/
+*.pyc
