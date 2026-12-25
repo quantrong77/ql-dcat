@@ -1,0 +1,222 @@
+# Hướng dẫn sử dụng phần mềm Quản lý Dụng cụ An toàn (QL DCAT)
+
+Phần mềm dùng để quản lý dụng cụ an toàn (DCAT), lập và ban hành biên bản thí nghiệm (BBTN), biên bản kiểm định (BBKĐ) và giấy chứng nhận kiểm định (GCN) cho sào cách điện, theo dõi hạn thí nghiệm và xem thống kê.
+
+Ảnh minh họa trong tài liệu dùng dữ liệu giả.
+
+## 1. Vai trò và quyền
+
+Mỗi người được Quản trị gán một hoặc nhiều vai trò. Vai trò cao hơn có toàn bộ quyền của vai trò thấp hơn.
+
+| Vai trò | Được làm |
+|---|---|
+| Người quản lý DCAT (QLDCAT) | Xem dụng cụ, biên bản, thống kê của đơn vị mình; đăng ký dụng cụ cần thí nghiệm theo đợt; đề xuất hiệu chỉnh biên bản nháp |
+| Người thí nghiệm (NTN) | Thêm, sửa dụng cụ; ghi biến động (hư hỏng, điều chuyển, cấp mới); lập và ban hành BBTN (găng, ủng, bút thử điện, thảm, ghế, dây an toàn); nạp biên bản cũ |
+| Kiểm định viên (KDV) | Thêm quyền lập BBKĐ sào cách điện và cấp GCN kiểm định |
+| Quản trị (Admin) | Quản lý người dùng, phân công thí nghiệm, danh mục, mẫu biên bản, cài đặt nhắc hạn, nạp dữ liệu |
+
+Người quản lý DCAT chỉ thấy dụng cụ của đơn vị được giao. Người thí nghiệm và kiểm định viên thấy các đơn vị mà đội thí nghiệm của mình được phân công.
+
+## 2. Đăng nhập
+
+Mở địa chỉ phần mềm, bấm **Đăng nhập bằng Google** và chọn tài khoản Google đã được Quản trị đăng ký.
+
+![Màn hình đăng nhập](img/01-dang-nhap.png)
+
+Nếu báo "Tài khoản … chưa được cấp quyền", liên hệ Quản trị để được thêm vào danh sách người dùng. Khi phiên đăng nhập Google hết hạn, phần mềm yêu cầu đăng nhập lại.
+
+Thanh menu gồm: Tổng quan, Thiết bị, Kế hoạch, Ban hành, Hiện trường và Quản trị (chỉ Quản trị thấy). Trên điện thoại, menu nằm ở cuối màn hình.
+
+## 3. Tổng quan và thống kê
+
+Trang **Tổng quan** hiện cảnh báo dụng cụ quá hạn hoặc sắp đến hạn, rồi các ô số liệu: tổng dụng cụ, đã thí nghiệm, số đơn vị, tỷ lệ đạt, số không đạt, số hư hỏng.
+
+![Trang Tổng quan](img/02-tong-quan.png)
+
+Bên dưới là các biểu đồ: tình trạng theo đơn vị và theo loại dụng cụ, nguyên nhân không đạt, kết quả theo tháng, các bảng loại × đơn vị và danh sách không đạt. Rê chuột (hoặc chạm) vào thanh để xem số liệu; bấm **Xem bảng số liệu** dưới mỗi biểu đồ để xem dạng bảng.
+
+![Biểu đồ trên trang Tổng quan](img/03-tong-quan-bieu-do.png)
+
+Cách dùng bộ lọc:
+
+- **Khối**: Truyền tải điện Lâm Đồng hoặc Khánh Hòa.
+- **Đơn vị**: một đơn vị quản lý.
+- **Kỳ**: "Lần thí nghiệm gần nhất" (kết quả mới nhất của từng dụng cụ), "Mọi lần thí nghiệm" hoặc một năm.
+
+Bấm **Xuất Excel** để lưu báo cáo gồm 8 sheet theo bộ lọc đang chọn. Trình duyệt mở hộp thoại để chọn thư mục lưu (Chrome, Edge); trình duyệt khác tải về thư mục Tải xuống.
+
+Tỷ lệ đạt = số dụng cụ đạt / tổng số dụng cụ, giống cách tính trong file Excel thống kê cũ.
+
+## 4. Thiết bị
+
+Trang **Thiết bị** liệt kê dụng cụ theo đơn vị. Có thể tìm theo mã hiệu, lọc theo loại và trạng thái (Đạt, Không đạt, Hư hỏng, Chưa thí nghiệm, Quá hạn).
+
+![Danh sách thiết bị](img/04-thiet-bi.png)
+
+Bấm vào một dụng cụ để xem chi tiết: thông tin, lịch sử thí nghiệm (kèm liên kết biên bản), lịch sử biến động.
+
+![Chi tiết thiết bị](img/05-thiet-bi-chi-tiet.png)
+
+Người thí nghiệm trở lên còn có các thao tác:
+
+- **Thêm dụng cụ**: nhập mã hiệu, loại, đơn vị, thông số (cấp điện áp, chiều dài…). Thêm mới được ghi tự động là biến động "Cấp mới".
+- **Sửa**: chỉnh thông tin dụng cụ.
+- **Biến động**: trong trang chi tiết, chọn **Báo hư hỏng**, **Điều chuyển** (sang đơn vị khác), **Hủy dụng cụ** hoặc **Đưa lại sử dụng**, nhập ngày và ghi chú. Dụng cụ hư hỏng được tính vào thống kê hư hỏng.
+
+## 5. Kế hoạch thí nghiệm
+
+### 5.1. Dụng cụ đến hạn
+
+Tab **Dụng cụ đến hạn** chia dụng cụ thành các nhóm Quá hạn, Gấp đến hạn, Còn thời gian và Chưa có ngày thí nghiệm. Hạn tính theo chu kỳ của từng loại (Danh mục → Loại dụng cụ). Lọc được theo đơn vị và loại.
+
+![Dụng cụ đến hạn](img/06-ke-hoach-den-han.png)
+
+### 5.2. Đợt thí nghiệm và đăng ký
+
+Ở tab **Đợt thí nghiệm và đăng ký**, người thí nghiệm tạo **đợt thí nghiệm** với ngày bắt đầu, ngày kết thúc và **hạn đăng ký**.
+
+Người quản lý DCAT mở đợt, chọn dụng cụ của đơn vị cần thí nghiệm rồi bấm **Lưu đăng ký**. Phần mềm gợi ý sẵn các dụng cụ sẽ đến hạn trong đợt. Có thể đăng ký bổ sung hoặc hủy đăng ký trước hạn.
+
+![Đăng ký dụng cụ cho đợt thí nghiệm](img/07-ke-hoach-dang-ky.png)
+
+Người thí nghiệm xem mục **Tổng đăng ký** của các đơn vị để chuẩn bị đợt.
+
+## 6. Ban hành biên bản
+
+Quy trình một biên bản:
+
+1. Người thí nghiệm lập biên bản nháp.
+2. Người thí nghiệm nhập kết quả.
+3. Người quản lý DCAT xem và đề xuất hiệu chỉnh (nếu cần).
+4. Người thí nghiệm bấm Hoàn tất.
+5. Biên bản được ký trên D-Office.
+6. Người thí nghiệm nạp PDF đã ký.
+7. Phần mềm lưu số và ngày ban hành.
+
+### 6.1. Lập biên bản nháp
+
+Vào **Ban hành** → **Lập biên bản mới**. Chọn loại biên bản (BBTN găng/ủng/bút, thảm, ghế, dây an toàn; BBKĐ sào), đơn vị, ngày thí nghiệm. Bấm **Thêm dụng cụ** để chọn dụng cụ của đơn vị (hoặc **Thêm tất cả**); bấm **Bỏ** để bớt dụng cụ không thí nghiệm.
+
+![Lập biên bản mới](img/11-ban-hanh-lap-moi.png)
+
+### 6.2. Nhập kết quả
+
+Với mỗi dụng cụ, nhập các giá trị đo và chọn **Đạt** hoặc **Không đạt**. Nếu không đạt, ghi nguyên nhân.
+
+- **Điền nhanh cho mọi dòng**: nhập giá trị rồi bấm **Điền** để đặt cho cả cột; **Đánh dấu tất cả Đạt** chọn Đạt cho mọi dụng cụ.
+- **Lưu nháp** lưu lại để làm tiếp sau.
+- Thanh thao tác luôn nằm ở cuối màn hình.
+
+![Nhập kết quả thí nghiệm](img/12-ban-hanh-nhap-ket-qua.png)
+
+### 6.3. Đề xuất hiệu chỉnh
+
+Khi biên bản còn nháp, người quản lý DCAT của đơn vị mở biên bản và gửi **đề xuất hiệu chỉnh** (ví dụ sai mã hiệu, thiếu dụng cụ). Người thí nghiệm thấy đề xuất ngay trên biên bản, sửa và trả lời.
+
+![Đề xuất hiệu chỉnh](img/17-de-xuat-hieu-chinh.png)
+
+### 6.4. Hoàn tất và ký trên D-Office
+
+Bấm **Hoàn tất, trình ký…** khi đã nhập kết quả cho mọi dụng cụ, kiểm tra thông tin rồi bấm **Hoàn tất**. Phần mềm:
+
+- tạo file DOCX và PDF theo mẫu biên bản, lưu vào Google Drive;
+- cập nhật ngày thí nghiệm, hạn thí nghiệm tiếp theo và trạng thái của từng dụng cụ;
+- chuyển biên bản sang trạng thái **Chờ ký D-Office**.
+
+Biên bản chỉ ghi "Số:" để trống. Số và ngày do D-Office cấp khi ký. Bấm **Tải lại DOCX** để chọn thư mục lưu file DOCX đưa lên D-Office.
+
+![Biên bản đã hoàn tất](img/13-ban-hanh-hoan-tat.png)
+
+### 6.5. Nạp PDF đã ký, lưu số và ngày
+
+Sau khi ký trên D-Office, tải PDF đã ký về rồi bấm **Nạp PDF đã ký** trên biên bản. Phần mềm tự đọc số và ngày ở ô ký; kiểm tra lại rồi bấm lưu. Nếu không đọc được, nhập tay.
+
+Nếu PDF đã ký được đặt sẵn trên Drive, bấm **Đọc số, ngày từ PDF đang lưu**. Ở danh sách biên bản, nút **Lấy số, ngày D-Office cho … biên bản chờ ký** làm hàng loạt.
+
+![Biên bản chờ ký D-Office](img/14-ban-hanh-cho-ky.png)
+
+### 6.6. Giấy chứng nhận kiểm định sào
+
+Với BBKĐ sào đã có số và ngày, kiểm định viên bấm **Cấp … giấy chứng nhận còn thiếu (lưu Drive)** để cấp giấy cho các sào đạt. Mỗi giấy ghi số, ngày của BBKĐ và có mã QR dẫn tới PDF biên bản. Bấm **Lưu DOCX về máy** cho từng giấy, hoặc **Lưu tất cả … giấy về máy (ZIP)**.
+
+### 6.7. Mã QR và tra cứu
+
+Biên bản đã có PDF có nút **Mã QR của biên bản**. Quét mã để mở trang tra cứu biên bản (cần đăng nhập).
+
+### 6.8. Nạp biên bản cũ
+
+Biên bản ban hành trước khi dùng phần mềm được nạp qua **Ban hành** → **Nạp biên bản cũ (DOCX/PDF)**.
+
+1. Chọn file DOCX hoặc PDF. Phần mềm đọc loại biên bản, số, ngày, đơn vị và bảng kết quả.
+2. Xem trước, sửa chỗ đọc sai.
+3. Chọn một trong hai cách:
+   - **tạo biên bản mới**: tạo luôn các dụng cụ chưa có;
+   - **gắn file vào biên bản đã có**.
+
+File được lưu vào thư mục `Bien ban cu/<năm>` trên Drive.
+
+![Nạp biên bản cũ](img/15-nap-bien-ban-cu.png)
+
+## 7. Hiện trường (điện thoại)
+
+Trang **Hiện trường** dành cho thí nghiệm tại chỗ trên điện thoại. Chỉ hiện các biên bản nháp. Mỗi dụng cụ là một thẻ gồm các ô nhập giá trị đo, ô chọn **Kết quả** (Đạt/Không đạt) và nguyên nhân không đạt. Các nút Lưu nháp, Hoàn tất luôn ở cuối màn hình.
+
+![Hiện trường trên điện thoại](img/16-hien-truong-dien-thoai.png)
+
+Nên bấm **Lưu nháp** thường xuyên khi sóng yếu. Nếu lưu không được, phần mềm báo lỗi; không tải lại trang, chờ có sóng rồi bấm lưu lại.
+
+## 8. Quản trị
+
+Trang **Quản trị** chỉ dành cho Quản trị, gồm các tab.
+
+### 8.1. Người dùng
+
+Thêm người dùng bằng email Google, họ tên, vai trò và đơn vị.
+
+- Người quản lý DCAT cần gán đơn vị quản lý.
+- Người thí nghiệm và kiểm định viên cần gán đơn vị thí nghiệm.
+- Tắt **Đang hoạt động** để khóa tài khoản mà vẫn giữ lịch sử.
+
+![Quản lý người dùng](img/09-quan-tri-nguoi-dung.png)
+
+### 8.2. Phân công thí nghiệm
+
+Chọn đội thí nghiệm và các đơn vị quản lý mà đội đó phụ trách. Phân công quyết định người thí nghiệm thấy và lập biên bản cho đơn vị nào.
+
+### 8.3. Danh mục
+
+- **Đơn vị quản lý**: mã, tên, khối trực thuộc, **Email nhận cảnh báo** (nhiều email cách nhau bằng dấu phẩy hoặc xuống dòng).
+- **Đơn vị thí nghiệm**.
+- **Loại dụng cụ**: chu kỳ thí nghiệm (tháng) và mẫu biên bản áp dụng.
+
+### 8.4. Mẫu biên bản
+
+Nạp file DOCX mẫu cho từng loại biên bản. Mẫu chứa các trường `{{...}}` và vòng lặp bảng kết quả. Phần mềm kiểm tra mẫu có đủ trường bắt buộc trước khi nhận. Khi nạp mẫu mới, mẫu cũ cùng loại được tắt nhưng vẫn lưu.
+
+![Mẫu biên bản](img/08-quan-tri-mau.png)
+
+### 8.5. Nhắc hạn
+
+Mỗi ngày phần mềm gửi email tới "Email nhận cảnh báo" của từng đơn vị:
+
+- dụng cụ còn 30, 7 hoặc 0 ngày đến hạn;
+- dụng cụ quá hạn: nhắc lại mỗi thứ Hai;
+- đơn vị chưa đăng ký đợt thí nghiệm: nhắc khi còn 2 tháng đến ngày bắt đầu đợt, và 7 ngày, 1 ngày trước hạn đăng ký.
+
+Công tắc **Gửi email nhắc hạn** bật hoặc tắt toàn bộ email. Mục **Email nhắc hạn hôm nay** cho xem trước nội dung sẽ gửi.
+
+![Cài đặt nhắc hạn](img/10-quan-tri-nhac-han.png)
+
+### 8.6. Nạp dữ liệu
+
+Dùng khi chuyển dữ liệu từ file Excel cũ. Chọn file JSON do công cụ chuyển đổi tạo ra, xem tóm tắt số dòng từng bảng rồi bấm **Nạp lên hệ thống**. Có thể gắn file PDF có sẵn trên Google Drive vào biên bản đã nạp.
+
+## 9. Câu hỏi thường gặp
+
+**Không thấy dụng cụ của đơn vị?** Kiểm tra vai trò, đơn vị (người quản lý DCAT) hoặc phân công thí nghiệm (người thí nghiệm) trong Quản trị.
+
+**Bấm Hoàn tất báo thiếu mẫu?** Quản trị cần nạp mẫu biên bản cho loại đó (mục 8.4).
+
+**Không nhận được email nhắc hạn?** Kiểm tra công tắc ở Quản trị → Nhắc hạn, email đơn vị ở Danh mục, và thư mục Thư rác.
+
+**Dữ liệu nằm ở đâu?** Trong Google Sheet và thư mục Google Drive của đơn vị. Chỉ người có quyền mới xem được.

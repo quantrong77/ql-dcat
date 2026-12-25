@@ -1,0 +1,123 @@
+// Chụp ảnh màn hình cho Hướng dẫn sử dụng (docs/img) bằng DỮ LIỆU GIẢ. Chạy: npm run shots
+import { test, expect, miniTemplate, openAs, seededSim, USERS } from './helpers.js';
+
+const OUT = 'docs/img';
+
+/** Thêm dữ liệu giả cho ảnh: biên bản đã ban hành, kết quả, đợt thí nghiệm. */
+function richSim() {
+  const sim = seededSim();
+  const y = new Date().getFullYear();
+  const tools = [];
+  const units = ['ĐZLH', 'ĐZKN', 'TBADL'];
+  const kinds = [['GANG', 'G26.5'], ['UNG', 'U26.5'], ['BUT', 'B220']];
+  units.forEach((u, ui) => kinds.forEach(([loai, p]) => {
+    for (let i = 1; i <= 4 + ui; i++) tools.push({ id: `DC-S-${u}-${loai}-${i}`, don_vi_ql: u, vi_tri: 'Kho', ma_hieu: `${p}-${u.slice(-2)}-${String(i).padStart(2, '0')}`, loai, cap_kv: 26.5, hieu: 'HIEU-THU', trang_thai: 'dang_dung', ngay_tn_gan_nhat: `${y}-06-0${ui + 3}`, ngay_tn_tiep: `${y}-12-0${ui + 3}` });
+  }));
+  tools[2].trang_thai = 'khong_dat'; tools[9].trang_thai = 'khong_dat'; tools[20].trang_thai = 'khong_dat'; tools[15].trang_thai = 'hu_hong';
+  sim.insert('DungCu', tools);
+  units.forEach((u, ui) => {
+    const id = `BB-S-${u}`;
+    sim.insert('BienBan', [{ id, so_bb: `${100 + ui}/BBTN-THU`, loai_bb: 'BBTN_GUB', don_vi_ql: u, ngay_tn: `${y}-06-0${ui + 3}`, ngay_ban_hanh: `${y}-06-1${ui}`, trang_thai: 'ban_hanh', ly_do: 'Thí nghiệm định kỳ', nguoi_lap: 'Người Thí Nghiệm', nguon: 'app', file_pdf: 'https://drive.example.com/file/d/thu/view' }]);
+    sim.insert('KetQua', tools.filter((t) => t.don_vi_ql === u && t.trang_thai !== 'hu_hong').map((t, i) => ({ id: `${id}-${i}`, bien_ban_id: id, dung_cu_id: t.id, kiem_tra_ngoai: 'Bình thường', ket_qua: t.trang_thai === 'khong_dat' ? 'khong_dat' : 'dat', nguyen_nhan: t.trang_thai === 'khong_dat' ? (i % 2 ? 'Phóng điện ở 10kV' : 'Dòng rò > 9mA') : '' })));
+  });
+  sim.insert('BienDong', [{ id: 'BD-S-1', dung_cu_id: tools[15].id, loai: 'hu_hong', tu_don_vi: tools[15].don_vi_ql, den_don_vi: tools[15].don_vi_ql, ngay: `${y}-08-02`, ghi_chu: 'Rách cổ ủng', nguoi_ghi: USERS.ntn }]);
+  sim.insert('DotTN', [{ id: 'DOT-S-1', ten: `Đợt 1.${y + 1}`, tu_ngay: `${y + 1}-06-01`, den_ngay: `${y + 1}-06-20`, han_dang_ky: `${y + 1}-05-15`, trang_thai: 'mo' }]);
+  return sim;
+}
+
+const shot = (page, name) => page.screenshot({ path: `${OUT}/${name}.png`, fullPage: false });
+
+test('ảnh hướng dẫn', async ({ browser }) => {
+  test.setTimeout(120_000);
+  const sim = richSim();
+  const ctx = await browser.newContext({ viewport: { width: 1360, height: 860 }, locale: 'vi-VN' });
+  const page = await ctx.newPage();
+  await page.addInitScript(() => { window.showSaveFilePicker = undefined; });
+
+  await openAs(page, sim, null);
+  await expect(page.getByRole('heading', { name: 'Quản lý dụng cụ an toàn' })).toBeVisible();
+  await shot(page, '01-dang-nhap');
+  await page.close();
+
+  const admin = await ctx.newPage();
+  await openAs(admin, sim, 'admin', '#/');
+  await expect(admin.locator('.kpi-row')).toBeVisible();
+  await admin.waitForTimeout(300);
+  await shot(admin, '02-tong-quan');
+  await admin.locator('[data-fig="nguyen-nhan"]').scrollIntoViewIfNeeded();
+  await admin.screenshot({ path: `${OUT}/03-tong-quan-bieu-do.png`, clip: { x: 0, y: 0, width: 1360, height: 860 } });
+
+  await admin.goto('/#/thiet-bi');
+  await expect(admin.getByRole('cell', { name: 'G26.5-LH-01' })).toBeVisible();
+  await shot(admin, '04-thiet-bi');
+  await admin.getByRole('cell', { name: 'G26.5-LH-01' }).click();
+  await expect(admin.getByRole('heading', { name: 'G26.5-LH-01' })).toBeVisible();
+  await admin.waitForTimeout(300);
+  await shot(admin, '05-thiet-bi-chi-tiet');
+
+  await admin.goto('/#/ke-hoach');
+  await expect(admin.locator('.kh-count')).toBeVisible();
+  await shot(admin, '06-ke-hoach-den-han');
+  await admin.getByRole('tab', { name: 'Đợt thí nghiệm và đăng ký' }).click();
+  await admin.getByRole('button', { name: 'Đăng ký' }).first().click();
+  await admin.waitForTimeout(300);
+  await shot(admin, '07-ke-hoach-dang-ky');
+
+  await admin.goto('/#/quan-tri');
+  await admin.getByRole('tab', { name: 'Mẫu biên bản' }).click();
+  await admin.locator('[data-upload="BBTN_GUB"]').setInputFiles({ name: 'mau-gub.docx', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', buffer: miniTemplate() });
+  await expect(admin.getByText(/Đã nạp mau-gub.docx/)).toBeVisible();
+  await shot(admin, '08-quan-tri-mau');
+  await admin.getByRole('tab', { name: 'Người dùng' }).click();
+  await shot(admin, '09-quan-tri-nguoi-dung');
+  await admin.getByRole('tab', { name: 'Nhắc hạn' }).click();
+  await admin.waitForTimeout(500);
+  await shot(admin, '10-quan-tri-nhac-han');
+  await admin.close();
+
+  const ntn = await ctx.newPage();
+  await openAs(ntn, sim, 'ntn', '#/ban-hanh');
+  await expect(ntn.getByRole('button', { name: 'Lập biên bản mới' })).toBeVisible();
+  await ntn.getByRole('button', { name: 'Lập biên bản mới' }).click();
+  await ntn.locator('[data-form="new"]').getByLabel('Đơn vị quản lý').selectOption('ĐZLH');
+  await shot(ntn, '11-ban-hanh-lap-moi');
+  await ntn.getByRole('button', { name: 'Tạo bản nháp' }).click();
+  await expect(ntn.locator('[data-tally]')).toBeVisible();
+  await ntn.getByRole('button', { name: 'Đánh dấu tất cả Đạt' }).click();
+  await ntn.locator('select[name="ket_qua"]').nth(1).selectOption('khong_dat');
+  await ntn.locator('input[name="nguyen_nhan"]').nth(1).fill('Phóng điện ở 10kV');
+  await ntn.evaluate(() => { document.activeElement?.blur(); document.querySelectorAll('.admin-table-wrap').forEach((w) => { w.scrollLeft = 0; }); });
+  await ntn.locator('.bb-items-sec h2').evaluate((h) => h.scrollIntoView({ block: 'start' }));
+  await shot(ntn, '12-ban-hanh-nhap-ket-qua');
+  await ntn.getByRole('button', { name: 'Lưu nháp' }).click();
+  await ntn.getByRole('button', { name: 'Hoàn tất, trình ký…' }).click();
+  await ntn.locator('[data-form="issue"]').scrollIntoViewIfNeeded();
+  await shot(ntn, '13-ban-hanh-hoan-tat');
+  await ntn.locator('[data-form="issue"]').getByRole('button', { name: 'Hoàn tất' }).click();
+  await expect(ntn.getByRole('heading', { name: 'Chờ ký trên D-Office' })).toBeVisible({ timeout: 20_000 });
+  await ntn.evaluate(() => window.scrollTo(0, 0));
+  await shot(ntn, '14-ban-hanh-cho-ky');
+  await ntn.goto('/#/nap-bien-ban');
+  await ntn.waitForTimeout(500);
+  await shot(ntn, '15-nap-bien-ban-cu');
+  await ntn.close();
+
+  const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'vi-VN' });
+  const m = await phone.newPage();
+  await openAs(m, sim, 'ntn', '#/hien-truong');
+  await expect(m.getByRole('heading', { name: 'Nhập kết quả hiện trường' })).toBeVisible();
+  await m.getByRole('button', { name: 'Lập biên bản mới' }).click();
+  await m.locator('[data-form="new"]').getByLabel('Đơn vị quản lý').selectOption('ĐZKN');
+  await m.getByRole('button', { name: 'Tạo bản nháp' }).click();
+  await expect(m.locator('[data-tally]')).toBeVisible();
+  await m.locator('.bb-items-sec').scrollIntoViewIfNeeded();
+  await m.screenshot({ path: `${OUT}/16-hien-truong-dien-thoai.png` });
+
+  const ql = await ctx.newPage();
+  const bb = sim.rows('BienBan').find((b) => b.trang_thai === 'nhap');
+  await openAs(ql, sim, 'ql2', `#/ban-hanh/${encodeURIComponent(bb.id)}`);
+  await expect(ql.getByLabel('Nội dung đề xuất')).toBeVisible();
+  await ql.getByLabel('Nội dung đề xuất').fill('Găng G26.5-KN-01 đã điều chuyển, đề nghị bỏ khỏi biên bản.');
+  await ql.locator('.bb-dexuat').scrollIntoViewIfNeeded();
+  await shot(ql, '17-de-xuat-hieu-chinh');
+});

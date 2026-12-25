@@ -11,7 +11,9 @@ export default defineConfig({
   use: { baseURL: `http://localhost:${PORT}/`, locale: 'vi-VN', timezoneId: 'Asia/Ho_Chi_Minh', trace: 'retain-on-failure', acceptDownloads: true },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
-    { name: 'mobile', use: { ...devices['Pixel 7'] }, testMatch: /mobile\.spec\.js/ }
+    { name: 'mobile', use: { ...devices['Pixel 7'] }, testMatch: /mobile\.spec\.js/ },
+    // Ảnh cho tài liệu hướng dẫn (dữ liệu giả): npm run shots
+    { name: 'shots', use: { ...devices['Desktop Chrome'] }, testMatch: /\.shots\.js/ }
   ],
   webServer: {
     // Chạy trên bản build thật (có CSP) để chắc CSP không chặn chức năng nào.

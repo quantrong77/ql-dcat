@@ -214,6 +214,7 @@ h1 { margin: 0 0 12px; font-size: clamp(1.5rem, 3vw, 2rem); }
 .bb-picker small { color: var(--muted); margin-left: 4px; }
 .bb-picker .btn, .bb-actions .btn { margin: 4px 8px 4px 0; }
 .bb-actions { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 20px; padding: 10px 0; background: var(--bg); border-top: 1px solid var(--line); z-index: 2; }
+@media (max-width: 760px) { .bb-actions { box-shadow: 0 0 0 100vmax var(--bg); clip-path: inset(0 -100vmax); } }
 .bb-dirty { color: var(--warn); font-weight: 600; margin-right: 8px; }
 .bb-danger { border-color: var(--fail); color: var(--fail); }
 .bb-issue, .bb-issued, .bb-dexuat { margin: 20px 0; }
