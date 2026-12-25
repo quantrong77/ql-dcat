@@ -267,6 +267,7 @@ def tham(doc):
 def day(doc):
     t0, t1 = doc.tables
     header_so(doc)
+    sub(para(t0, 1, 0, 1), r'KHÓA CHỐNG NGÃ', 'KHÓA CHỐNG NGÃ, HỘP CHỐNG RƠI')
     common_header_rows(t0, dict(don_vi=2, ly_do=3, ngay=4, ngay_sau=5))
     set_text(ucells(t0.rows[8])[-1].paragraphs[0], '{{dg_1}}')
     set_text(ucells(t0.rows[9])[-1].paragraphs[0], '{{dg_2}}')
