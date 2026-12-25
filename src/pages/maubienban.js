@@ -109,7 +109,10 @@ export function bindTemplates(el, call) {
         let tags;
         try { tags = listTags(bytes); } catch { throw new Error('File không đọc được như .docx.'); }
         const miss = missingTags(loai, tags);
-        if (miss.length) throw new Error(`Mẫu thiếu trường: ${miss.map((x) => `{{${x}}}`).join(', ')}.`);
+        if (miss.length) {
+          throw new Error(`Mẫu thiếu trường: ${miss.map((x) => `{{${x}}}`).join(', ')}. `
+            + `Có thể đây là mẫu gốc chưa chèn trường: hãy chọn file ${loai}.docx trong thư mục template/placeholder.`);
+        }
         state.status = `Đang nạp ${file.name}…`; paint();
         state.list = await call('template.upload', { loai_bb: loai, ten: file.name, tags, base64: bytesToBase64(bytes) });
         state.status = `Đã nạp ${file.name} (${tags.length} trường).`;

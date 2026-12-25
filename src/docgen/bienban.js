@@ -51,8 +51,7 @@ export function tenMa(hieu, maHieu) {
   return `${h} ${m}`;
 }
 
-function passLabel(ok, bilingual) {
-  if (bilingual) return ok ? 'Đạt/Pass' : 'Không đạt/Fail';
+function passLabel(ok) {
   return ok ? 'Đạt' : 'Không đạt';
 }
 
@@ -91,7 +90,6 @@ export function buildBienBanData({ bienBan, items, donVi = {}, loaiMap = {}, cau
   const list = [...(items || [])]; // giữ thứ tự như biên bản
   const allPass = list.length > 0 && list.every((i) => i.ket_qua === 'dat');
   const visualOk = list.every((i) => BINH_THUONG.has(txt(i.kiem_tra_ngoai).toLowerCase()));
-  const bilingual = loaiBb === 'BBTN_DAY';
 
   const nexts = list.map((i) => txt(i.ngay_tn_tiep)).filter(Boolean).sort();
   let ngaySau = nexts[0] || '';
@@ -104,7 +102,7 @@ export function buildBienBanData({ bienBan, items, donVi = {}, loaiMap = {}, cau
   const ghiChu = txt(bb.ghi_chu) || fails
     .map((i) => `${txt(i.ma_hieu)}: ${txt(i.nguyen_nhan) || txt(i.kiem_tra_ngoai) || 'không đạt'}`)
     .join('; ');
-  const vat = loaiBb === 'BBKD_SAO' ? 'Các sào cách điện' : 'Các dụng cụ an toàn';
+  const vat = { BBKD_SAO: 'Các sào cách điện', BBTN_GHE: 'Các ghế cách điện' }[loaiBb] || 'Các dụng cụ an toàn';
   const ketLuan = txt(bb.ket_luan) || (allPass
     ? `${vat} đạt yêu cầu kỹ thuật./.`
     : `Có ${fails.length}/${list.length} dụng cụ không đạt yêu cầu kỹ thuật, không được sử dụng./.`);
@@ -121,9 +119,9 @@ export function buildBienBanData({ bienBan, items, donVi = {}, loaiMap = {}, cau
     ngay_tn_sau: fmtVnDate(ngaySau),
     nhiet_do: txt(bb.nhiet_do),
     do_am: txt(bb.do_am),
-    dg_1: passLabel(visualOk, bilingual),
-    dg_2: passLabel(allPass, bilingual),
-    dg_3: passLabel(allPass, bilingual),
+    dg_1: passLabel(visualOk),
+    dg_2: passLabel(allPass),
+    dg_3: passLabel(allPass),
     ghi_chu: ghiChu,
     ket_luan: ketLuan,
     ky_ngay: km ? String(Number(km[3])) : '     ',

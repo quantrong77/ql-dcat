@@ -76,9 +76,12 @@ describe('buildBienBanData', () => {
     expect(d.ghi_chu).toBe('U-01: Thủng');
     expect(d.ket_luan).toContain('1/2');
   });
-  it('uses bilingual labels for safety harness reports and plain rows for single-table reports', () => {
+  it('uses plain labels for every report type and names the item kind in the conclusion', () => {
     const day = buildBienBanData({ bienBan: { ...bienBan, loai_bb: 'BBTN_DAY' }, items: [{ ma_hieu: 'H-01', loai: 'HOP_CR', ket_qua: 'dat' }], donVi });
-    expect(day.dg_2).toBe('Đạt/Pass');
+    expect(day.dg_2).toBe('Đạt');
+    const ghe = buildBienBanData({ bienBan: { ...bienBan, loai_bb: 'BBTN_GHE' }, items: [{ ma_hieu: 'G-01', ket_qua: 'dat' }], donVi });
+    expect(ghe.ket_luan).toBe('Các ghế cách điện đạt yêu cầu kỹ thuật./.');
+    expect(ghe.rows).toHaveLength(1);
     expect(day.sec_hop).toEqual([{ la_ma: 'I' }]);
     const sao = buildBienBanData({ bienBan: { ...bienBan, loai_bb: 'BBKD_SAO', ngay_ban_hanh: '2026-12-12' }, items: [{ ma_hieu: 'S-01', hieu: 'FAMECA', cap_kv: 220, ket_qua: 'dat' }], donVi });
     expect(sao).toMatchObject({ hang_sx: 'FAMECA', dien_ap_dm: '220', ky_ngay: '12', ky_thang: '12' });

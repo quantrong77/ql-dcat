@@ -1,10 +1,10 @@
-"""Chèn trường {{...}} và vòng lặp bảng vào 5 mẫu biên bản đã ban hành.
+"""Chèn trường {{...}} và vòng lặp bảng vào 6 mẫu biên bản đã ban hành.
 
 Dùng:  python -I -X utf8 templatize_docx.py <thư mục mẫu đã merge_runs> <thư mục ra>
 
 Đầu vào là các bản đã chạy merge_runs.py (skill docx) để chữ không bị xé lẻ.
 Mọi chỗ thay đều theo vị trí ô/đoạn, script không chứa tên người ký.
-Đầu ra: BBTN_GUB.docx, BBTN_THAM.docx, BBTN_DAY.docx, BBKD_SAO.docx, GCN_SAO.docx
+Đầu ra: BBTN_GUB.docx, BBTN_THAM.docx, BBTN_DAY.docx, BBTN_GHE.docx, BBKD_SAO.docx, GCN_SAO.docx
 (cú pháp docxtemplater, dấu mở/đóng {{ }}).
 """
 import copy
@@ -185,7 +185,7 @@ def common_header_rows(t, rows):
 
 def env_row(p):
     # '= ⁰C' (số 0 mũ làm dấu độ) hoặc '= 28°C'
-    if not sub(p, r'=\s*(?=0C)', '= {{nhiet_do}}', required=False):
+    if not sub(p, r'=\s*\d*?(?=0C)', '= {{nhiet_do}}', required=False):
         sub(p, r'=\s*\d*\s*(?=°)', '= {{nhiet_do}}')
     sub(p, r'=\s*\d*\s*%', '= {{do_am}}%')
 
@@ -273,16 +273,7 @@ def day(doc):
     append(para(t0, 10, 0), ' {{ghi_chu}}')
     after_colon(para(t0, 11, 0), 'ket_luan')
     date_line(para(t0, 12, 0))
-    set_text(para(t0, 13, 0, 7), '{{nguoi_tn}}')
-    set_text(para(t0, 13, 1, 7), '{{truong}}')
-    set_text(para(t0, 13, 4, 9), '{{lanh_dao}}')
-    c = cell(t0, 14, 0)
-    p1 = c.paragraphs[4]
-    set_text(p1, '- {{noi_nhan_1}};')
-    p2 = copy.deepcopy(p1._p)
-    p1._p.addnext(p2)
-    from docx.text.paragraph import Paragraph
-    set_text(Paragraph(p2, p1._parent), '- {{noi_nhan_2}};')
+    signers_and_noi_nhan(t0, name_p=8, noi_nhan_p=4)
 
     row_vals = ['{{stt}}.', '{{ma_hieu}}', '{{hieu}}', '{{kieu}}', '{{so_seri}}', '{{nuoc_sx}}',
                 '{{ket_qua}}']
@@ -302,6 +293,37 @@ def day(doc):
     sub(ucells(hrow)[1].paragraphs[0], r'KHÓA CHỐNG NGÃ', 'HỘP CHỐNG RƠI')
     loop_row(hrow, 'sec_hop', ['{{la_ma}}', None])
     loop_row(drow, 'hop', row_vals)
+
+
+def signers_and_noi_nhan(t0, name_p, noi_nhan_p):
+    """Khối ký hàng 13 (cột 0, 1, 4) và Nơi nhận hàng 14 của mẫu dây/ghế."""
+    set_text(para(t0, 13, 0, name_p), '{{nguoi_tn}}')
+    set_text(para(t0, 13, 1, name_p), '{{truong}}')
+    set_text(para(t0, 13, 4, 9), '{{lanh_dao}}')
+    sub(para(t0, 14, 0, noi_nhan_p), r'^[^;]+', '{{noi_nhan_1}}')
+    sub(para(t0, 14, 0, noi_nhan_p + 1), r'^[^;]+', '{{noi_nhan_2}}')
+
+
+def clear(p):
+    for t in _ts(p):
+        t.text = ''
+
+
+def ghe(doc):
+    t0, t1 = doc.tables
+    header_so(doc)
+    common_header_rows(t0, dict(don_vi=2, ly_do=3, ngay=4, ngay_sau=5))
+    env_row(para(t0, 6, 0))
+    set_text(ucells(t0.rows[8])[-1].paragraphs[0], '{{dg_1}}')
+    set_text(ucells(t0.rows[9])[-1].paragraphs[0], '{{dg_2}}')
+    append(para(t0, 10, 0), ' {{ghi_chu}}')
+    after_colon(para(t0, 11, 0), 'ket_luan')
+    date_line(para(t0, 12, 0))
+    clear(para(t0, 13, 0, 6))  # tên thứ hai ở cột người thí nghiệm: bỏ, chỉ giữ 1 người
+    signers_and_noi_nhan(t0, name_p=8, noi_nhan_p=3)
+    loop_row(t1.rows[1], 'rows', ['{{stt}}', '{{ma_hieu}}', '{{hieu}}', '{{cap_kv}}',
+                                  '{{kiem_tra_ngoai}}', '{{dien_ap}}', '{{dong_ro}}', '{{ket_qua}}'])
+    drop_rows(t1, [2, 3])
 
 
 def sao(doc):
@@ -400,7 +422,8 @@ def make_qr_placeholder(path):
 JOBS = [
     ('Template BBTN gang-ung-but.docx', 'BBTN_GUB.docx', gub),
     ('Template BBTN tham.docx', 'BBTN_THAM.docx', tham),
-    ('template BBTN day an toan, hop chong roi.docx', 'BBTN_DAY.docx', day),
+    ('template day an toan, khoa chong nga.docx', 'BBTN_DAY.docx', day),
+    ('template ghe cach dien.docx', 'BBTN_GHE.docx', ghe),
     ('Template BBKĐ sao.docx', 'BBKD_SAO.docx', sao),
     ('template Giấy CNKD Sào_Nơi nhận 2_Mã hiệu sào_năm kiểm định.docx', 'GCN_SAO.docx', cn),
 ]
