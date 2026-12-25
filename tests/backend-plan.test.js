@@ -84,6 +84,12 @@ describe('registration', () => {
   });
 });
 
+describe('email switch', () => {
+  it('is on unless set to tat', () => {
+    expect([K.emailOn(''), K.emailOn('bat'), K.emailOn('tat'), K.emailOn(' TAT ')]).toEqual([true, true, false, false]);
+  });
+});
+
 describe('reminders', () => {
   const units = [
     { ma: 'U1', ten: 'Đội A', emails: 'a@example.com, b@example.com' },

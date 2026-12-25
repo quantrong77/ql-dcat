@@ -157,4 +157,27 @@ describe('reminder admin', async () => {
     expect(call).toHaveBeenCalledWith('remind.run', { send: true });
     expect(el.textContent).toContain('Đã gửi 1 email.');
   });
+  it('turns reminder emails off', async () => {
+    const el = document.createElement('div'); document.body.replaceChildren(el);
+    let cfg = { canh_bao_ngay: '30', app_url: '', nhac_email: '' };
+    const call = vi.fn(async (a, p) => {
+      if (a === 'cauhinh.get') return { gia_tri: cfg };
+      if (a === 'cauhinh.save') { cfg = { ...cfg, ...p.gia_tri }; return { gia_tri: cfg }; }
+      if (a === 'remind.run') return { today: '2026-12-25', quota: 100, list: [{ ten: 'Đội A', to: ['a@example.com'], subject: 'x' }] };
+      throw new Error(a);
+    });
+    bindReminders(el, call);
+    await flush();
+    const box = el.querySelector('[name=nhac_email]');
+    expect(box.checked).toBe(true);
+    box.checked = false;
+    el.querySelector('[data-form="remind-cfg"]').requestSubmit();
+    await flush(); await flush();
+    expect(call.mock.calls.find(([a]) => a === 'cauhinh.save')[1].gia_tri.nhac_email).toBe('tat');
+    expect(el.textContent).toContain('Email nhắc hạn đang tắt');
+    expect(el.textContent).toContain('Đã lưu. Email nhắc hạn đã tắt.');
+    el.querySelector('[data-remind="preview"]').click();
+    await flush(); await flush();
+    expect(el.querySelector('[data-remind="send"]')).toBeNull();
+  });
 });

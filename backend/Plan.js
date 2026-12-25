@@ -10,6 +10,9 @@ var DOT_STATE = { mo: 'Đang đăng ký', dong: 'Đã khóa đăng ký', xong: '
 var PLAN_SKIP = { da_huy: true, hu_hong: true, khong_dat: true };
 var PLAN_DEFAULTS = { canh_bao_ngay: 30, nhac_moc: [30, 7, 0], nhac_dang_ky_truoc: [7, 1], nhac_truoc_dot_thang: 2 };
 
+/** Email nhắc hạn bật trừ khi cấu hình nhac_email = 'tat'. */
+function emailOn(v) { return str_(v).toLowerCase() !== 'tat'; }
+
 function isoDate_(v) { var s = str_(v); return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : ''; }
 
 /** Số ngày từ a đến b (b - a), theo lịch, không lệch múi giờ. */
@@ -156,7 +159,7 @@ function planConfig_() {
   var cfg = {};
   dbAll('CauHinh').forEach(function (r) { cfg[str_(r.khoa)] = str_(r.gia_tri); });
   var n = Number(cfg.canh_bao_ngay);
-  return { canh_bao_ngay: n > 0 && n <= 365 ? n : PLAN_DEFAULTS.canh_bao_ngay, app_url: cfg.app_url || '' };
+  return { canh_bao_ngay: n > 0 && n <= 365 ? n : PLAN_DEFAULTS.canh_bao_ngay, app_url: cfg.app_url || '', email_bat: emailOn(cfg.nhac_email) };
 }
 
 function loaiMap_() {
@@ -284,6 +287,7 @@ function buildReminders_(today) {
 function sendDueReminders() {
   var today = todayVn_();
   var b = buildReminders_(today);
+  if (!b.cfg.email_bat) { logAction_({ email: 'trigger' }, 'remind.off', today, 'Email nhắc hạn đang tắt'); return 0; }
   var loai = loaiMap_();
   var sent = 0;
   b.list.forEach(function (m) {
@@ -298,13 +302,14 @@ function sendDueReminders() {
 function handleRemindRun(payload, user) {
   var today = todayVn_();
   if (payload && payload.send) {
+    if (!planConfig_().email_bat) throw appError_('VALIDATION', 'Email nhắc hạn đang tắt. Bật lại trong phần Cài đặt nhắc hạn rồi gửi.');
     var n = sendDueReminders();
     logAction_(user, 'remind.run', today, n + ' email');
     return { today: today, sent: n, quota: MailApp.getRemainingDailyQuota() };
   }
   var b = buildReminders_(today);
   return {
-    today: today, quota: MailApp.getRemainingDailyQuota(),
+    today: today, quota: MailApp.getRemainingDailyQuota(), email_bat: b.cfg.email_bat,
     list: b.list.map(function (m) { return { don_vi_ql: m.don_vi_ql, ten: m.ten, to: m.to, subject: m.subject, so_dc: m.tools.length, so_dot: m.dots.length }; })
   };
 }
@@ -312,7 +317,7 @@ function handleRemindRun(payload, user) {
 if (typeof module !== 'undefined') {
   module.exports = {
     daysBetween: daysBetween, dueList: dueList, dueSummary: dueSummary, suggestDangKy: suggestDangKy,
-    validateDot: validateDot, dangKyOpen: dangKyOpen, validateDangKy: validateDangKy, remindPlan: remindPlan,
+    validateDot: validateDot, emailOn: emailOn, dangKyOpen: dangKyOpen, validateDangKy: validateDangKy, remindPlan: remindPlan,
     DUE_BAND: DUE_BAND, DOT_STATE: DOT_STATE
   };
 }
