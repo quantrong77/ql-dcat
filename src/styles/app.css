@@ -26,3 +26,62 @@ h1 { margin: 0 0 12px; font-size: clamp(1.5rem, 3vw, 2rem); }
   .content { margin: 0; padding: 24px 16px 92px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; scroll-behavior: auto !important; } }
+
+/* Đăng nhập & tài khoản */
+.muted { color: var(--muted); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 6px; border: 1px solid var(--brand-700); font-weight: 600; cursor: pointer; }
+.btn-primary { background: var(--brand-700); color: #fff; }
+.btn-secondary { background: #fff; color: var(--brand-700); }
+.btn-link { align-self: flex-start; min-height: 32px; padding: 0; border: 0; background: none; color: var(--brand-700); font-weight: 600; cursor: pointer; text-decoration: underline; }
+.user-box { margin-top: auto; padding: 14px 16px 18px; border-top: 1px solid var(--line-soft); display: flex; flex-direction: column; gap: 2px; }
+.user-name { font-weight: 600; overflow-wrap: anywhere; }
+.user-role { font-size: .8rem; color: var(--muted); }
+.auth-screen { min-height: 100vh; display: grid; place-items: center; padding: 24px; background: var(--bg); }
+.auth-card { width: min(420px, 100%); background: var(--panel); border: 1px solid var(--line); border-top: 4px solid var(--spark); border-radius: 10px; padding: 32px 28px; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+.auth-card h1 { font-size: 1.4rem; margin: 0; }
+.auth-lead { margin: 0; color: var(--ink-2); line-height: 1.5; }
+.auth-button { min-height: 44px; }
+.auth-notice { margin: 0; padding: 10px 12px; border-radius: 6px; background: var(--warn-bg); color: var(--warn); }
+.auth-error { margin: 0; padding: 10px 12px; border-radius: 6px; background: var(--fail-bg); color: var(--fail); }
+@media (max-width: 760px) { .user-box { display: none; } }
+.mobile-user { display: none; }
+@media (max-width: 760px) { .mobile-user { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: -8px 0 16px; font-size: .9rem; color: var(--ink-2); } }
+
+/* Quản trị */
+.admin-page { --admin-radius: 8px; }
+.admin-tabs { display: flex; gap: 8px; border-bottom: 1px solid var(--line); margin: 22px 0 20px; }
+.admin-tab { min-height: 44px; padding: 0 16px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--ink-2); font: inherit; font-weight: 600; cursor: pointer; }
+.admin-tab[aria-selected="true"] { color: var(--brand-700); border-bottom-color: var(--spark); }
+.admin-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 16px 0; }
+.admin-section-heading h2, .admin-form h2, .admin-sync h2 { margin: 0; font-size: 1.2rem; }
+.admin-table-wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: var(--admin-radius); }
+.admin-table { width: 100%; min-width: 780px; border-collapse: collapse; text-align: left; }
+.admin-table th, .admin-table td { padding: 12px 14px; border-bottom: 1px solid var(--line-soft); vertical-align: middle; }
+.admin-table th { color: var(--ink-2); background: var(--brand-50); font-size: .88rem; }
+.admin-table tbody tr:last-child td { border-bottom: 0; }
+.admin-form, .admin-assignment, .admin-sync { margin: 18px 0; padding: 20px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--admin-radius); }
+.admin-form { display: grid; gap: 16px; }
+.admin-form > label:not(.admin-check) { display: grid; gap: 6px; font-weight: 600; }
+.admin-form input:not([type="checkbox"]), .admin-form select { width: 100%; min-height: 44px; padding: 8px 10px; color: var(--ink); background: var(--panel); border: 1px solid var(--line-strong); border-radius: 5px; font: inherit; }
+.admin-form input[readonly] { background: var(--brand-50); }
+.admin-form fieldset, .admin-unit-group { min-width: 0; margin: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 6px; }
+.admin-form legend, .admin-unit-group legend { padding: 0 5px; font-weight: 600; }
+.admin-form fieldset p { margin: 12px 0 0; font-size: .9rem; }
+.admin-role-list { display: flex; flex-wrap: wrap; gap: 10px 22px; }
+.admin-check { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
+.admin-check input { width: 18px; height: 18px; accent-color: var(--brand-700); }
+.admin-form-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.admin-form-error, .admin-inline-error, .admin-error { color: var(--fail); }
+.admin-form-error:empty, .admin-inline-error:empty { display: none; }
+.admin-notice:empty, [data-sync-status]:empty { display: none; }
+.admin-assignment h3 { margin: 0 0 16px; }
+.admin-assignment-options { display: grid; gap: 12px; }
+.admin-assignment .btn { margin-right: 10px; }
+.admin-sync { margin-top: 24px; }
+.admin-sync p { line-height: 1.55; }
+@media (max-width: 600px) {
+  .admin-tabs { overflow-x: auto; }
+  .admin-tab { flex: 0 0 auto; padding: 0 10px; }
+  .admin-section-heading { align-items: flex-start; flex-direction: column; }
+  .admin-form, .admin-assignment, .admin-sync { padding: 16px; }
+}

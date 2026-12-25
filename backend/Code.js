@@ -1,31 +1,66 @@
-var ROUTES = { ping: handlePing };
+var API_VERSION = '1.1.0';
+
+/**
+ * Bảng định tuyến. auth:false = không cần đăng nhập; perm = quyền tối thiểu (Permissions.js).
+ * Dựng trong hàm (không ở mức file) vì Apps Script nạp các file theo thứ tự, hàm ở file khác có thể chưa sẵn sàng.
+ */
+function getRoutes_() {
+  return {
+    'ping': { auth: false, fn: handlePing },
+    'me': { perm: 'read', fn: handleMe },
+    'danhmuc.get': { perm: 'read', fn: handleDanhMuc },
+    'users.list': { perm: 'admin', fn: handleUsersList },
+    'users.save': { perm: 'admin', fn: handleUsersSave },
+    'phancong.list': { perm: 'admin', fn: handlePhanCongList },
+    'phancong.save': { perm: 'admin', fn: handlePhanCongSave },
+    'admin.sync': { perm: 'admin', fn: handleAdminSync }
+  };
+}
 
 function jsonOutput(value) {
   return ContentService.createTextOutput(JSON.stringify(value)).setMimeType(ContentService.MimeType.JSON);
 }
 
-function doPost(e) {
+function fail_(code, message) {
+  return { ok: false, error: { code: code, message: message } };
+}
+
+/** Xử lý một yêu cầu đã parse; tách khỏi doPost để test. */
+function dispatch_(body) {
+  if (!body || typeof body !== 'object' || Array.isArray(body) || typeof body.action !== 'string' || !body.action) {
+    return fail_('BAD_REQUEST', 'Yêu cầu không hợp lệ.');
+  }
+  var routes = getRoutes_();
+  var route = Object.prototype.hasOwnProperty.call(routes, body.action) ? routes[body.action] : null;
+  if (!route) return fail_('UNKNOWN_ACTION', 'Không hỗ trợ thao tác này.');
   try {
-    var body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
-    if (!body || typeof body !== 'object' || Array.isArray(body) || typeof body.action !== 'string' || !body.action) {
-      return jsonOutput({ ok: false, error: { code: 'BAD_REQUEST', message: 'Yêu cầu không hợp lệ.' } });
-    }
-    var handler = ROUTES[body.action];
-    if (!handler) return jsonOutput({ ok: false, error: { code: 'UNKNOWN_ACTION', message: 'Không hỗ trợ thao tác này.' } });
-    return jsonOutput({ ok: true, data: handler(body.payload) });
+    if (route.auth === false) return { ok: true, data: route.fn(body.payload) };
+    var user = loadUser_(verifyIdToken_(body.idToken));
+    if (!can(user, route.perm)) return fail_('FORBIDDEN', 'Bạn không có quyền thực hiện thao tác này.');
+    return { ok: true, data: route.fn(body.payload, user) };
   } catch (error) {
-    var badRequest = error instanceof SyntaxError;
-    if (!badRequest) console.error(error && error.stack ? error.stack : error);
-    return jsonOutput({ ok: false, error: { code: badRequest ? 'BAD_REQUEST' : 'INTERNAL', message: badRequest ? 'Nội dung JSON không hợp lệ.' : 'Đã xảy ra lỗi nội bộ.' } });
+    if (error && error.appCode) return fail_(error.appCode, error.message);
+    console.error(error && error.stack ? error.stack : error);
+    return fail_('INTERNAL', 'Đã xảy ra lỗi nội bộ.');
   }
 }
 
+function doPost(e) {
+  var body;
+  try {
+    body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+  } catch (error) {
+    return jsonOutput(fail_('BAD_REQUEST', 'Nội dung JSON không hợp lệ.'));
+  }
+  return jsonOutput(dispatch_(body));
+}
+
 function doGet() {
-  return jsonOutput({ ok: true, data: { service: 'ql-dcat', version: '1.0.0' } });
+  return jsonOutput({ ok: true, data: { service: 'ql-dcat', version: API_VERSION } });
 }
 
 function handlePing() {
-  return { pong: true, time: new Date().toISOString() };
+  return { pong: true, time: new Date().toISOString(), version: API_VERSION };
 }
 
-if (typeof module !== 'undefined') module.exports = { ROUTES: ROUTES, doPost: doPost, doGet: doGet, handlePing: handlePing };
+if (typeof module !== 'undefined') module.exports = { getRoutes_: getRoutes_, dispatch_: dispatch_, doPost: doPost, doGet: doGet, handlePing: handlePing };

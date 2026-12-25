@@ -1,0 +1,68 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const P = require('../backend/Permissions.js');
+
+// Apps Script chia sẻ phạm vi toàn cục giữa các file: mô phỏng bằng globalThis.
+const appError = (code, message) => Object.assign(new Error(message), { appCode: code });
+let users;
+
+beforeEach(() => {
+  users = {
+    'admin-token': { email: 'admin@x.vn', roles: ['ADMIN'], scope: '*' },
+    'ntn-token': { email: 'ntn@x.vn', roles: ['NTN'], scope: ['ĐZLH'] }
+  };
+  Object.assign(globalThis, {
+    can: P.can,
+    verifyIdToken_: vi.fn((t) => {
+      if (!users[t]) throw appError('UNAUTHENTICATED', 'Phiên đăng nhập không hợp lệ.');
+      return { email: users[t].email };
+    }),
+    loadUser_: vi.fn((claims) => Object.values(users).find((x) => x.email === claims.email)),
+    handleMe: vi.fn((p, user) => ({ email: user.email })),
+    handleDanhMuc: vi.fn(() => ({})),
+    handleUsersList: vi.fn(() => ['list']),
+    handleUsersSave: vi.fn(() => { throw appError('VALIDATION', 'Email không hợp lệ.'); }),
+    handlePhanCongList: vi.fn(() => []),
+    handlePhanCongSave: vi.fn(() => { throw new Error('secret stack detail'); }),
+    handleAdminSync: vi.fn(() => ({}))
+  });
+});
+afterEach(() => vi.restoreAllMocks());
+
+const { dispatch_ } = require('../backend/Code.js');
+
+describe('dispatch_', () => {
+  it('ping is public', () => {
+    expect(dispatch_({ action: 'ping' })).toMatchObject({ ok: true, data: { pong: true } });
+    expect(globalThis.verifyIdToken_).not.toHaveBeenCalled();
+  });
+  it('rejects malformed requests and unknown or prototype actions', () => {
+    expect(dispatch_(null).error.code).toBe('BAD_REQUEST');
+    expect(dispatch_({ action: 'nope' }).error.code).toBe('UNKNOWN_ACTION');
+    expect(dispatch_({ action: 'toString' }).error.code).toBe('UNKNOWN_ACTION');
+    expect(dispatch_({ action: '__proto__' }).error.code).toBe('UNKNOWN_ACTION');
+  });
+  it('requires a valid token for protected actions', () => {
+    const r = dispatch_({ action: 'me' });
+    expect(r).toEqual({ ok: false, error: { code: 'UNAUTHENTICATED', message: 'Phiên đăng nhập không hợp lệ.' } });
+  });
+  it('returns the user for me', () => {
+    expect(dispatch_({ action: 'me', idToken: 'ntn-token' })).toEqual({ ok: true, data: { email: 'ntn@x.vn' } });
+  });
+  it('blocks non-admins from admin actions before running the handler', () => {
+    const r = dispatch_({ action: 'users.list', idToken: 'ntn-token' });
+    expect(r.error.code).toBe('FORBIDDEN');
+    expect(globalThis.handleUsersList).not.toHaveBeenCalled();
+  });
+  it('lets admins run admin actions', () => {
+    expect(dispatch_({ action: 'users.list', idToken: 'admin-token' })).toEqual({ ok: true, data: ['list'] });
+  });
+  it('passes app errors through and hides internal errors', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(dispatch_({ action: 'users.save', idToken: 'admin-token' }).error).toEqual({ code: 'VALIDATION', message: 'Email không hợp lệ.' });
+    const internal = dispatch_({ action: 'phancong.save', idToken: 'admin-token' });
+    expect(internal.error).toEqual({ code: 'INTERNAL', message: 'Đã xảy ra lỗi nội bộ.' });
+    expect(JSON.stringify(internal)).not.toMatch(/secret/);
+  });
+});

@@ -7,13 +7,18 @@ function dbSheet_(name) {
   return sheet;
 }
 
-function dbRead_(name) {
+function dbRead_(name, retried) {
   var sheet = dbSheet_(name);
   var values = sheet.getDataRange().getValues();
   if (!values.length) return { sheet: sheet, headers: SCHEMA[name], rows: [] };
   var headers = values[0].map(String);
   headers.forEach(function (header) { if (SCHEMA[name].indexOf(header) < 0) throw new Error('Cột lạ trong ' + name + ': ' + header); });
-  SCHEMA[name].forEach(function (header) { if (headers.indexOf(header) < 0) throw new Error('Thiếu cột trong ' + name + ': ' + header); });
+  if (SCHEMA[name].some(function (h) { return headers.indexOf(h) < 0; })) {
+    if (retried) throw new Error('Không bổ sung được cột cho sheet ' + name);
+    // Schema mới có thêm cột: bổ sung tiêu đề rồi đọc lại.
+    addMissingColumns_(sheet, name);
+    return dbRead_(name, true);
+  }
   return { sheet: sheet, headers: headers, rows: values.slice(1) };
 }
 
@@ -64,8 +69,29 @@ function dbUpdate(name, idField, id, patch) {
   });
 }
 
+/** Xóa các dòng thỏa pred rồi thêm newRows (dùng cho bảng nhỏ như PhanCong). */
+function dbReplaceWhere(name, pred, newRows) {
+  (newRows || []).forEach(function (r) { dbValidate_(name, r); });
+  return dbWithLock_(function () {
+    var data = dbRead_(name);
+    var keep = data.rows.filter(function (row) {
+      var item = {};
+      data.headers.forEach(function (h, i) { item[h] = row[i]; });
+      return !pred(item) && row.some(function (v) { return v !== '' && v !== null; });
+    });
+    var added = (newRows || []).map(function (obj) {
+      return data.headers.map(function (h) { return Object.prototype.hasOwnProperty.call(obj, h) ? obj[h] : ''; });
+    });
+    var body = keep.concat(added);
+    var last = data.sheet.getLastRow();
+    if (last > 1) data.sheet.getRange(2, 1, last - 1, data.headers.length).clearContent();
+    if (body.length) data.sheet.getRange(2, 1, body.length, data.headers.length).setValues(body);
+    return body.length;
+  });
+}
+
 function dbFind(name, pred) {
   return dbAll(name).filter(pred);
 }
 
-if (typeof module !== 'undefined') module.exports = { dbAll: dbAll, dbInsert: dbInsert, dbUpdate: dbUpdate, dbFind: dbFind };
+if (typeof module !== 'undefined') module.exports = { dbReplaceWhere: dbReplaceWhere, dbAll: dbAll, dbInsert: dbInsert, dbUpdate: dbUpdate, dbFind: dbFind };

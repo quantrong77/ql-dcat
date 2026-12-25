@@ -1,5 +1,5 @@
 var SCHEMA = {
-  Users: ['email', 'ho_ten', 'roles', 'don_vi_tn', 'active', 'created_at'],
+  Users: ['email', 'ho_ten', 'roles', 'don_vi_tn', 'don_vi_ql', 'active', 'created_at'],
   DonViQL: ['ma', 'ten', 'ten_viet_tat', 'truc_thuoc', 'emails', 'active'],
   DonViTN: ['ma', 'ten', 'active'],
   PhanCong: ['don_vi_tn', 'don_vi_ql'],
@@ -25,9 +25,19 @@ function setupSchema() {
   Object.keys(SCHEMA).forEach(function (name) {
     var sheet = spreadsheet.getSheetByName(name) || spreadsheet.insertSheet(name);
     if (sheet.getLastRow() === 0) sheet.getRange(1, 1, 1, SCHEMA[name].length).setValues([SCHEMA[name]]);
+    else addMissingColumns_(sheet, name);
     sheet.setFrozenRows(1);
   });
   return 'Schema đã sẵn sàng.';
+}
+
+/** Thêm vào cuối hàng tiêu đề các cột có trong SCHEMA nhưng sheet chưa có (nâng cấp schema không mất dữ liệu). */
+function addMissingColumns_(sheet, name) {
+  var width = Math.max(sheet.getLastColumn(), 1);
+  var headers = sheet.getRange(1, 1, 1, width).getValues()[0].map(String);
+  var missing = SCHEMA[name].filter(function (h) { return headers.indexOf(h) < 0; });
+  if (missing.length) sheet.getRange(1, sheet.getLastColumn() + 1, 1, missing.length).setValues([missing]);
+  return missing;
 }
 
 if (typeof module !== 'undefined') module.exports = { SCHEMA: SCHEMA, setupSchema: setupSchema };
