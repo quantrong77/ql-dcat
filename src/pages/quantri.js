@@ -1,5 +1,6 @@
 import { escapeHtml } from '../util/html.js';
 import { bindImportPanel, renderImportPanel } from './napdulieu.js';
+import { bindCatalog } from './danhmuc.js';
 
 export const perm = 'admin';
 
@@ -112,6 +113,7 @@ function renderApp(el, state) {
       <button class="admin-tab" type="button" role="tab" id="admin-tab-users" aria-controls="admin-panel-users" aria-selected="${activeTab === 'users'}" data-tab="users">Người dùng</button>
       <button class="admin-tab" type="button" role="tab" id="admin-tab-assignments" aria-controls="admin-panel-assignments" aria-selected="${activeTab === 'assignments'}" data-tab="assignments">Phân công thí nghiệm</button>
       <button class="admin-tab" type="button" role="tab" id="admin-tab-import" aria-controls="admin-panel-import" aria-selected="${activeTab === 'import'}" data-tab="import">Nạp dữ liệu</button>
+      <button class="admin-tab" type="button" role="tab" id="admin-tab-catalog" aria-controls="admin-panel-catalog" aria-selected="${activeTab === 'catalog'}" data-tab="catalog">Danh mục</button>
     </div>
     <section role="tabpanel" id="admin-panel-users" aria-labelledby="admin-tab-users"${activeTab !== 'users' ? ' hidden' : ''}>
       <div class="admin-section-heading"><h2>Người dùng</h2><button class="btn btn-primary" type="button" data-action="add-user">Thêm người dùng</button></div>
@@ -127,9 +129,13 @@ function renderApp(el, state) {
     <section role="tabpanel" id="admin-panel-import" aria-labelledby="admin-tab-import"${activeTab !== 'import' ? ' hidden' : ''}>
       ${renderImportPanel(state.importState)}
     </section>
+    <section role="tabpanel" id="admin-panel-catalog" aria-labelledby="admin-tab-catalog"${activeTab !== 'catalog' ? ' hidden' : ''}>
+      <div data-catalog></div>
+    </section>
   </section>`;
   const panel = el.querySelector('#admin-panel-import');
   if (panel) { state.importState.danhMuc = state.danhMuc; bindImportPanel(panel, state.importState, state.call, () => renderApp(el, state)); }
+  if (activeTab === 'catalog') { const catalog = el.querySelector('[data-catalog]'); bindCatalog(catalog, state.call); }
 }
 
 export function render(el, params = {}, { call } = {}) {

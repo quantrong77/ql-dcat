@@ -1,0 +1,291 @@
+/**
+ * Giai đoạn 5: dụng cụ (xem/thêm/sửa), lịch sử, biến động (hư hỏng, điều chuyển, hủy, đưa lại sử dụng; cấp mới tự ghi khi thêm),
+ * danh mục đơn vị QL/TN và loại dụng cụ (ADMIN). Không xóa cứng: đơn vị/loại dùng active=false, dụng cụ dùng biến động "hủy".
+ */
+var DC_FIELDS = ['vi_tri', 'ma_hieu', 'loai', 'cap_kv', 'hieu', 'kieu', 'nam_sx', 'so_seri'];
+var TRANG_THAI = { chua_tn: 'Chưa thí nghiệm', dang_dung: 'Đang sử dụng', khong_dat: 'Không đạt', hu_hong: 'Hư hỏng', da_huy: 'Đã hủy' };
+var BIEN_DONG = { cap_moi: 'Cấp mới', hu_hong: 'Hư hỏng', dieu_chuyen: 'Điều chuyển', huy: 'Hủy', khoi_phuc: 'Đưa lại sử dụng' };
+var MAU_BIEN_BAN = ['BBTN_GUB', 'BBTN_THAM', 'BBTN_GHE', 'BBTN_DAY', 'BBKD_SAO'];
+var TRUC_THUOC = ['TTĐLĐ', 'TTĐKH'];
+var MA_RE = /^[A-Za-z0-9ĐđÀ-ỹ_-]{2,20}$/;
+var EMAIL_RE = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
+var ISO_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Ngày giờ Việt Nam (UTC+7) dạng yyyy-MM-dd, không phụ thuộc múi giờ máy chạy. */
+function vnDate_(d) {
+  var t = new Date(d.getTime() + 7 * 3600 * 1000);
+  return t.getUTCFullYear() + '-' + ('0' + (t.getUTCMonth() + 1)).slice(-2) + '-' + ('0' + t.getUTCDate()).slice(-2);
+}
+
+/** Đổi Date trong một dòng sheet thành chuỗi: cột ngày → yyyy-MM-dd, created_at/updated_at → ISO. */
+function plainRow_(row) {
+  var out = {};
+  Object.keys(row).forEach(function (k) {
+    var v = row[k];
+    if (v instanceof Date) v = /^(created_at|updated_at|thoi_gian)$/.test(k) ? v.toISOString() : vnDate_(v);
+    out[k] = v;
+  });
+  return out;
+}
+
+function str_(v) { return v === null || v === undefined ? '' : String(v).trim(); }
+
+function newId_(prefix) {
+  var raw = (typeof Utilities !== 'undefined') ? Utilities.getUuid() : (Date.now().toString(16) + Math.random().toString(16).slice(2));
+  return prefix + raw.replace(/-/g, '').slice(0, 10);
+}
+
+function cell_(column, value) { return toCellValue_(column, value); }
+
+/* ---------- Kiểm tra dữ liệu (hàm thuần, có test) ---------- */
+
+/** ctx = { existing (dòng cũ hoặc null), all (mọi dụng cụ), donVi, loai (mảng mã), scope } → mảng lỗi. */
+function validateDungCu(input, ctx) {
+  var errors = [];
+  var unit = ctx.existing ? str_(ctx.existing.don_vi_ql) : str_(input.don_vi_ql);
+  if (!unit) errors.push('Chọn đơn vị quản lý.');
+  else if (ctx.donVi.indexOf(unit) < 0) errors.push('Đơn vị quản lý không tồn tại.');
+  else if (!inScope(ctx.scope, unit)) errors.push('Đơn vị này ngoài phạm vi của bạn.');
+  if (ctx.existing && input.don_vi_ql !== undefined && str_(input.don_vi_ql) !== unit) {
+    errors.push('Muốn đổi đơn vị quản lý, dùng biến động "Điều chuyển".');
+  }
+  if (ctx.existing && str_(ctx.existing.trang_thai) === 'da_huy') errors.push('Dụng cụ đã hủy, không sửa được.');
+  var ma = str_(input.ma_hieu);
+  if (!ma) errors.push('Nhập mã hiệu.');
+  else if (ma.length > 60) errors.push('Mã hiệu quá dài.');
+  var loai = str_(input.loai);
+  if (ctx.loai.indexOf(loai) < 0) errors.push('Chọn loại dụng cụ.');
+  if (ma && unit) {
+    var dup = ctx.all.some(function (d) {
+      return str_(d.don_vi_ql) === unit && str_(d.ma_hieu).toUpperCase() === ma.toUpperCase() &&
+        (!ctx.existing || str_(d.id) !== str_(ctx.existing.id));
+    });
+    if (dup) errors.push('Đơn vị đã có dụng cụ mã ' + ma + '.');
+  }
+  var nam = str_(input.nam_sx);
+  if (nam && !/^(19|20)\d{2}$/.test(nam) && !/^\d{1,2}[-/](19|20)\d{2}$/.test(nam)) errors.push('Năm sản xuất dạng 2022 hoặc 11-2019.');
+  ['vi_tri', 'hieu', 'kieu', 'so_seri'].forEach(function (k) { if (str_(input[k]).length > 120) errors.push('Trường ' + k + ' quá dài.'); });
+  return errors;
+}
+
+/** Áp biến động lên dụng cụ. Trả { errors, patch (thay đổi dụng cụ), record (dòng BienDong) }. today = yyyy-MM-dd. */
+function applyBienDong(input, dc, ctx) {
+  var errors = [];
+  var loai = str_(input.loai);
+  var status = str_(dc && dc.trang_thai);
+  if (!dc) return { errors: ['Không tìm thấy dụng cụ.'] };
+  if (!inScope(ctx.scope, str_(dc.don_vi_ql))) return { errors: ['Dụng cụ ngoài phạm vi của bạn.'] };
+  if (['hu_hong', 'dieu_chuyen', 'huy', 'khoi_phuc'].indexOf(loai) < 0) errors.push('Loại biến động không hợp lệ.');
+  if (status === 'da_huy') errors.push('Dụng cụ đã hủy.');
+  var ngay = str_(input.ngay);
+  if (!ISO_RE.test(ngay)) errors.push('Nhập ngày biến động.');
+  else if (ngay > ctx.today) errors.push('Ngày biến động không được sau hôm nay.');
+  var patch = {};
+  var den = '';
+  if (loai === 'hu_hong') {
+    if (status === 'hu_hong') errors.push('Dụng cụ đang ở trạng thái hư hỏng.');
+    patch.trang_thai = 'hu_hong';
+  } else if (loai === 'huy') {
+    patch.trang_thai = 'da_huy';
+  } else if (loai === 'khoi_phuc') {
+    if (status !== 'hu_hong') errors.push('Chỉ đưa lại sử dụng dụng cụ đang hư hỏng.');
+    var conHan = str_(dc.ngay_tn_tiep) && str_(dc.ngay_tn_tiep) >= ctx.today;
+    patch.trang_thai = conHan ? 'dang_dung' : 'chua_tn';
+  } else if (loai === 'dieu_chuyen') {
+    den = str_(input.den_don_vi);
+    if (!den) errors.push('Chọn đơn vị nhận.');
+    else if (ctx.donVi.indexOf(den) < 0) errors.push('Đơn vị nhận không tồn tại.');
+    else if (den === str_(dc.don_vi_ql)) errors.push('Đơn vị nhận trùng đơn vị hiện tại.');
+    patch.don_vi_ql = den;
+  }
+  var ghiChu = str_(input.ghi_chu);
+  if (ghiChu.length > 500) errors.push('Ghi chú quá dài.');
+  if ((loai === 'hu_hong' || loai === 'huy') && !ghiChu) errors.push('Ghi rõ lý do.');
+  if (errors.length) return { errors: errors };
+  return {
+    errors: [],
+    patch: patch,
+    record: { dung_cu_id: str_(dc.id), loai: loai, tu_don_vi: str_(dc.don_vi_ql), den_don_vi: den, ngay: ngay, ghi_chu: ghiChu }
+  };
+}
+
+function validateDonViQL(input, isNew) {
+  var errors = [];
+  if (isNew && !MA_RE.test(str_(input.ma))) errors.push('Mã đơn vị 2–20 ký tự, không dấu cách.');
+  if (!str_(input.ten)) errors.push('Nhập tên đơn vị.');
+  if (TRUC_THUOC.indexOf(str_(input.truc_thuoc)) < 0) errors.push('Chọn đơn vị trực thuộc.');
+  parseEmails(input.emails).bad.forEach(function (e) { errors.push('Email không hợp lệ: ' + e); });
+  return errors;
+}
+
+function validateDonViTN(input, isNew) {
+  var errors = [];
+  if (isNew && !MA_RE.test(str_(input.ma))) errors.push('Mã đơn vị 2–20 ký tự, không dấu cách.');
+  if (!str_(input.ten)) errors.push('Nhập tên đơn vị.');
+  return errors;
+}
+
+function validateLoaiDC(input, isNew) {
+  var errors = [];
+  if (isNew && !/^[A-Z0-9_]{2,20}$/.test(str_(input.ma))) errors.push('Mã loại viết HOA không dấu, vd DAY_AT.');
+  if (!str_(input.ten)) errors.push('Nhập tên loại.');
+  var ck = Number(input.chu_ky_thang);
+  if (!(ck >= 1 && ck <= 120 && Math.floor(ck) === ck)) errors.push('Chu kỳ là số tháng từ 1 đến 120.');
+  if (MAU_BIEN_BAN.indexOf(str_(input.mau_bien_ban)) < 0) errors.push('Chọn mẫu biên bản.');
+  return errors;
+}
+
+/** "a@x.vn; b@y.vn, c" → { ok:['a@x.vn','b@y.vn'], bad:['c'] } */
+function parseEmails(value) {
+  var list = (Array.isArray(value) ? value : String(value || '').split(/[,;\s]+/)).map(str_).filter(Boolean);
+  var ok = [], bad = [];
+  list.forEach(function (e) {
+    var low = e.toLowerCase();
+    if (!EMAIL_RE.test(low)) bad.push(e);
+    else if (ok.indexOf(low) < 0) ok.push(low);
+  });
+  return { ok: ok, bad: bad };
+}
+
+function vError_(errors) { var e = new Error(errors.join(' ')); e.appCode = 'VALIDATION'; return e; }
+function codes_(sheet) { return dbAll(sheet).map(function (r) { return str_(r.ma); }); }
+function todayVN_() { return vnDate_(new Date()); }
+
+/* ---------- Dụng cụ ---------- */
+
+function handleDungCuList(payload, user) {
+  return dbAll('DungCu').filter(function (d) { return inScope(user.scope, str_(d.don_vi_ql)); }).map(plainRow_);
+}
+
+function handleDungCuDetail(payload, user) {
+  var id = str_(payload && payload.id);
+  var dc = dbFind('DungCu', function (d) { return str_(d.id) === id; })[0];
+  if (!dc || !inScope(user.scope, str_(dc.don_vi_ql))) throw appError_('VALIDATION', 'Không tìm thấy dụng cụ trong phạm vi của bạn.');
+  var bb = {};
+  dbAll('BienBan').forEach(function (b) { bb[str_(b.id)] = b; });
+  var ketQua = dbFind('KetQua', function (k) { return str_(k.dung_cu_id) === id; }).map(function (k) {
+    var b = bb[str_(k.bien_ban_id)] || {};
+    var row = plainRow_(k);
+    row.bien_ban = plainRow_({ id: b.id || '', so_bb: b.so_bb || '', loai_bb: b.loai_bb || '', ngay_tn: b.ngay_tn || '', trang_thai: b.trang_thai || '', file_pdf: b.file_pdf || '' });
+    return row;
+  }).sort(function (a, b) { return a.bien_ban.ngay_tn < b.bien_ban.ngay_tn ? 1 : -1; });
+  var bienDong = dbFind('BienDong', function (r) { return str_(r.dung_cu_id) === id; }).map(plainRow_)
+    .sort(function (a, b) { return a.ngay < b.ngay ? 1 : -1; });
+  var giayCn = dbFind('GiayCN', function (g) { return str_(g.dung_cu_id) === id; }).map(plainRow_);
+  return { dungCu: plainRow_(dc), ketQua: ketQua, bienDong: bienDong, giayCn: giayCn };
+}
+
+function handleDungCuSave(payload, user) {
+  payload = payload || {};
+  var all = dbAll('DungCu');
+  var id = str_(payload.id);
+  var existing = id ? all.filter(function (d) { return str_(d.id) === id; })[0] : null;
+  if (id && !existing) throw appError_('VALIDATION', 'Không tìm thấy dụng cụ.');
+  var errors = validateDungCu(payload, { existing: existing, all: all, donVi: codes_('DonViQL'), loai: codes_('LoaiDC'), scope: user.scope });
+  if (errors.length) throw vError_(errors);
+  var now = new Date();
+  var row = { id: existing ? str_(existing.id) : newId_('DC-'), updated_at: now };
+  DC_FIELDS.forEach(function (k) { row[k] = k === 'cap_kv' && str_(payload[k]) !== '' && !isNaN(Number(payload[k])) ? Number(payload[k]) : str_(payload[k]); });
+  if (!existing) {
+    row.don_vi_ql = str_(payload.don_vi_ql);
+    row.trang_thai = 'chua_tn';
+  }
+  dbUpsertMany('DungCu', 'id', [row], cell_, { created_at: now });
+  if (!existing) {
+    dbUpsertMany('BienDong', 'id', [{ id: newId_('BD-'), dung_cu_id: row.id, loai: 'cap_moi', tu_don_vi: '', den_don_vi: row.don_vi_ql,
+      ngay: todayVN_(), ghi_chu: str_(payload.ghi_chu), nguoi_ghi: user.email }], cell_);
+  }
+  logAction_(user, existing ? 'dungcu.update' : 'dungcu.create', row.id, row.ma_hieu);
+  return handleDungCuDetail({ id: row.id }, user);
+}
+
+/* ---------- Biến động ---------- */
+
+function handleBienDongSave(payload, user) {
+  payload = payload || {};
+  var id = str_(payload.dung_cu_id);
+  var dc = dbFind('DungCu', function (d) { return str_(d.id) === id; })[0];
+  var r = applyBienDong(payload, dc ? plainRow_(dc) : null, { scope: user.scope, donVi: codes_('DonViQL'), today: todayVN_() });
+  if (r.errors.length) throw vError_(r.errors);
+  var patch = r.patch;
+  patch.id = id;
+  patch.updated_at = new Date();
+  dbUpsertMany('DungCu', 'id', [patch], cell_);
+  var rec = r.record;
+  rec.id = newId_('BD-');
+  rec.nguoi_ghi = user.email;
+  dbUpsertMany('BienDong', 'id', [rec], cell_);
+  logAction_(user, 'biendong.' + rec.loai, id, JSON.stringify(rec));
+  return handleDungCuDetail({ id: id }, { scope: '*' });
+}
+
+function handleBienDongList(payload, user) {
+  var dc = {};
+  dbAll('DungCu').forEach(function (d) { dc[str_(d.id)] = d; });
+  return dbAll('BienDong').filter(function (r) {
+    return inScope(user.scope, str_(r.tu_don_vi)) || inScope(user.scope, str_(r.den_don_vi));
+  }).map(function (r) {
+    var row = plainRow_(r);
+    var d = dc[str_(r.dung_cu_id)] || {};
+    row.ma_hieu = str_(d.ma_hieu);
+    row.loai_dc = str_(d.loai);
+    return row;
+  }).sort(function (a, b) { return a.ngay < b.ngay ? 1 : -1; }).slice(0, 1000);
+}
+
+/* ---------- Danh mục (ADMIN) ---------- */
+
+function handleDanhMucAll() {
+  var bool = function (r) { var o = plainRow_(r); o.active = isActive_(r.active); return o; };
+  return {
+    donViQl: dbAll('DonViQL').map(bool),
+    donViTn: dbAll('DonViTN').map(bool),
+    loaiDc: dbAll('LoaiDC').map(function (r) { var o = bool(r); o.chu_ky_thang = Number(r.chu_ky_thang); return o; }),
+    mauBienBan: MAU_BIEN_BAN,
+    trucThuoc: TRUC_THUOC
+  };
+}
+
+function saveCatalog_(sheet, payload, user, validate, build) {
+  payload = payload || {};
+  var ma = str_(payload.ma);
+  var existing = dbFind(sheet, function (r) { return str_(r.ma) === ma; })[0];
+  var isNew = !existing || payload.isNew === true;
+  if (payload.isNew === true && existing) throw vError_(['Mã ' + ma + ' đã có.']);
+  var errors = validate(payload, isNew);
+  if (errors.length) throw vError_(errors);
+  var row = build(payload);
+  row.ma = ma;
+  row.active = payload.active !== false;
+  dbUpsertMany(sheet, 'ma', [row], cell_);
+  logAction_(user, sheet + (isNew ? '.create' : '.update'), ma, JSON.stringify(row));
+  return isNew;
+}
+
+function handleDonViQLSave(payload, user) {
+  var isNew = saveCatalog_('DonViQL', payload, user, validateDonViQL, function (p) {
+    return { ten: str_(p.ten), ten_viet_tat: str_(p.ma), truc_thuoc: str_(p.truc_thuoc), emails: parseEmails(p.emails).ok.join(', ') };
+  });
+  if (isNew) seedDefaultPhanCong_();
+  return handleDanhMucAll();
+}
+
+function handleDonViTNSave(payload, user) {
+  saveCatalog_('DonViTN', payload, user, validateDonViTN, function (p) { return { ten: str_(p.ten) }; });
+  return handleDanhMucAll();
+}
+
+function handleLoaiDCSave(payload, user) {
+  saveCatalog_('LoaiDC', payload, user, validateLoaiDC, function (p) {
+    return { ten: str_(p.ten), chu_ky_thang: Number(p.chu_ky_thang), mau_bien_ban: str_(p.mau_bien_ban) };
+  });
+  return handleDanhMucAll();
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = {
+    vnDate_: vnDate_, plainRow_: plainRow_, validateDungCu: validateDungCu, applyBienDong: applyBienDong,
+    validateDonViQL: validateDonViQL, validateDonViTN: validateDonViTN, validateLoaiDC: validateLoaiDC, parseEmails: parseEmails,
+    TRANG_THAI: TRANG_THAI, BIEN_DONG: BIEN_DONG
+  };
+}

@@ -1,4 +1,4 @@
-var API_VERSION = '1.3.0';
+var API_VERSION = '1.4.0';
 
 /**
  * Bảng định tuyến. auth:false = không cần đăng nhập; perm = quyền tối thiểu (Permissions.js).
@@ -16,7 +16,16 @@ function getRoutes_() {
     'admin.sync': { perm: 'admin', fn: handleAdminSync },
     'admin.import': { perm: 'admin', fn: handleAdminImport },
     'admin.stats': { perm: 'admin', fn: handleAdminStats },
-    'admin.linkFiles': { perm: 'admin', fn: handleAdminLinkFiles }
+    'admin.linkFiles': { perm: 'admin', fn: handleAdminLinkFiles },
+    'dungcu.list': { perm: 'read', fn: handleDungCuList },
+    'dungcu.detail': { perm: 'read', fn: handleDungCuDetail },
+    'dungcu.save': { perm: 'dungcu.write', fn: handleDungCuSave },
+    'biendong.list': { perm: 'read', fn: handleBienDongList },
+    'biendong.save': { perm: 'biendong.write', fn: handleBienDongSave },
+    'danhmuc.all': { perm: 'admin', fn: handleDanhMucAll },
+    'donviql.save': { perm: 'admin', fn: handleDonViQLSave },
+    'donvitn.save': { perm: 'admin', fn: handleDonViTNSave },
+    'loaidc.save': { perm: 'admin', fn: handleLoaiDCSave }
   };
 }
 

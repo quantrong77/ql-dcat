@@ -7,3 +7,4 @@ backend/Local.js
 migration_*.json
 __pycache__/
 *.pyc
+_harness/

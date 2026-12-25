@@ -28,7 +28,16 @@ beforeEach(() => {
     handleAdminSync: vi.fn(() => ({})),
     handleAdminImport: vi.fn(() => ({ ket_qua: {} })),
     handleAdminStats: vi.fn(() => ({})),
-    handleAdminLinkFiles: vi.fn(() => ({}))
+    handleAdminLinkFiles: vi.fn(() => ({})),
+    handleDungCuList: vi.fn(() => ({})),
+    handleDungCuDetail: vi.fn(() => ({})),
+    handleDungCuSave: vi.fn(() => ({})),
+    handleBienDongList: vi.fn(() => ({})),
+    handleBienDongSave: vi.fn(() => ({})),
+    handleDanhMucAll: vi.fn(() => ({})),
+    handleDonViQLSave: vi.fn(() => ({})),
+    handleDonViTNSave: vi.fn(() => ({})),
+    handleLoaiDCSave: vi.fn(() => ({}))
   });
 });
 afterEach(() => vi.restoreAllMocks());
