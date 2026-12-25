@@ -17,16 +17,7 @@ const dungCu = {
 const ctx = (extra = {}) => ({ existing: null, scope: ['U1'], donVi: ['U1', 'U2'], loaiMap, dungCu, perms: ['bbtn.write'], ...extra });
 const draft = (extra = {}) => ({ loai_bb: 'BBTN_GUB', don_vi_ql: 'U1', ngay_tn: '2026-12-10', items: [{ dung_cu_id: 'DC-1', ket_qua: 'dat' }], ...extra });
 
-describe('numbering', () => {
-  it('parses and continues the yearly sequence of one code', () => {
-    expect(I.parseSo('541/BBTN-SCTNĐ3')).toEqual({ n: 541, kyHieu: 'BBTN-SCTNĐ3' });
-    expect(I.parseSo('   /BBTN').n).toBe(0);
-    const used = [{ so: '540/BBTN-SCTNĐ3', ngay: '2026-06-15' }, { so: '541/BBTN-SCTNĐ3', ngay: '2026-06-20' },
-      { so: '900/BBTN-SCTNĐ3', ngay: '2025-12-01' }, { so: '7/GCN-SCTNĐ3', ngay: '2026-06-20' }];
-    expect(I.nextSo(used, 'BBTN-SCTNĐ3', 2026)).toBe('542/BBTN-SCTNĐ3');
-    expect(I.nextSo(used, 'BBTN-SCTNĐ3', 2027)).toBe('1/BBTN-SCTNĐ3');
-    expect(I.nextSo(used, 'GCN-SCTNĐ3', 2026)).toBe('8/GCN-SCTNĐ3');
-  });
+describe('dates', () => {
   it('adds months clamping to the month end', () => {
     expect(I.addMonthsIso('2026-08-31', 6)).toBe('2027-02-28');
     expect(I.addMonthsIso('2026-12-10', 12)).toBe('2027-12-10');
@@ -66,16 +57,15 @@ describe('validateBienBanDraft', () => {
 describe('validateIssue', () => {
   const bb = { id: 'BB-1', trang_thai: 'nhap', ngay_tn: '2026-12-10' };
   const items = [{ ma_hieu: 'G-01', ket_qua: 'dat' }];
-  const input = { so_bb: '571/BBTN-SCTNĐ3', ngay_ban_hanh: '2026-12-12' };
-  it('accepts a complete draft with a free number', () => {
-    expect(I.validateIssue(bb, items, input, [{ id: 'BB-0', so: '571/BBTN-SCTNĐ3', ngay: '2025-03-01' }])).toEqual([]);
+  const input = { ngay_ban_hanh: '2026-12-12' };
+  it('accepts a complete draft without a number (D-Office numbers it)', () => {
+    expect(I.validateIssue(bb, items, input)).toEqual([]);
   });
-  it('rejects missing results, bad numbers, early dates and reused numbers', () => {
-    expect(I.validateIssue(bb, [{ ma_hieu: 'G-01', ket_qua: '' }], input, []).join(' ')).toContain('Chưa nhập kết quả: G-01');
-    expect(I.validateIssue(bb, items, { ...input, so_bb: 'abc' }, []).join(' ')).toContain('Số biên bản');
-    expect(I.validateIssue(bb, items, { ...input, ngay_ban_hanh: '2026-12-01' }, []).join(' ')).toContain('trước ngày thí nghiệm');
-    expect(I.validateIssue(bb, items, input, [{ id: 'BB-9', so: '571/BBTN-SCTNĐ3', ngay: '2026-01-05' }]).join(' ')).toContain('đã cấp');
-    expect(I.validateIssue({ ...bb, trang_thai: 'ban_hanh' }, items, input, [])).toEqual(['Biên bản đã ban hành.']);
+  it('rejects missing results, missing or early dates and issued reports', () => {
+    expect(I.validateIssue(bb, [{ ma_hieu: 'G-01', ket_qua: '' }], input).join(' ')).toContain('Chưa nhập kết quả: G-01');
+    expect(I.validateIssue(bb, items, {}).join(' ')).toContain('ngày ban hành');
+    expect(I.validateIssue(bb, items, { ngay_ban_hanh: '2026-12-01' }).join(' ')).toContain('trước ngày thí nghiệm');
+    expect(I.validateIssue({ ...bb, trang_thai: 'ban_hanh' }, items, input)).toEqual(['Biên bản đã ban hành.']);
   });
 });
 

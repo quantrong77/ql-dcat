@@ -7,7 +7,6 @@ var BB_STATE = { nhap: 'Nháp', ban_hanh: 'Đã ban hành' };
 var KQ_FIELDS = ['kiem_tra_ngoai', 'r_truoc', 'r_sau', 'dien_ap_thoi_gian', 'dong_ro', 'nguyen_nhan'];
 var BB_TEXT_LIMITS = { ly_do: 200, nguoi_lap: 100, truong: 100, lanh_dao: 100, ghi_chu: 500, ket_luan: 500 };
 var DEXUAT_STATE = { moi: 'Chờ xử lý', da_sua: 'Đã sửa', tu_choi: 'Không sửa' };
-var DEFAULT_KY_HIEU = { bb: 'BBTN-SCTNĐ3', gcn: 'GCN-SCTNĐ3' };
 
 /** Quyền ghi theo loại biên bản: BBKĐ sào cần Kiểm định viên. */
 function bbWritePerm(loaiBb) {
@@ -23,22 +22,6 @@ function addMonthsIso(iso, months) {
   var y = Number(m[1]), mo = Number(m[2]) - 1 + Number(months), d = Number(m[3]);
   var last = new Date(Date.UTC(y, mo + 1, 0)).getUTCDate();
   return new Date(Date.UTC(y, mo, Math.min(d, last))).toISOString().slice(0, 10);
-}
-
-/** '541/BBTN-SCTNĐ3' → { n: 541, kyHieu: 'BBTN-SCTNĐ3' }; không có số → n = 0. */
-function parseSo(so) {
-  var m = /^\s*(\d+)\s*\/\s*(.+?)\s*$/.exec(str_(so));
-  return m ? { n: Number(m[1]), kyHieu: m[2] } : { n: 0, kyHieu: '' };
-}
-
-/** Số tiếp theo cho ký hiệu trong năm: lớn nhất đã dùng + 1. rows: [{ so, ngay }]. */
-function nextSo(rows, kyHieu, year) {
-  var max = 0;
-  (rows || []).forEach(function (r) {
-    var p = parseSo(r.so);
-    if (p.n && p.kyHieu === kyHieu && str_(r.ngay).slice(0, 4) === String(year)) max = Math.max(max, p.n);
-  });
-  return (max + 1) + '/' + kyHieu;
 }
 
 function numOrBlank_(v, lo, hi) {
@@ -91,27 +74,17 @@ function validateBienBanDraft(input, ctx) {
   return errors;
 }
 
-/** Kiểm tra trước khi ban hành (hàm thuần). used = [{ so, ngay, id }] các số đã cấp. */
-function validateIssue(bb, items, input, used) {
+/** Kiểm tra trước khi ban hành (hàm thuần). Số biên bản do D-Office cấp khi ký, phần mềm để trống. */
+function validateIssue(bb, items, input) {
   var errors = [];
   if (!bb) return ['Không tìm thấy biên bản.'];
   if (str_(bb.trang_thai) !== 'nhap') return ['Biên bản đã ban hành.'];
   if (!items.length) errors.push('Biên bản chưa có dụng cụ nào.');
   var missing = items.filter(function (i) { return !str_(i.ket_qua); }).map(function (i) { return str_(i.ma_hieu); });
   if (missing.length) errors.push('Chưa nhập kết quả: ' + missing.slice(0, 5).join(', ') + (missing.length > 5 ? '…' : '') + '.');
-  var so = str_(input.so_bb);
-  var p = parseSo(so);
-  if (!p.n) errors.push('Số biên bản dạng 571/BBTN-SCTNĐ3.');
   var ngay = str_(input.ngay_ban_hanh);
   if (!isIso_(ngay)) errors.push('Nhập ngày ban hành.');
   else if (ngay < str_(bb.ngay_tn)) errors.push('Ngày ban hành không được trước ngày thí nghiệm.');
-  if (p.n && isIso_(ngay)) {
-    var dup = (used || []).some(function (u) {
-      var q = parseSo(u.so);
-      return str_(u.id) !== str_(bb.id) && q.n === p.n && q.kyHieu === p.kyHieu && str_(u.ngay).slice(0, 4) === ngay.slice(0, 4);
-    });
-    if (dup) errors.push('Số ' + so + ' đã cấp trong năm ' + ngay.slice(0, 4) + '.');
-  }
   return errors;
 }
 
@@ -205,25 +178,6 @@ function requirePerm_(user, perm) {
   if (!can(user, perm)) throw appError_('FORBIDDEN', 'Bạn không có quyền thực hiện thao tác này.');
 }
 
-function usedSoBb_() {
-  return dbAll('BienBan').map(plainRow_).filter(function (b) { return str_(b.so_bb); })
-    .map(function (b) { return { id: b.id, so: b.so_bb, ngay: b.ngay_ban_hanh || b.ngay_tn }; });
-}
-
-function usedSoGiay_() {
-  var bb = {};
-  dbAll('BienBan').forEach(function (b) { bb[str_(b.id)] = plainRow_(b); });
-  return dbAll('GiayCN').map(plainRow_).filter(function (g) { return str_(g.so_giay); }).map(function (g) {
-    var b = bb[str_(g.bien_ban_id)] || {};
-    return { id: g.id, so: g.so_giay, ngay: b.ngay_ban_hanh || b.ngay_tn || '' };
-  });
-}
-
-function kyHieu_(kind) {
-  var cfg = cauHinhMap_();
-  return str_(kind === 'gcn' ? cfg.ky_hieu_gcn : cfg.ky_hieu_bb) || DEFAULT_KY_HIEU[kind];
-}
-
 /* ---------- Handlers ---------- */
 
 /** Tạo/sửa biên bản nháp kèm toàn bộ kết quả (ghi đè KetQua của biên bản). */
@@ -281,29 +235,21 @@ function handleBienBanDelete(payload, user) {
   return { id: bb.id, deleted: true };
 }
 
-/** Gợi ý số biên bản / số giấy tiếp theo trong năm. */
-function handleSoNext(payload) {
-  var kind = str_(payload && payload.kind) === 'gcn' ? 'gcn' : 'bb';
-  var year = /^\d{4}$/.test(str_(payload && payload.nam)) ? str_(payload.nam) : String(new Date().getFullYear());
-  var kh = kyHieu_(kind);
-  return { so: nextSo(kind === 'gcn' ? usedSoGiay_() : usedSoBb_(), kh, year), ky_hieu: kh };
-}
-
-/** Ban hành: payload { id, so_bb, ngay_ban_hanh, base64 (DOCX đã điền số) }. */
+/** Ban hành: payload { id, ngay_ban_hanh, base64 (DOCX đã điền) }. */
 function handleBienBanIssue(payload, user) {
   payload = payload || {};
   var bb = findBb_(payload.id, user);
   requirePerm_(user, bbWritePerm(bb.loai_bb));
   var items = joinBienBanItems(bb.id, dbAll('KetQua'), dbAll('DungCu'));
-  var errors = validateIssue(bb, items, payload, usedSoBb_());
+  var errors = validateIssue(bb, items, payload);
   if (errors.length) throw vError_(errors);
   var bytes = decodeDocx_(payload.base64);
-  var so = str_(payload.so_bb), ngay = str_(payload.ngay_ban_hanh);
+  var ngay = str_(payload.ngay_ban_hanh);
   var donVi = dbFind('DonViQL', function (d) { return str_(d.ma) === bb.don_vi_ql; })[0] || {};
-  var name = safeName_(parseSo(so).n + ' ' + bb.loai_bb + ' ' + (donVi.ten_viet_tat || bb.don_vi_ql) + ' ' + bb.ngay_tn);
+  var name = safeName_(bb.ngay_tn + ' ' + bb.loai_bb + ' ' + (donVi.ten_viet_tat || bb.don_vi_ql) + ' ' + bb.id);
   var files = saveDocPair_(['Bien ban', ngay.slice(0, 4)], name, bytes);
   dbUpsertMany('BienBan', 'id', [{
-    id: bb.id, so_bb: so, ngay_ban_hanh: ngay, trang_thai: 'ban_hanh',
+    id: bb.id, ngay_ban_hanh: ngay, trang_thai: 'ban_hanh',
     file_docx: files.file_docx, file_pdf: files.file_pdf, updated_at: new Date().toISOString()
   }], cell_);
   var patches = issuePatches(bb, items, dungCuMap_(), loaiMap_());
@@ -311,11 +257,11 @@ function handleBienBanIssue(payload, user) {
     patches.forEach(function (p) { p.updated_at = new Date(); });
     dbUpsertMany('DungCu', 'id', patches, cell_);
   }
-  logAction_(user, 'bienban.issue', bb.id, so + ' · ' + items.length + ' dụng cụ');
+  logAction_(user, 'bienban.issue', bb.id, ngay + ' · ' + items.length + ' dụng cụ');
   return handleBienBanGet({ id: bb.id }, user);
 }
 
-/** Cấp Giấy CN cho một sào đạt: payload { bien_ban_id, dung_cu_id, so_giay, hieu_luc_den, base64 }. */
+/** Cấp Giấy CN cho một sào đạt: payload { bien_ban_id, dung_cu_id, hieu_luc_den, base64 }. Số giấy do D-Office cấp. */
 function handleGiayCnIssue(payload, user) {
   payload = payload || {};
   var bb = findBb_(payload.bien_ban_id, user);
@@ -327,20 +273,15 @@ function handleGiayCnIssue(payload, user) {
   if (giay.some(function (g) { return str_(g.bien_ban_id) === bb.id && str_(g.dung_cu_id) === dcId; })) {
     throw appError_('VALIDATION', 'Sào ' + item.ma_hieu + ' đã có giấy chứng nhận.');
   }
-  var so = str_(payload.so_giay);
-  var p = parseSo(so);
-  if (!p.n) throw appError_('VALIDATION', 'Số giấy dạng 12/GCN-SCTNĐ3.');
   var year = str_(bb.ngay_ban_hanh).slice(0, 4);
-  var dup = usedSoGiay_().some(function (u) { var q = parseSo(u.so); return q.n === p.n && q.kyHieu === p.kyHieu && str_(u.ngay).slice(0, 4) === year; });
-  if (dup) throw appError_('VALIDATION', 'Số giấy ' + so + ' đã cấp trong năm ' + year + '.');
   var hieuLuc = str_(payload.hieu_luc_den);
   if (!isIso_(hieuLuc)) throw appError_('VALIDATION', 'Thiếu ngày hiệu lực.');
   var bytes = decodeDocx_(payload.base64);
-  var name = safeName_(p.n + ' GCN ' + item.ma_hieu + ' ' + year);
+  var name = safeName_('GCN ' + item.ma_hieu + ' ' + str_(bb.ngay_ban_hanh));
   var files = saveDocPair_(['Giay CN', year], name, bytes);
-  var row = { id: newId_('GCN-'), dung_cu_id: dcId, bien_ban_id: bb.id, so_giay: so, hieu_luc_den: hieuLuc, file_docx: files.file_docx, file_pdf: files.file_pdf };
+  var row = { id: newId_('GCN-'), dung_cu_id: dcId, bien_ban_id: bb.id, so_giay: '', hieu_luc_den: hieuLuc, file_docx: files.file_docx, file_pdf: files.file_pdf };
   dbUpsertMany('GiayCN', 'id', [row], cell_);
-  logAction_(user, 'giaycn.issue', row.id, so + ' · ' + item.ma_hieu);
+  logAction_(user, 'giaycn.issue', row.id, item.ma_hieu);
   return row;
 }
 
@@ -374,7 +315,7 @@ function handleDeXuatReply(payload, user) {
 
 if (typeof module !== 'undefined') {
   module.exports = {
-    bbWritePerm: bbWritePerm, addMonthsIso: addMonthsIso, parseSo: parseSo, nextSo: nextSo,
+    bbWritePerm: bbWritePerm, addMonthsIso: addMonthsIso,
     validateBienBanDraft: validateBienBanDraft, validateIssue: validateIssue, issuePatches: issuePatches,
     BB_STATE: BB_STATE, DEXUAT_STATE: DEXUAT_STATE
   };

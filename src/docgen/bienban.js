@@ -82,7 +82,7 @@ export function rowData(item, stt) {
  * @param {object[]} p.items  KetQua đã ghép thông tin DungCu (ma_hieu, loai, hieu, ...)
  * @param {object} [p.donVi]  DonViQL của biên bản
  * @param {object} [p.loaiMap] ma -> LoaiDC (để lấy chu kỳ)
- * @param {object} [p.cauHinh] khóa -> giá trị (ky_truong, ky_lanh_dao, ky_hieu_bb)
+ * @param {object} [p.cauHinh] khóa -> giá trị (ky_truong, ky_lanh_dao)
  */
 export function buildBienBanData({ bienBan, items, donVi = {}, loaiMap = {}, cauHinh = {} }) {
   const bb = bienBan || {};
@@ -112,7 +112,7 @@ export function buildBienBanData({ bienBan, items, donVi = {}, loaiMap = {}, cau
   const year = km ? km[1] : (txt(bb.ngay_tn).slice(0, 4) || String(new Date().getFullYear()));
 
   const data = {
-    so_bb: txt(bb.so_bb) || `      /${cauHinh.ky_hieu_bb || 'BBTN-SCTNĐ3'}`,
+    so_bb: txt(bb.so_bb), // số do D-Office cấp khi ký; phần mềm để trống
     don_vi_ten: txt(donVi.ten) || txt(bb.don_vi_ql),
     ly_do: txt(bb.ly_do),
     ngay_tn: fmtVnDate(bb.ngay_tn),
@@ -160,7 +160,7 @@ export function buildGiayCnData({ bienBan, item, donVi = {}, loaiMap = {}, cauHi
   const loai = loaiMap[item.loai] || {};
   const km = /^(\d{4})-(\d{2})-(\d{2})/.exec(txt(bb.ngay_ban_hanh));
   return {
-    so_giay: txt(giay.so_giay) || '      ',
+    so_giay: txt(giay.so_giay),
     loai_ten: txt(loai.ten) || txt(item.loai),
     kieu: txt(item.kieu),
     ma_hieu: txt(item.ma_hieu),

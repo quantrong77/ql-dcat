@@ -36,7 +36,7 @@ export function docName(bienBan = {}, donVi = {}) {
 
 /**
  * Lấy dữ liệu biên bản + mẫu đang dùng, trả về file .docx đã điền.
- * override: { so_bb, ngay_ban_hanh } dùng khi ban hành (điền số trước khi lưu). bb: dữ liệu bienban.get đã có.
+ * override: { ngay_ban_hanh } dùng khi ban hành. bb: dữ liệu bienban.get đã có.
  */
 export async function generateBienBanDocx(call, id, override = {}, bb = null) {
   const data = bb || await call('bienban.get', { id });

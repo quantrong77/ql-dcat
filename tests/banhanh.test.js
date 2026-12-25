@@ -66,13 +66,12 @@ describe('report page', () => {
       if (action === 'danhmuc.get') return danhMuc;
       if (action === 'bienban.list') return [];
       if (action === 'bienban.get') return current;
-      if (action === 'so.next') return { so: p.kind === 'gcn' ? '7/GCN-SCTNĐ3' : '571/BBTN-SCTNĐ3' };
       if (action === 'bienban.issue') {
-        current = bbData({ trang_thai: 'ban_hanh', so_bb: p.so_bb, ngay_ban_hanh: p.ngay_ban_hanh, file_pdf: 'https://drive.google.com/file/d/X/view' });
+        current = bbData({ trang_thai: 'ban_hanh', ngay_ban_hanh: p.ngay_ban_hanh, file_pdf: 'https://drive.google.com/file/d/X/view' });
         return current;
       }
       if (action === 'template.get') return { base64: '' };
-      if (action === 'giaycn.issue') { current = { ...current, giayCn: [{ dung_cu_id: p.dung_cu_id, so_giay: p.so_giay, hieu_luc_den: p.hieu_luc_den }] }; return {}; }
+      if (action === 'giaycn.issue') { current = { ...current, giayCn: [{ dung_cu_id: p.dung_cu_id, hieu_luc_den: p.hieu_luc_den }] }; return {}; }
       throw new Error('unexpected ' + action);
     });
     render(el, { id: 'BB-1' }, { user: { perms: ['read', 'bbtn.write', 'bbkd.write', 'cnkd.write'] }, call });
@@ -81,16 +80,17 @@ describe('report page', () => {
     el.querySelector('[data-act="issue-open"]').click();
     await flush(); await flush();
     const form = el.querySelector('[data-form="issue"]');
-    expect(form.querySelector("[name=so_bb]").value).toBe('571/BBTN-SCTNĐ3');
+    expect(form.querySelector('[name=so_bb]')).toBeNull();
     form.querySelector("[name=ngay_ban_hanh]").value = '2026-12-12';
     form.requestSubmit();
     for (let i = 0; i < 10; i++) await flush();
-    expect(docgen.generateBienBanDocx.mock.calls[0][2]).toEqual({ so_bb: '571/BBTN-SCTNĐ3', ngay_ban_hanh: '2026-12-12' });
+    expect(docgen.generateBienBanDocx.mock.calls[0][2]).toEqual({ ngay_ban_hanh: '2026-12-12' });
     const issue = call.mock.calls.find(([a]) => a === 'bienban.issue')[1];
     expect(issue.base64).toBe('UEsB');
     const cert = call.mock.calls.find(([a]) => a === 'giaycn.issue')[1];
-    expect(cert).toMatchObject({ bien_ban_id: 'BB-1', dung_cu_id: 'D4', so_giay: '7/GCN-SCTNĐ3', hieu_luc_den: '2027-12-10' });
-    expect(el.textContent).toContain('Đã ban hành biên bản số 571/BBTN-SCTNĐ3. Đã cấp 1 giấy chứng nhận.');
+    expect(cert).toMatchObject({ bien_ban_id: 'BB-1', dung_cu_id: 'D4', hieu_luc_den: '2027-12-10' });
+    expect(cert.so_giay).toBeUndefined();
+    expect(el.textContent).toContain('Đã ban hành biên bản ngày 12/12/2026. Đã cấp 1 giấy chứng nhận.');
     expect(el.querySelector('[data-act="save"]')).toBeNull();
   });
 

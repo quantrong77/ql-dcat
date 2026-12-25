@@ -209,20 +209,19 @@ function issuedMarkup(state, user) {
   const certList = bb.loai_bb === 'BBKD_SAO' ? `<section><h2>Giấy chứng nhận kiểm định</h2>
     <ul class="bb-certs">${certs.map((g) => {
       const it = (state.bb.items || []).find((i) => i.dung_cu_id === g.dung_cu_id) || {};
-      return `<li>${esc(g.so_giay)} · ${esc(it.ma_hieu || '')} · hiệu lực đến ${fmtDate(g.hieu_luc_den)} ${link(g.file_pdf, 'PDF')} ${link(g.file_docx, 'DOCX')}</li>`;
+      return `<li>${esc([g.so_giay, it.ma_hieu].filter(Boolean).join(' · '))} · hiệu lực đến ${fmtDate(g.hieu_luc_den)} ${link(g.file_pdf, 'PDF')} ${link(g.file_docx, 'DOCX')}</li>`;
     }).join('') || '<li>Chưa cấp giấy nào.</li>'}</ul>
     ${need.length && (user.perms || []).includes('cnkd.write') ? `<button class="btn btn-primary" type="button" data-act="certs">Cấp ${need.length} giấy chứng nhận còn thiếu</button>` : ''}
     ${need.length && !(user.perms || []).includes('cnkd.write') ? `<p>${need.length} sào đạt chưa có giấy; Kiểm định viên cấp giấy.</p>` : ''}</section>` : '';
   return `<section class="bb-issued"><h2>Đã ban hành</h2>
-    <p>Số <strong>${esc(bb.so_bb)}</strong>, ngày ${fmtDate(bb.ngay_ban_hanh)}. ${link(bb.file_pdf, 'Mở PDF')} ${link(bb.file_docx, 'Mở DOCX')}</p>
+    <p>${bb.so_bb ? `Số <strong>${esc(bb.so_bb)}</strong>, ` : ''}Ngày ban hành ${fmtDate(bb.ngay_ban_hanh)}. ${link(bb.file_pdf, 'Mở PDF')} ${link(bb.file_docx, 'Mở DOCX')}</p>
     ${bb.file_pdf ? '<button class="btn btn-secondary" type="button" data-act="qr">Mã QR của biên bản</button><div data-qr></div>' : ''}
   </section>${certList}`;
 }
 
 function issueFormMarkup(state) {
   return `<form class="admin-form bb-issue" data-form="issue"><h2>Ban hành</h2>
-    <p>Khi ban hành: biên bản được điền số, lưu DOCX và PDF vào Drive, hạn thí nghiệm của dụng cụ được cập nhật${state.bb.bienBan.loai_bb === 'BBKD_SAO' ? ', mỗi sào đạt được cấp một giấy chứng nhận' : ''}. Sau đó không sửa được biên bản.</p>
-    <label>Số biên bản<input name="so_bb" value="${esc(state.issue.so_bb)}" required placeholder="571/BBTN-SCTNĐ3"></label>
+    <p>Khi ban hành: biên bản được lưu DOCX và PDF vào Drive, hạn thí nghiệm của dụng cụ được cập nhật${state.bb.bienBan.loai_bb === 'BBKD_SAO' ? ', mỗi sào đạt được cấp một giấy chứng nhận' : ''}. Sau đó không sửa được biên bản. Ô "Số:" để trống, D-Office cấp số khi ký.</p>
     <label>Ngày ban hành<input type="date" name="ngay_ban_hanh" value="${esc(state.issue.ngay)}" min="${esc(state.draft.ngay_tn)}" required></label>
     <div role="alert"></div>
     <button class="btn btn-primary" type="submit">Ban hành</button>
@@ -306,17 +305,13 @@ export function render(el, params = {}, { user = {}, call } = {}, opts = {}) {
     const need = polesNeedingCert(state.bb);
     if (!need.length) return 0;
     const tpl = await call('template.get', { loai_bb: 'GCN_SAO' });
-    const nam = String(state.bb.bienBan.ngay_ban_hanh).slice(0, 4);
-    const { so } = await call('so.next', { kind: 'gcn', nam });
-    const m = /^(\d+)\/(.+)$/.exec(so);
-    let n = Number(m[1]);
     let done = 0;
     for (const item of need) {
-      const giay = { so_giay: `${n}/${m[2]}`, hieu_luc_den: certValidUntil(state.bb, item) };
+      const giay = { hieu_luc_den: certValidUntil(state.bb, item) };
       setNotice(`Đang cấp giấy ${done + 1}/${need.length} (${item.ma_hieu})…`);
       const bytes = await generateGiayCnDocx(state.bb, item, giay, tpl);
       await call('giaycn.issue', { bien_ban_id: state.bb.bienBan.id, dung_cu_id: item.dung_cu_id, ...giay, base64: bytesToBase64(bytes) });
-      n++; done++;
+      done++;
     }
     await loadBb(state.bb.bienBan.id);
     return done;
@@ -388,8 +383,7 @@ export function render(el, params = {}, { user = {}, call } = {}, opts = {}) {
       run(b, async () => {
         if (state.dirty) await saveDraft();
         const today = localToday();
-        const { so } = await call('so.next', { kind: 'bb', nam: today.slice(0, 4) });
-        state.issue = { so_bb: so, ngay: today < state.draft.ngay_tn ? state.draft.ngay_tn : today };
+        state.issue = { ngay: today < state.draft.ngay_tn ? state.draft.ngay_tn : today };
         paint();
         el.querySelector('[data-form="issue"] input')?.focus();
       });
@@ -408,8 +402,8 @@ export function render(el, params = {}, { user = {}, call } = {}, opts = {}) {
     if (act === 'qr') {
       run(b, async () => {
         const url = await qrDataUrl(state.bb.bienBan.file_pdf);
-        const name = `QR ${String(state.bb.bienBan.so_bb).replace(/[\\/:*?"<>|]+/g, '-')}.png`;
-        el.querySelector('[data-qr]').innerHTML = `<figure class="bb-qr"><img src="${url}" alt="Mã QR mở PDF biên bản ${esc(state.bb.bienBan.so_bb)}" width="180" height="180"><figcaption><a href="${url}" download="${esc(name)}">Tải ảnh QR</a></figcaption></figure>`;
+        const name = `QR ${state.bb.bienBan.ngay_tn} ${state.bb.bienBan.loai_bb}.png`;
+        el.querySelector('[data-qr]').innerHTML = `<figure class="bb-qr"><img src="${url}" alt="Mã QR mở PDF biên bản" width="180" height="180"><figcaption><a href="${url}" download="${esc(name)}">Tải ảnh QR</a></figcaption></figure>`;
       });
     }
   });
@@ -471,14 +465,14 @@ export function render(el, params = {}, { user = {}, call } = {}, opts = {}) {
     if (form.dataset.form === 'issue') {
       run(submit, async () => {
         try {
-          const over = { so_bb: String(fd.get('so_bb')).trim(), ngay_ban_hanh: fd.get('ngay_ban_hanh') };
+          const over = { ngay_ban_hanh: fd.get('ngay_ban_hanh') };
           setNotice('Đang sinh biên bản…');
           const gen = await generateBienBanDocx(call, state.bb.bienBan.id, over, state.bb);
           setNotice('Đang lưu DOCX, PDF lên Drive (khoảng 20 giây)…');
           state.bb = await call('bienban.issue', { id: state.bb.bienBan.id, ...over, base64: bytesToBase64(gen.bytes) });
           state.draft = draftFrom(state.bb);
           state.issue = null;
-          let note = `Đã ban hành biên bản số ${over.so_bb}.`;
+          let note = `Đã ban hành biên bản ngày ${fmtDate(over.ngay_ban_hanh)}.`;
           if (polesNeedingCert(state.bb).length && (user.perms || []).includes('cnkd.write')) {
             paint();
             const n = await issueCerts();

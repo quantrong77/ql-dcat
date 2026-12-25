@@ -58,7 +58,7 @@ describe('buildBienBanData', () => {
       don_vi_ten: 'Tổ QLVH TBA 500kV Di Linh', ngay_tn: '09/12/2026', ngay_tn_sau: '08/06/2027', nhiet_do: '28', do_am: '69',
       dg_1: 'Đạt', dg_2: 'Đạt', nguoi_tn: 'A', truong: 'B', lanh_dao: 'C', noi_nhan_1: 'TTĐLĐ', noi_nhan_2: 'TBADL', ky_nam: '2026'
     });
-    expect(d.so_bb).toMatch(/^\s+\/BBTN-SCTNĐ3$/);
+    expect(d.so_bb).toBe(''); // D-Office cấp số khi ký
     expect(d.sec_gang).toEqual([]);
     expect(d.sec_ung).toEqual([{ la_ma: 'I' }]);
     expect(d.sec_but).toEqual([{ la_ma: 'II' }]);

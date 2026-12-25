@@ -4,7 +4,7 @@
  * Việc điền mẫu chạy ở trình duyệt (docxtemplater); máy chủ chỉ lưu mẫu và chuyển PDF.
  */
 var TEMPLATE_LOAI = { BBTN_GUB: 'BBTN găng, ủng, bút', BBTN_THAM: 'BBTN thảm', BBTN_GHE: 'BBTN ghế', BBTN_DAY: 'BBTN dây an toàn, khóa chống ngã, hộp chống rơi', BBKD_SAO: 'BBKĐ sào', GCN_SAO: 'Giấy CN kiểm định sào' };
-var CAU_HINH_KEYS = { ky_truong: 'Đội trưởng/Tổ trưởng ký', ky_lanh_dao: 'Lãnh đạo ký (TL. Giám đốc)', ky_hieu_bb: 'Ký hiệu số biên bản', ky_hieu_gcn: 'Ký hiệu số giấy chứng nhận' };
+var CAU_HINH_KEYS = { ky_truong: 'Đội trưởng/Tổ trưởng ký', ky_lanh_dao: 'Lãnh đạo ký (TL. Giám đốc)' };
 var DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 var MAX_DOCX_BYTES = 5 * 1024 * 1024;
 var TEMPLATE_FOLDER = 'Mau bien ban';
