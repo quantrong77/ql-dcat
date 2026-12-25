@@ -4,7 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('../src/docgen/index.js', async (importOriginal) => ({
   ...(await importOriginal()),
   generateBienBanDocx: vi.fn(async (call, id, over) => ({ bytes: new Uint8Array([80, 75, 1]), name: 'bb.docx', over })),
-  generateGiayCnDocx: vi.fn(async () => new Uint8Array([80, 75, 2]))
+  generateGiayCnDocx: vi.fn(async () => new Uint8Array([80, 75, 2])),
+  downloadBytes: vi.fn()
 }));
 vi.mock('../src/docgen/signed.js', () => ({
   readSignedPdf: vi.fn(async () => ({ so: '1853/BBTN-SCTNĐ3', ngay: '2026-12-14', signed: true }))
@@ -108,6 +109,13 @@ describe('report page', () => {
     const cert = call.mock.calls.find(([a]) => a === 'giaycn.issue')[1];
     expect(cert).toMatchObject({ bien_ban_id: 'BB-1', dung_cu_id: 'D4', hieu_luc_den: '2027-12-10' });
     expect(el.textContent).toContain('Đã lưu số 1853/BBTN-SCTNĐ3, ngày 14/12/2026. Đã cấp 1 giấy chứng nhận.');
+    el.querySelector('[data-act="cert-local"][data-dc="D4"]').click();
+    for (let i = 0; i < 6; i++) await flush();
+    const [bytes, name, mime] = docgen.downloadBytes.mock.calls.at(-1);
+    expect([...bytes]).toEqual([80, 75, 2]);
+    expect(name).toMatch(/^GCN_.+\.docx$/);
+    expect(mime).toContain('wordprocessingml');
+    expect(el.textContent).toContain('Đã lưu ' + name);
   });
 
   it('shows a read-only draft with a proposal form to unit managers', async () => {

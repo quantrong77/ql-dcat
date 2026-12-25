@@ -131,3 +131,15 @@ describe('renderDocx', () => {
     expect(() => renderDocx(bad, {})).toThrow(/Mẫu lỗi/);
   });
 });
+
+describe('local certificate files', async () => {
+  const { giayCnName, zipFiles } = await import('../src/docgen/index.js');
+  const PizZip = (await import('pizzip')).default;
+  it('names a certificate by tool code and test date', () => {
+    expect(giayCnName({ bienBan: { ngay_tn: '2026-12-10' } }, { ma_hieu: 'S/01' })).toBe('GCN_S-01_2026-12-10.docx');
+  });
+  it('zips files and keeps duplicate names apart', async () => {
+    const z = new PizZip(await zipFiles([{ name: 'a.docx', bytes: new Uint8Array([1]) }, { name: 'a.docx', bytes: new Uint8Array([2]) }]));
+    expect(Object.keys(z.files).sort()).toEqual(['a (2).docx', 'a.docx']);
+  });
+});

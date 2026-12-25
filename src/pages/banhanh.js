@@ -4,7 +4,7 @@ import { escapeHtml as esc } from '../util/html.js';
 import { fmtDate, localToday, normalizeText } from './thietbi.js';
 import { readSignedPdf } from '../docgen/signed.js';
 import {
-  base64ToBytes, bytesToBase64, certValidUntil, DOCX_MIME, downloadBytes, generateBienBanDocx, generateGiayCnDocx, polesNeedingCert, qrDataUrl
+  base64ToBytes, bytesToBase64, certValidUntil, DOCX_MIME, downloadBytes, generateBienBanDocx, generateGiayCnDocx, giayCnName, polesNeedingCert, qrDataUrl, zipFiles
 } from '../docgen/index.js';
 
 export const BB_TYPES = {
@@ -213,14 +213,22 @@ function issuedMarkup(state, user) {
   const bb = state.bb.bienBan;
   const certs = state.bb.giayCn || [];
   const need = polesNeedingCert(state.bb);
+  const canCert = (user.perms || []).includes('cnkd.write');
+  const passing = (state.bb.items || []).filter((i) => i.ket_qua === 'dat');
+  const certRows = passing.map((it) => {
+    const g = certs.find((c) => c.dung_cu_id === it.dung_cu_id);
+    const drive = g ? [link(g.file_docx, 'DOCX trên Drive'), link(g.file_pdf, 'PDF trên Drive')].filter(Boolean).join(' · ') : '';
+    return `<li><strong>${esc(it.ma_hieu)}</strong> · ${g ? `đã cấp, hiệu lực đến ${fmtDate(g.hieu_luc_den)}` : 'chưa cấp'}
+      ${bb.so_bb ? `<button class="btn btn-secondary btn-sm" type="button" data-act="cert-local" data-dc="${esc(it.dung_cu_id)}">Lưu DOCX về máy</button>` : ''}${drive ? ' ' + drive : ''}</li>`;
+  }).join('');
   const certList = bb.loai_bb === 'BBKD_SAO' ? `<section><h2>Giấy chứng nhận kiểm định</h2>
-    <ul class="bb-certs">${certs.map((g) => {
-      const it = (state.bb.items || []).find((i) => i.dung_cu_id === g.dung_cu_id) || {};
-      return `<li>${esc([g.so_giay, it.ma_hieu].filter(Boolean).join(' · '))} · hiệu lực đến ${fmtDate(g.hieu_luc_den)} ${link(g.file_pdf, 'PDF')} ${link(g.file_docx, 'DOCX')}</li>`;
-    }).join('') || '<li>Chưa cấp giấy nào.</li>'}</ul>
-    ${need.length && !bb.so_bb ? '<p>Nạp bản đã ký trên D-Office (phần trên) để có số, ngày biên bản rồi mới cấp giấy.</p>' : ''}
-    ${need.length && bb.so_bb && (user.perms || []).includes('cnkd.write') ? `<button class="btn btn-primary" type="button" data-act="certs">Cấp ${need.length} giấy chứng nhận còn thiếu</button>` : ''}
-    ${need.length && bb.so_bb && !(user.perms || []).includes('cnkd.write') ? `<p>${need.length} sào đạt chưa có giấy; Kiểm định viên cấp giấy.</p>` : ''}</section>` : '';
+    <ul class="bb-certs">${certRows || '<li>Biên bản không có sào đạt.</li>'}</ul>
+    ${passing.length && !bb.so_bb ? '<p>Nạp bản đã ký trên D-Office (phần trên) để có số, ngày biên bản rồi mới cấp hoặc tải giấy.</p>' : ''}
+    <div class="bb-signed-tools">
+    ${passing.length > 1 && bb.so_bb ? `<button class="btn btn-secondary" type="button" data-act="certs-zip">Lưu tất cả ${passing.length} giấy về máy (ZIP)</button>` : ''}
+    ${need.length && bb.so_bb && canCert ? `<button class="btn btn-primary" type="button" data-act="certs">Cấp ${need.length} giấy chứng nhận còn thiếu (lưu Drive)</button>` : ''}
+    </div>
+    ${need.length && bb.so_bb && !canCert ? `<p>${need.length} sào đạt chưa có giấy; Kiểm định viên cấp giấy.</p>` : ''}</section>` : '';
   const writable = canWrite(user, bb.loai_bb);
   const s = state.signed;
   const signedForm = s ? `<form class="bb-signed-form" data-form="signed">
@@ -339,6 +347,18 @@ export function render(el, params = {}, { user = {}, call } = {}, opts = {}) {
     return done;
   };
 
+  const localCert = async (items) => {
+    const tpl = await call('template.get', { loai_bb: 'GCN_SAO' });
+    const out = [];
+    for (const [k, item] of items.entries()) {
+      setNotice(`Đang sinh giấy ${k + 1}/${items.length} (${item.ma_hieu})…`);
+      const g = (state.bb.giayCn || []).find((c) => c.dung_cu_id === item.dung_cu_id);
+      const giay = { so_giay: g?.so_giay || '', hieu_luc_den: g?.hieu_luc_den || certValidUntil(state.bb, item) };
+      out.push({ name: giayCnName(state.bb, item), bytes: await generateGiayCnDocx(state.bb, item, giay, tpl) });
+    }
+    return out;
+  };
+
   const loadList = async () => {
     page(`<h1>${esc(options.title)}</h1><p role="status">Đang tải…</p>`);
     try {
@@ -445,6 +465,26 @@ export function render(el, params = {}, { user = {}, call } = {}, opts = {}) {
         state.list = await call('bienban.list');
         state.notice = `Đã lấy số, ngày cho ${ok}/${todo.length} biên bản.` + (miss.length ? ` Chưa đọc được ${miss.length} biên bản (${miss.slice(0, 3).map((x) => `${fmtDate(x.ngay_tn)} ${unitName(state.danhMuc, x.don_vi_ql)}`).join('; ')}${miss.length > 3 ? '…' : ''}): mở từng biên bản để nạp PDF đã ký hoặc nhập tay.` : '');
         paint();
+      });
+      return;
+    }
+    if (act === 'cert-local') {
+      const item = (state.bb.items || []).find((i) => i.dung_cu_id === b.dataset.dc);
+      if (!item) return;
+      run(b, async () => {
+        const [f] = await localCert([item]);
+        downloadBytes(f.bytes, f.name, DOCX_MIME);
+        setNotice(`Đã lưu ${f.name}.`);
+      });
+      return;
+    }
+    if (act === 'certs-zip') {
+      run(b, async () => {
+        const files = await localCert((state.bb.items || []).filter((i) => i.ket_qua === 'dat'));
+        const zip = await zipFiles(files);
+        const name = `GCN_${state.bb.bienBan.ngay_tn}_${unitName(state.danhMuc, state.bb.bienBan.don_vi_ql)}.zip`.replace(/[\\/:*?"<>|]+/g, '-');
+        downloadBytes(zip, name, 'application/zip');
+        setNotice(`Đã lưu ${files.length} giấy trong ${name}.`);
       });
       return;
     }

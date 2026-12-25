@@ -73,6 +73,26 @@ export async function generateGiayCnDocx(bb, item, giay, tpl) {
   return renderDocx(tpl.base64, data, { images });
 }
 
+/** Tên file Giấy CN: GCN_<mã hiệu>_<ngày TN>.docx */
+export function giayCnName(bb, item) {
+  const safe = (x) => String(x || '').replace(/[\\/:*?"<>|]+/g, '-').trim();
+  return ['GCN', safe(item.ma_hieu), safe(bb.bienBan?.ngay_tn)].filter(Boolean).join('_') + '.docx';
+}
+
+/** Gói nhiều file vào một .zip. files: [{ name, bytes }]. Trùng tên thì thêm (2), (3)… */
+export async function zipFiles(files) {
+  const { default: PizZip } = await import('pizzip');
+  const zip = new PizZip();
+  const used = new Set();
+  for (const f of files) {
+    let name = f.name;
+    for (let k = 2; used.has(name); k++) name = f.name.replace(/(\.[^.]+)?$/, ` (${k})$1`);
+    used.add(name);
+    zip.file(name, f.bytes);
+  }
+  return zip.generate({ type: 'uint8array', compression: 'DEFLATE' });
+}
+
 /** Ảnh PNG mã QR (data URL) cho một đường dẫn. */
 export async function qrDataUrl(link) {
   const QR = await import('qrcode');
