@@ -4,7 +4,7 @@
  * Việc điền mẫu chạy ở trình duyệt (docxtemplater); máy chủ chỉ lưu mẫu và chuyển PDF.
  */
 var TEMPLATE_LOAI = { BBTN_GUB: 'BBTN găng, ủng, bút', BBTN_THAM: 'BBTN thảm', BBTN_GHE: 'BBTN ghế', BBTN_DAY: 'BBTN dây an toàn, khóa chống ngã, hộp chống rơi', BBKD_SAO: 'BBKĐ sào', GCN_SAO: 'Giấy CN kiểm định sào' };
-var CAU_HINH_KEYS = { ky_truong: 'Đội trưởng/Tổ trưởng ký', ky_lanh_dao: 'Lãnh đạo ký (TL. Giám đốc)', ky_hieu_bb: 'Ký hiệu số biên bản' };
+var CAU_HINH_KEYS = { ky_truong: 'Đội trưởng/Tổ trưởng ký', ky_lanh_dao: 'Lãnh đạo ký (TL. Giám đốc)', ky_hieu_bb: 'Ký hiệu số biên bản', ky_hieu_gcn: 'Ký hiệu số giấy chứng nhận' };
 var DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 var MAX_DOCX_BYTES = 5 * 1024 * 1024;
 var TEMPLATE_FOLDER = 'Mau bien ban';
@@ -124,15 +124,21 @@ function handleCauHinhSave(payload, user) {
   return handleCauHinhGet();
 }
 
-/** Danh sách biên bản trong phạm vi (để chọn biên bản sinh thử). */
+/** Danh sách biên bản trong phạm vi, kèm số dụng cụ, số không đạt và số đề xuất chờ xử lý. */
 function handleBienBanList(payload, user) {
   var ql = str_(payload && payload.don_vi_ql);
+  var count = {};
+  var bump = function (id, k) { id = str_(id); count[id] = count[id] || { so_dc: 0, khong_dat: 0, de_xuat: 0 }; count[id][k]++; };
+  dbAll('KetQua').forEach(function (k) { bump(k.bien_ban_id, 'so_dc'); if (str_(k.ket_qua) === 'khong_dat') bump(k.bien_ban_id, 'khong_dat'); });
+  dbAll('DeXuat').forEach(function (d) { if (str_(d.trang_thai) === 'moi') bump(d.bien_ban_id, 'de_xuat'); });
   return dbAll('BienBan').filter(function (b) {
     var u = str_(b.don_vi_ql);
     return inScope(user.scope, u) && (!ql || u === ql);
   }).map(function (b) {
     var r = plainRow_(b);
-    return { id: r.id, so_bb: r.so_bb, loai_bb: r.loai_bb, don_vi_ql: r.don_vi_ql, ngay_tn: r.ngay_tn, trang_thai: r.trang_thai, file_pdf: r.file_pdf, nguon: r.nguon };
+    var c = count[str_(r.id)] || { so_dc: 0, khong_dat: 0, de_xuat: 0 };
+    return { id: r.id, so_bb: r.so_bb, loai_bb: r.loai_bb, don_vi_ql: r.don_vi_ql, ngay_tn: r.ngay_tn, ngay_ban_hanh: r.ngay_ban_hanh,
+      trang_thai: r.trang_thai, file_pdf: r.file_pdf, nguon: r.nguon, nguoi_lap: r.nguoi_lap, so_dc: c.so_dc, khong_dat: c.khong_dat, de_xuat: c.de_xuat };
   }).sort(function (a, b) { return String(a.ngay_tn) < String(b.ngay_tn) ? 1 : -1; });
 }
 
@@ -161,7 +167,9 @@ function handleBienBanGet(payload, user) {
     items: joinBienBanItems(id, dbAll('KetQua'), dbAll('DungCu')),
     donVi: plainRow_(donVi),
     loaiMap: loaiMap,
-    cauHinh: handleCauHinhGet().gia_tri
+    cauHinh: handleCauHinhGet().gia_tri,
+    deXuat: dbFind('DeXuat', function (d) { return str_(d.bien_ban_id) === id; }).map(plainRow_),
+    giayCn: dbFind('GiayCN', function (g) { return str_(g.bien_ban_id) === id; }).map(plainRow_)
   };
 }
 
@@ -185,19 +193,9 @@ function handleDocToPdf(payload, user) {
   try { bytes = Utilities.base64Decode(String(payload.base64 || '')); } catch (e) { bytes = []; }
   if (!bytes.length || bytes.length > MAX_DOCX_BYTES * 2) throw appError_('VALIDATION', 'File DOCX không hợp lệ.');
   var ten = str_(payload.ten).replace(/\.docx$/i, '') || 'bien-ban';
-  var boundary = 'qldcat' + Date.now();
-  var body = buildMultipart_(boundary, { name: '_tmp ' + ten, mimeType: 'application/vnd.google-apps.document', parents: [subFolder_('_tam').getId()] },
-    DOCX_MIME, bytes, function (s) { return Utilities.newBlob(s).getBytes(); });
-  var created = JSON.parse(driveFetch_('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true', {
-    method: 'post', contentType: 'multipart/related; boundary=' + boundary, payload: body
-  }).getContentText());
-  try {
-    var pdf = driveFetch_('https://www.googleapis.com/drive/v3/files/' + created.id + '/export?mimeType=application/pdf').getBlob().getBytes();
-    logAction_(user, 'doc.toPdf', ten, pdf.length + ' byte');
-    return { ten: ten + '.pdf', base64: Utilities.base64Encode(pdf) };
-  } finally {
-    try { DriveApp.getFileById(created.id).setTrashed(true); } catch (e) { console.error(e); }
-  }
+  var pdf = docxToPdfBytes_(bytes, ten);
+  logAction_(user, 'doc.toPdf', ten, pdf.length + ' byte');
+  return { ten: ten + '.pdf', base64: Utilities.base64Encode(pdf) };
 }
 
 if (typeof module !== 'undefined') {

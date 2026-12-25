@@ -19,7 +19,7 @@ function handleDanhMuc(payload, user) {
     // Mọi đơn vị đang hoạt động (chỉ mã, tên) để chọn đơn vị nhận khi điều chuyển.
     donViQlTatCa: dbAll('DonViQL').filter(activeOnly).map(function (d) { return { ma: d.ma, ten: d.ten }; }),
     donViTn: dbAll('DonViTN').filter(activeOnly).map(function (d) { return { ma: d.ma, ten: d.ten }; }),
-    loaiDc: dbAll('LoaiDC').filter(activeOnly).map(function (d) { return { ma: d.ma, ten: d.ten, chu_ky_thang: Number(d.chu_ky_thang) }; }),
+    loaiDc: dbAll('LoaiDC').filter(activeOnly).map(function (d) { return { ma: d.ma, ten: d.ten, chu_ky_thang: Number(d.chu_ky_thang), mau_bien_ban: String(d.mau_bien_ban || '') }; }),
     roles: Object.keys(ROLES).map(function (k) { return { ma: k, ten: ROLES[k].ten }; })
   };
 }

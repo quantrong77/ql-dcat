@@ -1,0 +1,137 @@
+// @vitest-environment jsdom
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('../src/docgen/index.js', async (importOriginal) => ({
+  ...(await importOriginal()),
+  generateBienBanDocx: vi.fn(async (call, id, over) => ({ bytes: new Uint8Array([80, 75, 1]), name: 'bb.docx', over })),
+  generateGiayCnDocx: vi.fn(async () => new Uint8Array([80, 75, 2]))
+}));
+const docgen = await import('../src/docgen/index.js');
+const { candidates, filterList, newItem, render, savePayload, tally, typesFor } = await import('../src/pages/banhanh.js');
+
+const loaiDc = [
+  { ma: 'GANG', ten: 'Găng', mau_bien_ban: 'BBTN_GUB', chu_ky_thang: 6 },
+  { ma: 'SAO_CD', ten: 'Sào', mau_bien_ban: 'BBKD_SAO', chu_ky_thang: 12 }
+];
+const tools = [
+  { id: 'D2', ma_hieu: 'G-10', loai: 'GANG', don_vi_ql: 'U1', trang_thai: 'dang_dung' },
+  { id: 'D1', ma_hieu: 'G-2', loai: 'GANG', don_vi_ql: 'U1', trang_thai: 'dang_dung' },
+  { id: 'D3', ma_hieu: 'G-3', loai: 'GANG', don_vi_ql: 'U1', trang_thai: 'da_huy' },
+  { id: 'D4', ma_hieu: 'S-1', loai: 'SAO_CD', don_vi_ql: 'U1', trang_thai: 'chua_tn' },
+  { id: 'D5', ma_hieu: 'G-5', loai: 'GANG', don_vi_ql: 'U2', trang_thai: 'dang_dung' }
+];
+
+describe('helpers', () => {
+  it('offers only active tools of the unit and report type, sorted naturally', () => {
+    expect(candidates(tools, loaiDc, 'BBTN_GUB', 'U1').map((t) => t.id)).toEqual(['D1', 'D2']);
+    expect(candidates(tools, loaiDc, 'BBTN_GUB', 'U1', ['D1']).map((t) => t.id)).toEqual(['D2']);
+    expect(candidates(tools, loaiDc, 'BBKD_SAO', 'U1').map((t) => t.id)).toEqual(['D4']);
+  });
+  it('lets testers write test reports and inspectors also pole reports', () => {
+    expect(typesFor({ perms: ['bbtn.write'] })).not.toContain('BBKD_SAO');
+    expect(typesFor({ perms: ['bbtn.write', 'bbkd.write'] })).toContain('BBKD_SAO');
+    expect(typesFor({ perms: ['read'] })).toEqual([]);
+  });
+  it('counts results and filters the list', () => {
+    expect(tally([{ ket_qua: 'dat' }, { ket_qua: 'khong_dat' }, { ket_qua: '' }])).toEqual({ tong: 3, dat: 1, khong_dat: 1, chua: 1 });
+    const list = [{ trang_thai: 'nhap', loai_bb: 'BBTN_GUB', don_vi_ql: 'U1' }, { trang_thai: 'ban_hanh', loai_bb: 'BBKD_SAO', don_vi_ql: 'U1' }];
+    expect(filterList(list, { trang_thai: 'nhap' })).toHaveLength(1);
+    expect(filterList(list, { loai_bb: 'BBKD_SAO', don_vi_ql: 'U1' })).toHaveLength(1);
+  });
+  it('builds the save payload with trimmed results', () => {
+    const draft = { ngay_tn: '2026-12-10', ly_do: ' Định kỳ ', items: [{ ...newItem(tools[1]), ket_qua: 'dat', dong_ro: ' 1,2 ' }] };
+    const p = savePayload('BB-1', draft);
+    expect(p).toMatchObject({ id: 'BB-1', ngay_tn: '2026-12-10', ly_do: 'Định kỳ', nguoi_lap: '' });
+    expect(p.items).toEqual([{ dung_cu_id: 'D1', kiem_tra_ngoai: 'Bình thường', r_truoc: '', r_sau: '', dien_ap_thoi_gian: '', dong_ro: '1,2', ket_qua: 'dat', nguyen_nhan: '' }]);
+  });
+});
+
+const flush = () => new Promise((r) => setTimeout(r, 0));
+const danhMuc = { donViQl: [{ ma: 'U1', ten: 'Tổ TTLĐ Một' }], loaiDc };
+function bbData(extra = {}) {
+  return {
+    bienBan: { id: 'BB-1', loai_bb: 'BBKD_SAO', don_vi_ql: 'U1', ngay_tn: '2026-12-10', trang_thai: 'nhap', ly_do: 'Định kỳ', ...extra },
+    items: [{ dung_cu_id: 'D4', ma_hieu: 'S-1', loai: 'SAO_CD', kiem_tra_ngoai: 'Bình thường', ket_qua: 'dat' }],
+    donVi: { ma: 'U1' }, loaiMap: { SAO_CD: { chu_ky_thang: 12 } }, cauHinh: {}, deXuat: [], giayCn: []
+  };
+}
+
+describe('report page', () => {
+  let el;
+  beforeEach(() => { el = document.createElement('div'); document.body.append(el); vi.clearAllMocks(); });
+
+  it('issues a pole report and a certificate for each passing pole', async () => {
+    let current = bbData();
+    const call = vi.fn(async (action, p) => {
+      if (action === 'danhmuc.get') return danhMuc;
+      if (action === 'bienban.list') return [];
+      if (action === 'bienban.get') return current;
+      if (action === 'so.next') return { so: p.kind === 'gcn' ? '7/GCN-SCTNĐ3' : '571/BBTN-SCTNĐ3' };
+      if (action === 'bienban.issue') {
+        current = bbData({ trang_thai: 'ban_hanh', so_bb: p.so_bb, ngay_ban_hanh: p.ngay_ban_hanh, file_pdf: 'https://drive.google.com/file/d/X/view' });
+        return current;
+      }
+      if (action === 'template.get') return { base64: '' };
+      if (action === 'giaycn.issue') { current = { ...current, giayCn: [{ dung_cu_id: p.dung_cu_id, so_giay: p.so_giay, hieu_luc_den: p.hieu_luc_den }] }; return {}; }
+      throw new Error('unexpected ' + action);
+    });
+    render(el, { id: 'BB-1' }, { user: { perms: ['read', 'bbtn.write', 'bbkd.write', 'cnkd.write'] }, call });
+    await flush(); await flush();
+    expect(el.textContent).toContain('BBKĐ sào');
+    el.querySelector('[data-act="issue-open"]').click();
+    await flush(); await flush();
+    const form = el.querySelector('[data-form="issue"]');
+    expect(form.querySelector("[name=so_bb]").value).toBe('571/BBTN-SCTNĐ3');
+    form.querySelector("[name=ngay_ban_hanh]").value = '2026-12-12';
+    form.requestSubmit();
+    for (let i = 0; i < 10; i++) await flush();
+    expect(docgen.generateBienBanDocx.mock.calls[0][2]).toEqual({ so_bb: '571/BBTN-SCTNĐ3', ngay_ban_hanh: '2026-12-12' });
+    const issue = call.mock.calls.find(([a]) => a === 'bienban.issue')[1];
+    expect(issue.base64).toBe('UEsB');
+    const cert = call.mock.calls.find(([a]) => a === 'giaycn.issue')[1];
+    expect(cert).toMatchObject({ bien_ban_id: 'BB-1', dung_cu_id: 'D4', so_giay: '7/GCN-SCTNĐ3', hieu_luc_den: '2027-12-10' });
+    expect(el.textContent).toContain('Đã ban hành biên bản số 571/BBTN-SCTNĐ3. Đã cấp 1 giấy chứng nhận.');
+    expect(el.querySelector('[data-act="save"]')).toBeNull();
+  });
+
+  it('shows a read-only draft with a proposal form to unit managers', async () => {
+    const call = vi.fn(async (action, p) => {
+      if (action === 'danhmuc.get') return danhMuc;
+      if (action === 'bienban.list') return [];
+      if (action === 'bienban.get') return bbData({ loai_bb: 'BBTN_GUB' });
+      if (action === 'dexuat.save') return { ...bbData({ loai_bb: 'BBTN_GUB' }), deXuat: [{ id: 'DX1', nguoi_de_xuat: 'QL', noi_dung: p.noi_dung, trang_thai: 'moi', ngay: '2026-12-11' }] };
+      throw new Error('unexpected ' + action);
+    });
+    render(el, { id: 'BB-1' }, { user: { perms: ['read', 'dexuat.write'] }, call });
+    await flush(); await flush();
+    expect(el.querySelector('[data-act="save"]')).toBeNull();
+    expect(el.querySelector('.bb-items input')).toBeNull();
+    const form = el.querySelector('[data-form="dexuat"]');
+    form.querySelector("[name=noi_dung]").value = 'Bỏ găng G-2';
+    form.requestSubmit();
+    await flush(); await flush();
+    expect(call).toHaveBeenCalledWith('dexuat.save', { bien_ban_id: 'BB-1', noi_dung: 'Bỏ găng G-2' });
+    expect(el.textContent).toContain('Bỏ găng G-2');
+  });
+
+  it('creates a draft with every matching tool of the unit', async () => {
+    const call = vi.fn(async (action, p) => {
+      if (action === 'danhmuc.get') return danhMuc;
+      if (action === 'bienban.list') return [];
+      if (action === 'dungcu.list') return tools;
+      if (action === 'bienban.save') return { bienBan: { id: 'BB-NEW' } };
+      throw new Error('unexpected ' + action);
+    });
+    render(el, {}, { user: { perms: ['read', 'bbtn.write'] }, call });
+    await flush(); await flush();
+    el.querySelector('[data-act="new"]').click();
+    const form = el.querySelector('[data-form="new"]');
+    form.querySelector("[name=don_vi_ql]").value = 'U1';
+    form.requestSubmit();
+    for (let i = 0; i < 5; i++) await flush();
+    const saved = call.mock.calls.find(([a]) => a === 'bienban.save')[1];
+    expect(saved).toMatchObject({ loai_bb: 'BBTN_GUB', don_vi_ql: 'U1', ly_do: 'Thí nghiệm định kỳ' });
+    expect(saved.items.map((i) => i.dung_cu_id)).toEqual(['D1', 'D2']);
+    expect(location.hash).toBe('#/ban-hanh/BB-NEW');
+  });
+});

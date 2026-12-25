@@ -1,4 +1,4 @@
-var API_VERSION = '1.5.0';
+var API_VERSION = '1.6.0';
 
 /**
  * Bảng định tuyến. auth:false = không cần đăng nhập; perm = quyền tối thiểu (Permissions.js).
@@ -34,7 +34,14 @@ function getRoutes_() {
     'cauhinh.save': { perm: 'admin', fn: handleCauHinhSave },
     'bienban.list': { perm: 'read', fn: handleBienBanList },
     'bienban.get': { perm: 'read', fn: handleBienBanGet },
-    'doc.toPdf': { perm: 'bbtn.write', fn: handleDocToPdf }
+    'doc.toPdf': { perm: 'bbtn.write', fn: handleDocToPdf },
+    'bienban.save': { perm: 'bbtn.write', fn: handleBienBanSave },
+    'bienban.delete': { perm: 'bbtn.write', fn: handleBienBanDelete },
+    'bienban.issue': { perm: 'bbtn.write', fn: handleBienBanIssue },
+    'so.next': { perm: 'bbtn.write', fn: handleSoNext },
+    'giaycn.issue': { perm: 'cnkd.write', fn: handleGiayCnIssue },
+    'dexuat.save': { perm: 'dexuat.write', fn: handleDeXuatSave },
+    'dexuat.reply': { perm: 'bbtn.write', fn: handleDeXuatReply }
   };
 }
 

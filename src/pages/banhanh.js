@@ -1,1 +1,513 @@
-export function render(el) { el.innerHTML = '<h1>Ban hành biên bản</h1><p>Đang xây dựng</p>'; }
+// Ban hành biên bản: danh sách, lập nháp, nhập kết quả (cả trên điện thoại), đề xuất hiệu chỉnh,
+// ban hành (cấp số, lưu DOCX/PDF), cấp Giấy chứng nhận cho từng sào đạt.
+import { escapeHtml as esc } from '../util/html.js';
+import { fmtDate, localToday, normalizeText } from './thietbi.js';
+import {
+  bytesToBase64, certValidUntil, DOCX_MIME, downloadBytes, generateBienBanDocx, generateGiayCnDocx, polesNeedingCert, qrDataUrl
+} from '../docgen/index.js';
+
+export const BB_TYPES = {
+  BBTN_GUB: 'BBTN găng, ủng, bút', BBTN_THAM: 'BBTN thảm', BBTN_GHE: 'BBTN ghế',
+  BBTN_DAY: 'BBTN dây an toàn, khóa chống ngã, hộp chống rơi', BBKD_SAO: 'BBKĐ sào'
+};
+export const BB_STATE = { nhap: 'Nháp', ban_hanh: 'Đã ban hành' };
+
+/** Cột kết quả nhập theo loại biên bản (khớp cột của mẫu). */
+export const COLUMNS = {
+  BBTN_GUB: ['kiem_tra_ngoai', 'r_truoc', 'r_sau', 'dien_ap_thoi_gian', 'dong_ro'],
+  BBTN_THAM: ['kiem_tra_ngoai', 'dien_ap_thoi_gian', 'dong_ro'],
+  BBTN_GHE: ['kiem_tra_ngoai', 'dien_ap_thoi_gian', 'dong_ro'],
+  BBTN_DAY: ['kiem_tra_ngoai'],
+  BBKD_SAO: ['kiem_tra_ngoai', 'r_truoc', 'r_sau', 'dien_ap_thoi_gian']
+};
+export const FIELD_LABEL = {
+  kiem_tra_ngoai: 'Kiểm tra bên ngoài', r_truoc: 'R trước (MΩ)', r_sau: 'R sau (MΩ)',
+  dien_ap_thoi_gian: 'Điện áp/thời gian', dong_ro: 'Dòng rò (mA)', nguyen_nhan: 'Nguyên nhân không đạt'
+};
+const KQ_KEYS = ['kiem_tra_ngoai', 'r_truoc', 'r_sau', 'dien_ap_thoi_gian', 'dong_ro', 'ket_qua', 'nguyen_nhan'];
+const HEADER_KEYS = ['ngay_tn', 'ly_do', 'nhiet_do', 'do_am', 'nguoi_lap', 'truong', 'lanh_dao', 'ghi_chu', 'ket_luan'];
+const DX_STATE = { moi: 'Chờ xử lý', da_sua: 'Đã sửa', tu_choi: 'Không sửa' };
+
+export const writePerm = (loaiBb) => (loaiBb === 'BBKD_SAO' ? 'bbkd.write' : 'bbtn.write');
+export const canWrite = (user, loaiBb) => (user?.perms || []).includes(writePerm(loaiBb));
+/** Loại biên bản người dùng được lập. */
+export const typesFor = (user) => Object.keys(BB_TYPES).filter((t) => canWrite(user, t));
+
+/** Dụng cụ có thể thêm vào biên bản: cùng đơn vị, loại thuộc mẫu này, chưa hủy, chưa chọn. */
+export function candidates(tools = [], loaiDc = [], loaiBb, donVi, chosen = []) {
+  const loais = new Set(loaiDc.filter((l) => l.mau_bien_ban === loaiBb).map((l) => l.ma));
+  const taken = new Set(chosen);
+  return tools
+    .filter((t) => t.don_vi_ql === donVi && loais.has(t.loai) && t.trang_thai !== 'da_huy' && !taken.has(t.id))
+    .sort((a, b) => String(a.loai).localeCompare(String(b.loai)) || String(a.ma_hieu).localeCompare(String(b.ma_hieu), 'vi', { numeric: true }));
+}
+
+export function newItem(tool) {
+  return {
+    dung_cu_id: tool.id, ma_hieu: tool.ma_hieu, loai: tool.loai, hieu: tool.hieu, cap_kv: tool.cap_kv,
+    kiem_tra_ngoai: 'Bình thường', r_truoc: '', r_sau: '', dien_ap_thoi_gian: '', dong_ro: '', ket_qua: '', nguyen_nhan: ''
+  };
+}
+
+export function tally(items = []) {
+  const out = { tong: items.length, dat: 0, khong_dat: 0, chua: 0 };
+  items.forEach((i) => { if (i.ket_qua === 'dat') out.dat++; else if (i.ket_qua === 'khong_dat') out.khong_dat++; else out.chua++; });
+  return out;
+}
+
+export function filterList(list = [], f = {}) {
+  return list.filter((b) => (!f.trang_thai || b.trang_thai === f.trang_thai)
+    && (!f.loai_bb || b.loai_bb === f.loai_bb) && (!f.don_vi_ql || b.don_vi_ql === f.don_vi_ql));
+}
+
+/** Dữ liệu gửi bienban.save từ bản nháp đang sửa. */
+export function savePayload(bbId, draft, base = {}) {
+  const out = { ...base, items: draft.items.map((i) => Object.fromEntries([['dung_cu_id', i.dung_cu_id], ...KQ_KEYS.map((k) => [k, String(i[k] ?? '').trim()])])) };
+  if (bbId) out.id = bbId;
+  HEADER_KEYS.forEach((k) => { out[k] = String(draft[k] ?? '').trim(); });
+  return out;
+}
+
+function draftFrom(bb) {
+  const d = {};
+  HEADER_KEYS.forEach((k) => { d[k] = bb.bienBan[k] ?? ''; });
+  d.items = (bb.items || []).map((i) => ({ ...i }));
+  return d;
+}
+
+const unitName = (danhMuc, ma) => (danhMuc.donViQl || []).find((u) => u.ma === ma)?.ten || ma;
+const loaiName = (danhMuc, ma) => (danhMuc.loaiDc || []).find((l) => l.ma === ma)?.ten || ma;
+const stateBadge = (s) => `<span class="tool-status tool-${s === 'ban_hanh' ? 'pass' : 'warn'}">${esc(BB_STATE[s] || s || '')}</span>`;
+const link = (url, text) => (String(url || '').startsWith('https://') ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(text)}</a>` : '');
+
+/* ---------- Danh sách ---------- */
+
+function listMarkup(state, user, opts) {
+  const rows = filterList(state.list, state.filters);
+  const sel = (name, options, label) => `<label>${label}<select name="${name}"><option value="">Tất cả</option>${options.map(([v, t]) => `<option value="${esc(v)}"${state.filters[name] === v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
+  const body = rows.slice(0, state.visible).map((b) => `<tr data-open="${esc(b.id)}" tabindex="0">
+    <td data-label="Ngày TN">${fmtDate(b.ngay_tn)}</td>
+    <td data-label="Loại">${esc(BB_TYPES[b.loai_bb] || b.loai_bb)}</td>
+    <td data-label="Đơn vị">${esc(unitName(state.danhMuc, b.don_vi_ql))}</td>
+    <td data-label="Số">${esc(b.so_bb || '—')}</td>
+    <td data-label="Dụng cụ">${Number(b.so_dc) || 0}${b.khong_dat ? ` <span class="bb-fail">${b.khong_dat} không đạt</span>` : ''}</td>
+    <td data-label="Trạng thái">${stateBadge(b.trang_thai)}${b.de_xuat ? ` <span class="bb-flag">${b.de_xuat} đề xuất</span>` : ''}</td></tr>`).join('');
+  const types = typesFor(user);
+  return `<h1>${esc(opts.title)}</h1>
+    <p class="bb-lead">${esc(opts.lead)}</p>
+    <p role="status" class="tool-notice">${esc(state.notice)}</p>
+    ${types.length ? '<button class="btn btn-primary" type="button" data-act="new">Lập biên bản mới</button>' : ''}
+    <div data-new></div>
+    <div class="tool-filters bb-filters">
+      ${sel('trang_thai', Object.entries(BB_STATE), 'Trạng thái')}
+      ${sel('loai_bb', Object.entries(BB_TYPES), 'Loại biên bản')}
+      ${sel('don_vi_ql', (state.danhMuc.donViQl || []).map((u) => [u.ma, u.ten]), 'Đơn vị')}
+    </div>
+    <div class="admin-table-wrap"><table class="admin-table bb-list"><thead><tr><th>Ngày TN</th><th>Loại</th><th>Đơn vị</th><th>Số biên bản</th><th>Dụng cụ</th><th>Trạng thái</th></tr></thead>
+    <tbody>${body || '<tr><td colspan="6">Không có biên bản phù hợp.</td></tr>'}</tbody></table></div>
+    ${rows.length > state.visible ? '<button class="btn btn-secondary" type="button" data-act="more">Xem thêm 50</button>' : ''}`;
+}
+
+function newFormMarkup(state, user) {
+  const types = typesFor(user);
+  return `<form class="admin-form bb-new" data-form="new"><h2>Lập biên bản mới</h2>
+    <label>Loại biên bản<select name="loai_bb" required>${types.map((t) => `<option value="${t}">${esc(BB_TYPES[t])}</option>`).join('')}</select></label>
+    <label>Đơn vị quản lý<select name="don_vi_ql" required><option value="">Chọn đơn vị</option>${(state.danhMuc.donViQl || []).map((u) => `<option value="${esc(u.ma)}">${esc(u.ten)}</option>`).join('')}</select></label>
+    <label>Ngày thí nghiệm<input type="date" name="ngay_tn" value="${localToday()}" required></label>
+    <label>Lý do thí nghiệm<input name="ly_do" value="Thí nghiệm định kỳ" maxlength="200"></label>
+    <label class="admin-check"><input type="checkbox" name="tat_ca" checked> Đưa sẵn mọi dụng cụ của đơn vị thuộc loại này vào biên bản</label>
+    <div role="alert"></div>
+    <button class="btn btn-primary" type="submit">Tạo bản nháp</button>
+    <button class="btn btn-secondary" type="button" data-act="cancel-new">Hủy</button></form>`;
+}
+
+/* ---------- Biên bản ---------- */
+
+function headerMarkup(state, editable) {
+  const d = state.draft;
+  const cfg = state.bb.cauHinh || {};
+  const f = (name, label, attrs = '', ph = '') => `<label>${label}<input name="${name}" value="${esc(d[name])}" ${attrs}${ph ? ` placeholder="${esc(ph)}"` : ''}${editable ? '' : ' readonly'}></label>`;
+  const t = (name, label, ph) => `<label class="bb-wide">${label}<textarea name="${name}" rows="2" maxlength="500" placeholder="${esc(ph)}"${editable ? '' : ' readonly'}>${esc(d[name])}</textarea></label>`;
+  return `<fieldset class="bb-head" data-head><legend>Thông tin chung</legend>
+    ${f('ngay_tn', 'Ngày thí nghiệm', 'type="date" required')}
+    ${f('ly_do', 'Lý do thí nghiệm', 'maxlength="200"')}
+    ${f('nhiet_do', 'Nhiệt độ (°C)', 'inputmode="decimal"')}
+    ${f('do_am', 'Độ ẩm (%)', 'inputmode="decimal"')}
+    ${f('nguoi_lap', 'Người thí nghiệm', 'maxlength="100"')}
+    ${f('truong', 'Đội trưởng/Đội phó ký', 'maxlength="100"', cfg.ky_truong)}
+    ${f('lanh_dao', 'Lãnh đạo ký', 'maxlength="100"', cfg.ky_lanh_dao)}
+    ${t('ghi_chu', 'Ghi chú', 'Để trống: tự ghi các dụng cụ không đạt')}
+    ${t('ket_luan', 'Kết luận', 'Để trống: tự viết theo kết quả')}
+  </fieldset>`;
+}
+
+function itemsMarkup(state, editable) {
+  const loaiBb = state.bb.bienBan.loai_bb;
+  const cols = COLUMNS[loaiBb] || [];
+  const items = state.draft.items;
+  const s = tally(items);
+  const cell = (i, k, v) => (editable
+    ? `<input data-i="${i}" name="${k}" value="${esc(v)}" aria-label="${esc(FIELD_LABEL[k])}">`
+    : esc(v));
+  const rows = items.map((it, i) => `<tr class="${it.ket_qua === 'khong_dat' ? 'bb-row-fail' : it.ket_qua ? '' : 'bb-row-todo'}">
+    <td data-label="TT">${i + 1}</td>
+    <td data-label="Mã hiệu"><strong>${esc(it.ma_hieu)}</strong><small>${esc(loaiName(state.danhMuc, it.loai))}${it.hieu ? ' · ' + esc(it.hieu) : ''}</small></td>
+    ${cols.map((k) => `<td data-label="${esc(FIELD_LABEL[k])}">${cell(i, k, it[k])}</td>`).join('')}
+    <td data-label="Kết quả">${editable
+      ? `<select data-i="${i}" name="ket_qua" aria-label="Kết quả ${esc(it.ma_hieu)}"><option value="">Chưa nhập</option><option value="dat"${it.ket_qua === 'dat' ? ' selected' : ''}>Đạt</option><option value="khong_dat"${it.ket_qua === 'khong_dat' ? ' selected' : ''}>Không đạt</option></select>`
+      : esc(it.ket_qua === 'dat' ? 'Đạt' : it.ket_qua === 'khong_dat' ? 'Không đạt' : 'Chưa nhập')}</td>
+    <td data-label="${FIELD_LABEL.nguyen_nhan}">${cell(i, 'nguyen_nhan', it.nguyen_nhan)}</td>
+    ${editable ? `<td class="bb-del"><button type="button" class="btn-link" data-act="remove" data-i="${i}" aria-label="Bỏ ${esc(it.ma_hieu)} khỏi biên bản">Bỏ</button></td>` : ''}
+  </tr>`).join('');
+  const bulk = editable && items.length ? `<div class="bb-bulk"><span>Điền nhanh cho mọi dòng:</span>
+    ${cols.map((k) => `<label>${esc(FIELD_LABEL[k])}<input data-bulk="${k}"></label>`).join('')}
+    <button class="btn btn-secondary" type="button" data-act="bulk">Điền</button>
+    <button class="btn btn-secondary" type="button" data-act="all-pass">Đánh dấu tất cả Đạt</button></div>` : '';
+  return `<section class="bb-items-sec"><h2>Kết quả thí nghiệm</h2>
+    <p class="bb-tally" data-tally>${s.tong} dụng cụ · ${s.dat} đạt · ${s.khong_dat} không đạt · ${s.chua} chưa nhập</p>
+    ${bulk}
+    <div class="admin-table-wrap"><table class="admin-table bb-items"><thead><tr><th>TT</th><th>Mã hiệu</th>${cols.map((k) => `<th>${esc(FIELD_LABEL[k])}</th>`).join('')}<th>Kết quả</th><th>${FIELD_LABEL.nguyen_nhan}</th>${editable ? '<th><span class="sr-only">Bỏ</span></th>' : ''}</tr></thead>
+    <tbody>${rows || `<tr><td colspan="${cols.length + 5}">Chưa có dụng cụ nào.</td></tr>`}</tbody></table></div>
+    ${editable ? pickerMarkup(state) : ''}</section>`;
+}
+
+function pickerMarkup(state) {
+  if (!state.picker) return '<button class="btn btn-secondary" type="button" data-act="picker">Thêm dụng cụ</button>';
+  if (!state.tools) return '<p role="status">Đang tải danh sách dụng cụ…</p>';
+  const bb = state.bb.bienBan;
+  const q = normalizeText(state.pickQ);
+  const list = candidates(state.tools, state.danhMuc.loaiDc, bb.loai_bb, bb.don_vi_ql, state.draft.items.map((i) => i.dung_cu_id))
+    .filter((t) => !q || normalizeText(`${t.ma_hieu} ${t.vi_tri} ${t.hieu}`).includes(q));
+  return `<div class="bb-picker"><h3>Thêm dụng cụ của ${esc(unitName(state.danhMuc, bb.don_vi_ql))}</h3>
+    <label>Tìm<input type="search" data-pick-q value="${esc(state.pickQ)}"></label>
+    <ul>${list.map((t) => `<li><label><input type="checkbox" data-pick="${esc(t.id)}"> ${esc(t.ma_hieu)} <small>${esc(loaiName(state.danhMuc, t.loai))}${t.ngay_tn_tiep ? ' · hạn ' + fmtDate(t.ngay_tn_tiep) : ''}</small></label></li>`).join('') || '<li>Không còn dụng cụ nào để thêm.</li>'}</ul>
+    <button class="btn btn-primary" type="button" data-act="pick-add">Thêm các mục đã chọn</button>
+    <button class="btn btn-secondary" type="button" data-act="pick-all">Thêm tất cả ${list.length}</button>
+    <button class="btn btn-secondary" type="button" data-act="picker-close">Đóng</button></div>`;
+}
+
+function deXuatMarkup(state, user, writable) {
+  const bb = state.bb.bienBan;
+  const list = (state.bb.deXuat || []).slice().sort((a, b) => String(a.ngay) < String(b.ngay) ? -1 : 1);
+  const items = list.map((d) => `<li class="bb-dx bb-dx-${esc(d.trang_thai)}">
+    <p><strong>${esc(d.nguoi_de_xuat)}</strong> · ${fmtDate(d.ngay)} · ${esc(DX_STATE[d.trang_thai] || d.trang_thai)}</p>
+    <p>${esc(d.noi_dung)}</p>${d.tra_loi ? `<p class="bb-reply">Trả lời: ${esc(d.tra_loi)}</p>` : ''}
+    ${writable && d.trang_thai === 'moi' && bb.trang_thai === 'nhap' ? `<form data-form="reply" data-id="${esc(d.id)}" class="bb-reply-form">
+      <label>Trả lời<input name="tra_loi" maxlength="1000"></label>
+      <button class="btn btn-secondary" name="trang_thai" value="da_sua">Đã sửa</button>
+      <button class="btn btn-secondary" name="trang_thai" value="tu_choi">Không sửa</button><div role="alert"></div></form>` : ''}</li>`).join('');
+  const canPropose = bb.trang_thai === 'nhap' && !writable && (user.perms || []).includes('dexuat.write');
+  if (!items && !canPropose) return '';
+  return `<section class="bb-dexuat"><h2>Đề xuất hiệu chỉnh</h2><ul>${items || '<li>Chưa có đề xuất.</li>'}</ul>
+    ${canPropose ? `<form class="admin-form" data-form="dexuat"><label>Nội dung đề xuất<textarea name="noi_dung" rows="3" maxlength="1000" required placeholder="Ví dụ: Găng G-03 đã điều chuyển, đề nghị bỏ khỏi biên bản."></textarea></label><div role="alert"></div><button class="btn btn-primary" type="submit">Gửi đề xuất</button></form>` : ''}</section>`;
+}
+
+function issuedMarkup(state, user) {
+  const bb = state.bb.bienBan;
+  const certs = state.bb.giayCn || [];
+  const need = polesNeedingCert(state.bb);
+  const certList = bb.loai_bb === 'BBKD_SAO' ? `<section><h2>Giấy chứng nhận kiểm định</h2>
+    <ul class="bb-certs">${certs.map((g) => {
+      const it = (state.bb.items || []).find((i) => i.dung_cu_id === g.dung_cu_id) || {};
+      return `<li>${esc(g.so_giay)} · ${esc(it.ma_hieu || '')} · hiệu lực đến ${fmtDate(g.hieu_luc_den)} ${link(g.file_pdf, 'PDF')} ${link(g.file_docx, 'DOCX')}</li>`;
+    }).join('') || '<li>Chưa cấp giấy nào.</li>'}</ul>
+    ${need.length && (user.perms || []).includes('cnkd.write') ? `<button class="btn btn-primary" type="button" data-act="certs">Cấp ${need.length} giấy chứng nhận còn thiếu</button>` : ''}
+    ${need.length && !(user.perms || []).includes('cnkd.write') ? `<p>${need.length} sào đạt chưa có giấy; Kiểm định viên cấp giấy.</p>` : ''}</section>` : '';
+  return `<section class="bb-issued"><h2>Đã ban hành</h2>
+    <p>Số <strong>${esc(bb.so_bb)}</strong>, ngày ${fmtDate(bb.ngay_ban_hanh)}. ${link(bb.file_pdf, 'Mở PDF')} ${link(bb.file_docx, 'Mở DOCX')}</p>
+    ${bb.file_pdf ? '<button class="btn btn-secondary" type="button" data-act="qr">Mã QR của biên bản</button><div data-qr></div>' : ''}
+  </section>${certList}`;
+}
+
+function issueFormMarkup(state) {
+  return `<form class="admin-form bb-issue" data-form="issue"><h2>Ban hành</h2>
+    <p>Khi ban hành: biên bản được điền số, lưu DOCX và PDF vào Drive, hạn thí nghiệm của dụng cụ được cập nhật${state.bb.bienBan.loai_bb === 'BBKD_SAO' ? ', mỗi sào đạt được cấp một giấy chứng nhận' : ''}. Sau đó không sửa được biên bản.</p>
+    <label>Số biên bản<input name="so_bb" value="${esc(state.issue.so_bb)}" required placeholder="571/BBTN-SCTNĐ3"></label>
+    <label>Ngày ban hành<input type="date" name="ngay_ban_hanh" value="${esc(state.issue.ngay)}" min="${esc(state.draft.ngay_tn)}" required></label>
+    <div role="alert"></div>
+    <button class="btn btn-primary" type="submit">Ban hành</button>
+    <button class="btn btn-secondary" type="button" data-act="issue-cancel">Hủy</button></form>`;
+}
+
+function editorMarkup(state, user) {
+  const bb = state.bb.bienBan;
+  const writable = canWrite(user, bb.loai_bb);
+  const editable = writable && bb.trang_thai === 'nhap';
+  const s = tally(state.draft.items);
+  const openDx = (state.bb.deXuat || []).filter((d) => d.trang_thai === 'moi').length;
+  return `<p><a href="#/ban-hanh" data-act="back">← Danh sách biên bản</a></p>
+    <h1>${esc(BB_TYPES[bb.loai_bb] || bb.loai_bb)}</h1>
+    <p class="bb-lead">${esc(unitName(state.danhMuc, bb.don_vi_ql))} · ${stateBadge(bb.trang_thai)}${bb.so_bb ? ' · ' + esc(bb.so_bb) : ''}</p>
+    <p role="status" class="tool-notice" data-notice>${esc(state.notice)}</p>
+    ${bb.trang_thai === 'ban_hanh' ? issuedMarkup(state, user) : ''}
+    ${headerMarkup(state, editable)}
+    ${itemsMarkup(state, editable)}
+    ${deXuatMarkup(state, user, writable)}
+    <div class="bb-actions">
+      ${editable ? `<button class="btn btn-primary" type="button" data-act="save">Lưu nháp</button><span class="bb-dirty" data-dirty>${state.dirty ? 'Có thay đổi chưa lưu' : ''}</span>` : ''}
+      <button class="btn btn-secondary" type="button" data-act="docx">${bb.trang_thai === 'nhap' ? 'Tải DOCX nháp' : 'Tải lại DOCX'}</button>
+      ${editable ? `<button class="btn btn-primary" type="button" data-act="issue-open"${s.chua || !s.tong ? ' disabled title="Nhập kết quả cho mọi dụng cụ trước khi ban hành"' : ''}${openDx ? ` data-open-dx="${openDx}"` : ''}>Ban hành…</button>` : ''}
+      ${editable ? '<button class="btn btn-secondary bb-danger" type="button" data-act="delete">Xóa nháp</button>' : ''}
+    </div>
+    <div data-issue>${state.issue ? issueFormMarkup(state) : ''}</div>`;
+}
+
+/* ---------- Trang ---------- */
+
+export function render(el, params = {}, { user = {}, call } = {}, opts = {}) {
+  const options = {
+    title: 'Ban hành biên bản',
+    lead: 'Lập biên bản nháp, nhập kết quả, ban hành và cấp giấy chứng nhận.',
+    ...opts
+  };
+  const state = {
+    list: [], danhMuc: {}, filters: { trang_thai: options.onlyDraft ? 'nhap' : '' }, visible: 50, notice: '',
+    bb: null, draft: null, dirty: false, picker: false, tools: null, pickQ: '', issue: null, busy: false
+  };
+  const page = (inner) => { el.innerHTML = `<section class="page bb-page">${inner}</section>`; };
+  const paint = () => page(state.bb ? editorMarkup(state, user) : listMarkup(state, user, options));
+  const setNotice = (text) => {
+    state.notice = text;
+    const n = el.querySelector('[data-notice], .tool-notice');
+    if (n) n.textContent = text;
+  };
+  const markDirty = () => {
+    state.dirty = true;
+    const d = el.querySelector('[data-dirty]');
+    if (d) d.textContent = 'Có thay đổi chưa lưu';
+    const s = tally(state.draft.items);
+    const t = el.querySelector('[data-tally]');
+    if (t) t.textContent = `${s.tong} dụng cụ · ${s.dat} đạt · ${s.khong_dat} không đạt · ${s.chua} chưa nhập`;
+    const issueBtn = el.querySelector('[data-act="issue-open"]');
+    if (issueBtn) issueBtn.disabled = Boolean(s.chua || !s.tong);
+  };
+  const run = async (btn, fn) => {
+    if (state.busy) return;
+    state.busy = true;
+    if (btn) btn.disabled = true;
+    try { await fn(); } catch (e) { setNotice(e?.message || 'Đã xảy ra lỗi.'); } finally {
+      state.busy = false;
+      if (btn && btn.isConnected) btn.disabled = false;
+    }
+  };
+
+  const loadBb = async (id) => {
+    state.bb = await call('bienban.get', { id });
+    state.draft = draftFrom(state.bb);
+    state.dirty = false;
+    state.issue = null;
+  };
+  const saveDraft = async () => {
+    state.bb = await call('bienban.save', savePayload(state.bb.bienBan.id, state.draft));
+    state.draft = draftFrom(state.bb);
+    state.dirty = false;
+  };
+  const issueCerts = async () => {
+    const need = polesNeedingCert(state.bb);
+    if (!need.length) return 0;
+    const tpl = await call('template.get', { loai_bb: 'GCN_SAO' });
+    const nam = String(state.bb.bienBan.ngay_ban_hanh).slice(0, 4);
+    const { so } = await call('so.next', { kind: 'gcn', nam });
+    const m = /^(\d+)\/(.+)$/.exec(so);
+    let n = Number(m[1]);
+    let done = 0;
+    for (const item of need) {
+      const giay = { so_giay: `${n}/${m[2]}`, hieu_luc_den: certValidUntil(state.bb, item) };
+      setNotice(`Đang cấp giấy ${done + 1}/${need.length} (${item.ma_hieu})…`);
+      const bytes = await generateGiayCnDocx(state.bb, item, giay, tpl);
+      await call('giaycn.issue', { bien_ban_id: state.bb.bienBan.id, dung_cu_id: item.dung_cu_id, ...giay, base64: bytesToBase64(bytes) });
+      n++; done++;
+    }
+    await loadBb(state.bb.bienBan.id);
+    return done;
+  };
+
+  const loadList = async () => {
+    page(`<h1>${esc(options.title)}</h1><p role="status">Đang tải…</p>`);
+    try {
+      const [d, l] = await Promise.all([call('danhmuc.get'), call('bienban.list')]);
+      state.danhMuc = d || {};
+      state.list = l || [];
+      if (params.id) await loadBb(params.id);
+      paint();
+    } catch (e) {
+      page(`<h1>${esc(options.title)}</h1><p role="alert">${esc(e?.message || 'Không tải được dữ liệu.')}</p><button class="btn btn-primary" type="button" data-act="retry">Thử lại</button>`);
+    }
+  };
+
+  el.addEventListener('click', (e) => {
+    const row = e.target.closest('[data-open]');
+    if (row) { location.hash = `#/ban-hanh/${encodeURIComponent(row.dataset.open)}`; return; }
+    const b = e.target.closest('[data-act]');
+    if (!b) return;
+    const act = b.dataset.act;
+    const i = Number(b.dataset.i);
+    if (act === 'retry') { loadList(); return; }
+    if (act === 'more') { state.visible += 50; paint(); return; }
+    if (act === 'new') { el.querySelector('[data-new]').innerHTML = newFormMarkup(state, user); el.querySelector('[data-new] select')?.focus(); return; }
+    if (act === 'cancel-new') { el.querySelector('[data-new]').innerHTML = ''; return; }
+    if (act === 'back') {
+      if (state.dirty && !confirm('Biên bản có thay đổi chưa lưu. Rời trang?')) e.preventDefault();
+      return;
+    }
+    if (act === 'remove') { state.draft.items.splice(i, 1); state.dirty = true; paint(); return; }
+    if (act === 'all-pass') { state.draft.items.forEach((it) => { it.ket_qua = 'dat'; }); state.dirty = true; paint(); return; }
+    if (act === 'bulk') {
+      el.querySelectorAll('[data-bulk]').forEach((inp) => {
+        const v = inp.value.trim();
+        if (v) state.draft.items.forEach((it) => { it[inp.dataset.bulk] = v; });
+      });
+      state.dirty = true; paint(); return;
+    }
+    if (act === 'picker') {
+      state.picker = true; paint();
+      if (!state.tools) run(null, async () => { state.tools = await call('dungcu.list'); paint(); });
+      return;
+    }
+    if (act === 'picker-close') { state.picker = false; paint(); return; }
+    if (act === 'pick-add' || act === 'pick-all') {
+      const boxes = [...el.querySelectorAll('[data-pick]')].filter((x) => act === 'pick-all' || x.checked);
+      const byId = Object.fromEntries((state.tools || []).map((t) => [t.id, t]));
+      boxes.forEach((x) => { if (byId[x.dataset.pick]) state.draft.items.push(newItem(byId[x.dataset.pick])); });
+      if (boxes.length) state.dirty = true;
+      paint(); return;
+    }
+    if (act === 'save') { run(b, async () => { await saveDraft(); state.notice = 'Đã lưu nháp.'; paint(); }); return; }
+    if (act === 'docx') {
+      run(b, async () => {
+        if (state.dirty) await saveDraft();
+        setNotice('Đang sinh DOCX…');
+        const gen = await generateBienBanDocx(call, state.bb.bienBan.id, {}, state.bb);
+        downloadBytes(gen.bytes, gen.name, DOCX_MIME);
+        state.notice = 'Đã tải DOCX.'; paint();
+      });
+      return;
+    }
+    if (act === 'issue-open') {
+      if (b.dataset.openDx && !confirm(`Còn ${b.dataset.openDx} đề xuất hiệu chỉnh chưa xử lý. Vẫn ban hành?`)) return;
+      run(b, async () => {
+        if (state.dirty) await saveDraft();
+        const today = localToday();
+        const { so } = await call('so.next', { kind: 'bb', nam: today.slice(0, 4) });
+        state.issue = { so_bb: so, ngay: today < state.draft.ngay_tn ? state.draft.ngay_tn : today };
+        paint();
+        el.querySelector('[data-form="issue"] input')?.focus();
+      });
+      return;
+    }
+    if (act === 'issue-cancel') { state.issue = null; paint(); return; }
+    if (act === 'delete') {
+      if (!confirm('Xóa biên bản nháp này cùng toàn bộ kết quả đã nhập?')) return;
+      run(b, async () => { await call('bienban.delete', { id: state.bb.bienBan.id }); location.hash = '#/ban-hanh'; });
+      return;
+    }
+    if (act === 'certs') {
+      run(b, async () => { const n = await issueCerts(); state.notice = `Đã cấp ${n} giấy chứng nhận.`; paint(); });
+      return;
+    }
+    if (act === 'qr') {
+      run(b, async () => {
+        const url = await qrDataUrl(state.bb.bienBan.file_pdf);
+        const name = `QR ${String(state.bb.bienBan.so_bb).replace(/[\\/:*?"<>|]+/g, '-')}.png`;
+        el.querySelector('[data-qr]').innerHTML = `<figure class="bb-qr"><img src="${url}" alt="Mã QR mở PDF biên bản ${esc(state.bb.bienBan.so_bb)}" width="180" height="180"><figcaption><a href="${url}" download="${esc(name)}">Tải ảnh QR</a></figcaption></figure>`;
+      });
+    }
+  });
+
+  el.addEventListener('input', (e) => {
+    const t = e.target;
+    if (t.matches('[data-pick-q]')) {
+      state.pickQ = t.value; paint();
+      const q = el.querySelector('[data-pick-q]');
+      q?.focus(); q?.setSelectionRange(q.value.length, q.value.length);
+      return;
+    }
+    if (!state.draft) return;
+    if (t.dataset.i !== undefined && t.name) { state.draft.items[Number(t.dataset.i)][t.name] = t.value; markDirty(); return; }
+    if (t.closest('[data-head]') && t.name) { state.draft[t.name] = t.value; markDirty(); }
+  });
+
+  el.addEventListener('change', (e) => {
+    const t = e.target;
+    if (t.matches('.bb-filters select')) { state.filters[t.name] = t.value; state.visible = 50; paint(); return; }
+    if (state.draft && t.name === 'ket_qua' && t.dataset.i !== undefined) {
+      state.draft.items[Number(t.dataset.i)].ket_qua = t.value;
+      const tr = t.closest('tr');
+      tr.className = t.value === 'khong_dat' ? 'bb-row-fail' : t.value ? '' : 'bb-row-todo';
+      markDirty();
+    }
+  });
+
+  el.addEventListener('keydown', (e) => {
+    const row = e.target.closest?.('[data-open]');
+    if (row && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); location.hash = `#/ban-hanh/${encodeURIComponent(row.dataset.open)}`; }
+  });
+
+  el.addEventListener('submit', (e) => {
+    const form = e.target;
+    if (!form.matches('[data-form]')) return;
+    e.preventDefault();
+    const alert = form.querySelector('[role="alert"]');
+    const submit = e.submitter || form.querySelector('[type="submit"]');
+    const fd = new FormData(form);
+    const fail = (err) => { if (alert) alert.textContent = err?.message || 'Không thực hiện được.'; };
+    if (form.dataset.form === 'new') {
+      run(submit, async () => {
+        try {
+          const loai = fd.get('loai_bb');
+          const donVi = fd.get('don_vi_ql');
+          let items = [];
+          if (fd.has('tat_ca')) {
+            const tools = state.tools || (state.tools = await call('dungcu.list'));
+            items = candidates(tools, state.danhMuc.loaiDc, loai, donVi).map(newItem);
+          }
+          const draft = { ngay_tn: fd.get('ngay_tn'), ly_do: fd.get('ly_do'), items };
+          const res = await call('bienban.save', { ...savePayload('', { ...Object.fromEntries(HEADER_KEYS.map((k) => [k, ''])), ...draft }), loai_bb: loai, don_vi_ql: donVi });
+          location.hash = `#/ban-hanh/${encodeURIComponent(res.bienBan.id)}`;
+        } catch (err) { fail(err); }
+      });
+      return;
+    }
+    if (form.dataset.form === 'issue') {
+      run(submit, async () => {
+        try {
+          const over = { so_bb: String(fd.get('so_bb')).trim(), ngay_ban_hanh: fd.get('ngay_ban_hanh') };
+          setNotice('Đang sinh biên bản…');
+          const gen = await generateBienBanDocx(call, state.bb.bienBan.id, over, state.bb);
+          setNotice('Đang lưu DOCX, PDF lên Drive (khoảng 20 giây)…');
+          state.bb = await call('bienban.issue', { id: state.bb.bienBan.id, ...over, base64: bytesToBase64(gen.bytes) });
+          state.draft = draftFrom(state.bb);
+          state.issue = null;
+          let note = `Đã ban hành biên bản số ${over.so_bb}.`;
+          if (polesNeedingCert(state.bb).length && (user.perms || []).includes('cnkd.write')) {
+            paint();
+            const n = await issueCerts();
+            note += ` Đã cấp ${n} giấy chứng nhận.`;
+          }
+          state.notice = note;
+          paint();
+        } catch (err) { fail(err); setNotice(''); }
+      });
+      return;
+    }
+    if (form.dataset.form === 'dexuat') {
+      run(submit, async () => {
+        try { state.bb = await call('dexuat.save', { bien_ban_id: state.bb.bienBan.id, noi_dung: fd.get('noi_dung') }); state.notice = 'Đã gửi đề xuất.'; paint(); } catch (err) { fail(err); }
+      });
+      return;
+    }
+    if (form.dataset.form === 'reply') {
+      run(submit, async () => {
+        try {
+          const keep = state.dirty ? state.draft : null;
+          state.bb = await call('dexuat.reply', { id: form.dataset.id, trang_thai: submit?.value, tra_loi: fd.get('tra_loi') });
+          if (keep) state.bb.items = keep.items;
+          state.draft = keep || draftFrom(state.bb);
+          state.notice = 'Đã trả lời đề xuất.'; paint();
+        } catch (err) { fail(err); }
+      });
+    }
+  });
+
+  loadList();
+}

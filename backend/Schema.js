@@ -7,7 +7,7 @@ var SCHEMA = {
   DungCu: ['id', 'don_vi_ql', 'vi_tri', 'ma_hieu', 'loai', 'cap_kv', 'hieu', 'kieu', 'nam_sx', 'so_seri', 'trang_thai', 'ngay_tn_gan_nhat', 'ngay_tn_tiep', 'created_at', 'updated_at'],
   DotTN: ['id', 'ten', 'tu_ngay', 'den_ngay', 'han_dang_ky', 'trang_thai'],
   DangKy: ['id', 'dot_id', 'don_vi_ql', 'loai', 'so_luong', 'bo_sung', 'huy', 'nguoi_dk', 'ngay_dk'],
-  BienBan: ['id', 'so_bb', 'loai_bb', 'don_vi_ql', 'dot_id', 'ngay_tn', 'ngay_ban_hanh', 'trang_thai', 'nhiet_do', 'do_am', 'ly_do', 'nguoi_lap', 'file_docx', 'file_pdf', 'nguon'],
+  BienBan: ['id', 'so_bb', 'loai_bb', 'don_vi_ql', 'dot_id', 'ngay_tn', 'ngay_ban_hanh', 'trang_thai', 'nhiet_do', 'do_am', 'ly_do', 'nguoi_lap', 'file_docx', 'file_pdf', 'nguon', 'ghi_chu', 'ket_luan', 'truong', 'lanh_dao', 'updated_at'],
   KetQua: ['id', 'bien_ban_id', 'dung_cu_id', 'kiem_tra_ngoai', 'r_truoc', 'r_sau', 'dien_ap_thoi_gian', 'dong_ro', 'ket_qua', 'nguyen_nhan'],
   GiayCN: ['id', 'dung_cu_id', 'bien_ban_id', 'so_giay', 'hieu_luc_den', 'file_docx', 'file_pdf'],
   BienDong: ['id', 'dung_cu_id', 'loai', 'tu_don_vi', 'den_don_vi', 'ngay', 'ghi_chu', 'nguoi_ghi'],

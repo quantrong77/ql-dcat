@@ -1,5 +1,5 @@
 // Sinh biên bản từ dữ liệu máy chủ + mẫu đang dùng. Thư viện docx chỉ tải khi cần (import động).
-import { buildBienBanData } from './bienban.js';
+import { addMonths, buildBienBanData, buildGiayCnData } from './bienban.js';
 
 export function base64ToBytes(b64) {
   const bin = atob(String(b64 || ''));
@@ -34,11 +34,47 @@ export function docName(bienBan = {}, donVi = {}) {
   return [safe(bienBan.ngay_tn), safe(bienBan.loai_bb), safe(donVi.ten || bienBan.don_vi_ql)].filter(Boolean).join('_') || 'bien-ban';
 }
 
-/** Lấy dữ liệu biên bản + mẫu đang dùng, trả về file .docx đã điền. */
-export async function generateBienBanDocx(call, id) {
-  const bb = await call('bienban.get', { id });
-  const tpl = await call('template.get', { loai_bb: bb.bienBan.loai_bb });
+/**
+ * Lấy dữ liệu biên bản + mẫu đang dùng, trả về file .docx đã điền.
+ * override: { so_bb, ngay_ban_hanh } dùng khi ban hành (điền số trước khi lưu). bb: dữ liệu bienban.get đã có.
+ */
+export async function generateBienBanDocx(call, id, override = {}, bb = null) {
+  const data = bb || await call('bienban.get', { id });
+  const tpl = await call('template.get', { loai_bb: data.bienBan.loai_bb });
   const { renderDocx } = await import('./render.js');
-  const bytes = renderDocx(tpl.base64, buildBienBanData(bb));
-  return { bytes, name: docName(bb.bienBan, bb.donVi) + '.docx', bienBan: bb.bienBan, template: tpl };
+  const filled = { ...data, bienBan: { ...data.bienBan, ...override } };
+  const bytes = renderDocx(tpl.base64, buildBienBanData(filled));
+  return { bytes, name: docName(filled.bienBan, data.donVi) + '.docx', bienBan: filled.bienBan, template: tpl };
+}
+
+/** Sào đạt trong biên bản kiểm định nhưng chưa có giấy chứng nhận. */
+export function polesNeedingCert(bb) {
+  if (!bb || bb.bienBan?.loai_bb !== 'BBKD_SAO' || bb.bienBan?.trang_thai !== 'ban_hanh') return [];
+  const done = new Set((bb.giayCn || []).map((g) => g.dung_cu_id));
+  return (bb.items || []).filter((i) => i.ket_qua === 'dat' && !done.has(i.dung_cu_id));
+}
+
+/** Hạn hiệu lực giấy: ngày thí nghiệm + chu kỳ loại dụng cụ (mặc định 12 tháng). */
+export function certValidUntil(bb, item) {
+  const months = Number(bb.loaiMap?.[item.loai]?.chu_ky_thang) || 12;
+  return addMonths(bb.bienBan.ngay_tn, months);
+}
+
+/** Sinh Giấy CN (.docx) cho một sào; mã QR trỏ tới file PDF biên bản kiểm định. tpl: mẫu GCN_SAO đã tải. */
+export async function generateGiayCnDocx(bb, item, giay, tpl) {
+  const [{ renderDocx }, QR] = await Promise.all([import('./render.js'), import('qrcode')]);
+  const link = bb.bienBan.file_pdf || '';
+  const images = {};
+  if (link) {
+    const url = await QR.toDataURL(link, { margin: 1, width: 300 });
+    images.QR = base64ToBytes(url.split(',')[1]);
+  }
+  const data = buildGiayCnData({ ...bb, item, giay, linkBb: link });
+  return renderDocx(tpl.base64, data, { images });
+}
+
+/** Ảnh PNG mã QR (data URL) cho một đường dẫn. */
+export async function qrDataUrl(link) {
+  const QR = await import('qrcode');
+  return QR.toDataURL(link, { margin: 1, width: 360 });
 }
