@@ -299,3 +299,20 @@ h1 { margin: 0 0 12px; font-size: clamp(1.5rem, 3vw, 2rem); }
 .dash-alert ul { margin: 8px 0; padding-left: 20px; }
 .dash-fail { color: var(--fail); } .dash-warn { color: var(--warn); }
 .kh-dk button[type="submit"] { margin-top: 12px; }
+/* Nạp biên bản cũ */
+.nb-pick, .nb-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 12px 0; }
+.nb-actions { position: sticky; top: 0; z-index: 1; padding: 10px 0; background: var(--bg); }
+.nb-entry { margin: 12px 0; padding: 14px 16px; background: var(--panel); border: 1px solid var(--line); border-left: 5px solid var(--brand-700); border-radius: 7px; }
+.nb-entry.nb-attach { border-left-color: var(--pass); }
+.nb-entry.nb-skip { border-left-color: var(--line-strong); opacity: .8; }
+.nb-entry.nb-bad { border-left-color: var(--fail); }
+.nb-entry header { margin-bottom: 8px; overflow-wrap: anywhere; }
+.nb-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.nb-grid label { display: grid; gap: 4px; font-size: .9rem; color: var(--ink-2); }
+.nb-grid select, .nb-grid input { min-height: 40px; }
+.nb-sum { margin: 10px 0 4px; }
+.nb-warn { margin: 4px 0; padding-left: 20px; color: var(--warn); font-size: .92rem; }
+.nb-err { color: var(--fail); font-weight: 600; }
+.nb-ok { color: var(--pass); font-weight: 600; }
+.nb-status { margin: 6px 0 0; }
+.nb-rows select { min-height: 36px; }

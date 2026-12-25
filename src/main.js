@@ -12,11 +12,12 @@ import * as thietbi from './pages/thietbi.js';
 import * as kehoach from './pages/kehoach.js';
 import * as banhanh from './pages/banhanh.js';
 import * as hientruong from './pages/hientruong.js';
+import * as napbienban from './pages/napbienban.js';
 import * as tracuu from './pages/tracuu.js';
 import * as quantri from './pages/quantri.js';
 import * as notfound from './pages/notfound.js';
 
-const PAGES = { dashboard, thietbi, kehoach, banhanh, hientruong, tracuu, quantri, notfound };
+const PAGES = { dashboard, thietbi, kehoach, banhanh, hientruong, napbienban, tracuu, quantri, notfound };
 const app = document.querySelector('#app');
 let renderSeq = 0;
 
@@ -59,7 +60,7 @@ async function renderRoute(notice = '') {
   const route = parseRoute(location.hash);
   let page = PAGES[route.name] || notfound;
   const allowed = !page.perm || hasPerm(page.perm);
-  app.innerHTML = `<div class="shell">${renderNav(route.name, getUser())}<main class="content">${mobileUserBar(getUser())}<section class="page" id="page-content"></section></main></div>`;
+  app.innerHTML = `<div class="shell">${renderNav(route.name === 'napbienban' ? 'banhanh' : route.name, getUser())}<main class="content">${mobileUserBar(getUser())}<section class="page" id="page-content"></section></main></div>`;
   app.querySelectorAll('[data-signout]').forEach((b) => b.addEventListener('click', handleSignOut));
   const target = app.querySelector('#page-content');
   if (!allowed) {

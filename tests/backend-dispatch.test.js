@@ -61,7 +61,8 @@ beforeEach(() => {
     handleDotSave: vi.fn(() => []),
     handleDangKyGet: vi.fn(() => ({})),
     handleDangKySave: vi.fn(() => ({})),
-    handleRemindRun: vi.fn(() => ({}))
+    handleRemindRun: vi.fn(() => ({})),
+    handleBienBanImport: vi.fn(() => ({}))
   });
 });
 afterEach(() => vi.restoreAllMocks());
@@ -120,5 +121,7 @@ describe('dispatch_', () => {
     expect(dispatch_({ action: 'dot.save', idToken: 'ntn-token' }).ok).toBe(true);
     expect(dispatch_({ action: 'remind.run', idToken: 'ntn-token' }).error.code).toBe('FORBIDDEN');
     expect(dispatch_({ action: 'remind.run', idToken: 'admin-token' }).ok).toBe(true);
+    expect(dispatch_({ action: 'bienban.import', idToken: 'ql-token' }).error.code).toBe('FORBIDDEN');
+    expect(dispatch_({ action: 'bienban.import', idToken: 'ntn-token' }).ok).toBe(true);
   });
 });

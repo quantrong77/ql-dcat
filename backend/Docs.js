@@ -141,7 +141,7 @@ function handleBienBanList(payload, user) {
     var r = plainRow_(b);
     var c = count[str_(r.id)] || { so_dc: 0, khong_dat: 0, de_xuat: 0 };
     return { id: r.id, so_bb: r.so_bb, loai_bb: r.loai_bb, don_vi_ql: r.don_vi_ql, ngay_tn: r.ngay_tn, ngay_ban_hanh: r.ngay_ban_hanh,
-      trang_thai: r.trang_thai, file_pdf: r.file_pdf, nguon: r.nguon, nguoi_lap: r.nguoi_lap, so_dc: c.so_dc, khong_dat: c.khong_dat, de_xuat: c.de_xuat };
+      trang_thai: r.trang_thai, file_pdf: r.file_pdf, file_docx: r.file_docx, nguon: r.nguon, nguoi_lap: r.nguoi_lap, so_dc: c.so_dc, khong_dat: c.khong_dat, de_xuat: c.de_xuat };
   }).sort(function (a, b) { return String(a.ngay_tn) < String(b.ngay_tn) ? 1 : -1; });
 }
 

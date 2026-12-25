@@ -1,4 +1,4 @@
-var API_VERSION = '1.7.0';
+var API_VERSION = '1.8.0';
 
 /**
  * Bảng định tuyến. auth:false = không cần đăng nhập; perm = quyền tối thiểu (Permissions.js).
@@ -48,7 +48,8 @@ function getRoutes_() {
     'dot.save': { perm: 'bbtn.write', fn: handleDotSave },
     'dangky.get': { perm: 'read', fn: handleDangKyGet },
     'dangky.save': { perm: 'dangky.write', fn: handleDangKySave },
-    'remind.run': { perm: 'admin', fn: handleRemindRun }
+    'remind.run': { perm: 'admin', fn: handleRemindRun },
+    'bienban.import': { perm: 'bbtn.write', fn: handleBienBanImport }
   };
 }
 

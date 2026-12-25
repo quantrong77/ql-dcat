@@ -103,6 +103,7 @@ function listMarkup(state, user, opts) {
     <p class="bb-lead">${esc(opts.lead)}</p>
     <p role="status" class="tool-notice">${esc(state.notice)}</p>
     ${types.length ? '<button class="btn btn-primary" type="button" data-act="new">Lập biên bản mới</button>' : ''}
+    ${(user.perms || []).includes('bbtn.write') && !opts.onlyDraft ? '<a class="btn btn-secondary" href="#/nap-bien-ban">Nạp biên bản cũ (DOCX/PDF)</a>' : ''}
     ${pending.length ? `<button class="btn btn-secondary" type="button" data-act="bulk-signed">Lấy số, ngày D-Office cho ${pending.length} biên bản chờ ký</button>` : ''}
     <div data-new></div>
     <div class="tool-filters bb-filters">
