@@ -117,7 +117,7 @@ function dotFormMarkup(state) {
     <label>Tên đợt<input name="ten" required maxlength="60" value="${esc(d.ten || '')}" placeholder="Đợt 1.2027"></label>
     <label>Bắt đầu<input type="date" name="tu_ngay" required value="${esc(d.tu_ngay || '')}"></label>
     <label>Kết thúc<input type="date" name="den_ngay" required value="${esc(d.den_ngay || '')}"></label>
-    <label>Hạn đăng ký<input type="date" name="han_dang_ky" required value="${esc(d.han_dang_ky || '')}"><span class="muted">Người quản lý DCAT đăng ký số lượng đến hết ngày này.</span></label>
+    <label>Hạn đăng ký<input type="date" name="han_dang_ky" required value="${esc(d.han_dang_ky || '')}"><span class="muted">Người quản lý DCAT đăng ký số lượng đến hết ngày này. Phần mềm gửi email mời đăng ký khi còn 2 tháng đến ngày bắt đầu đợt, nên lập đợt sớm hơn mốc đó.</span></label>
     <label>Trạng thái<select name="trang_thai">${Object.entries(DOT_STATE).map(([k, l]) => `<option value="${k}"${(d.trang_thai || 'mo') === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
     <div role="alert"></div>
     <div class="admin-form-actions"><button class="btn btn-primary" type="submit">Lưu đợt</button><button class="btn btn-secondary" type="button" data-act="dot-cancel">Hủy</button></div></form>`;

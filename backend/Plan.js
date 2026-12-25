@@ -8,7 +8,7 @@ var DUE_BAND = { qua_han: 'Quá hạn', gap: 'Gấp đến hạn', con: 'Còn th
 var DOT_STATE = { mo: 'Đang đăng ký', dong: 'Đã khóa đăng ký', xong: 'Đã thí nghiệm xong' };
 /** Không lên kế hoạch: đã hủy, hư hỏng, không đạt (phải thay hoặc hủy; giống sheet "Kế hoạch TN lần tới"). */
 var PLAN_SKIP = { da_huy: true, hu_hong: true, khong_dat: true };
-var PLAN_DEFAULTS = { canh_bao_ngay: 30, nhac_moc: [30, 7, 0], nhac_dang_ky_truoc: [7, 1] };
+var PLAN_DEFAULTS = { canh_bao_ngay: 30, nhac_moc: [30, 7, 0], nhac_dang_ky_truoc: [7, 1], nhac_truoc_dot_thang: 2 };
 
 function isoDate_(v) { var s = str_(v); return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : ''; }
 
@@ -116,13 +116,15 @@ function validateDangKy(rows, loaiMap) {
 
 /**
  * Nội dung nhắc cho từng đơn vị hôm nay. Gửi khi có dụng cụ chạm mốc (30, 7, 0 ngày),
- * hoặc vào thứ Hai nếu còn dụng cụ quá hạn, hoặc khi đợt đang mở sắp hết hạn đăng ký mà đơn vị chưa đăng ký.
+ * hoặc vào thứ Hai nếu còn dụng cụ quá hạn. Đơn vị chưa đăng ký đợt đang mở được nhắc khi còn 2 tháng đến ngày
+ * bắt đầu đợt, và 7 ngày, 1 ngày trước hạn đăng ký.
  * units: DonViQL (có emails); dots: DotTN; registered: { dot_id|don_vi_ql: true }.
  */
 function remindPlan(rows, units, dots, registered, today, opts) {
   opts = opts || {};
   var moc = opts.nhac_moc || PLAN_DEFAULTS.nhac_moc;
   var mocDk = opts.nhac_dang_ky_truoc || PLAN_DEFAULTS.nhac_dang_ky_truoc;
+  var truocDot = opts.nhac_truoc_dot_thang || PLAN_DEFAULTS.nhac_truoc_dot_thang;
   var warn = opts.canh_bao_ngay || PLAN_DEFAULTS.canh_bao_ngay;
   var monday = new Date(today + 'T00:00:00Z').getUTCDay() === 1;
   var byUnit = {};
@@ -135,8 +137,10 @@ function remindPlan(rows, units, dots, registered, today, opts) {
     var hit = list.filter(function (r) { return moc.indexOf(r.con_ngay) >= 0; });
     var overdue = list.filter(function (r) { return r.muc === 'qua_han'; });
     var dk = (dots || []).filter(function (d) {
-      return str_(d.trang_thai) === 'mo' && !registered[str_(d.id) + '|' + str_(u.ma)] &&
-        mocDk.indexOf(daysBetween(today, isoDate_(d.han_dang_ky))) >= 0;
+      if (str_(d.trang_thai) !== 'mo' || registered[str_(d.id) + '|' + str_(u.ma)]) return false;
+      var han = isoDate_(d.han_dang_ky);
+      if (han && today > han) return false;
+      return addMonthsIso(isoDate_(d.tu_ngay), -truocDot) === today || mocDk.indexOf(daysBetween(today, han)) >= 0;
     });
     if (!hit.length && !(monday && overdue.length) && !dk.length) return;
     var gap = list.length - overdue.length;

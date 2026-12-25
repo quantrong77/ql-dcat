@@ -12,7 +12,7 @@ export function reminderMarkup(state) {
     <label>Địa chỉ phần mềm (gắn vào email)<input type="url" name="app_url" placeholder="https://…" value="${e(g.app_url || '')}"></label>
     <div class="admin-form-actions"><button class="btn btn-primary" type="submit">Lưu cài đặt</button><span role="status" data-cfg-status></span></div></form>
   <section class="admin-form"><h2>Email nhắc hạn hôm nay</h2>
-    <p class="muted">Mỗi ngày phần mềm gửi email cho đơn vị quản lý khi dụng cụ còn 30, 7 hoặc 0 ngày đến hạn; dụng cụ quá hạn được nhắc lại mỗi thứ Hai; đơn vị chưa đăng ký đợt thí nghiệm được nhắc 7 ngày và 1 ngày trước hạn đăng ký. Email gửi tới danh sách "Email nhận cảnh báo" của từng đơn vị (Danh mục → Đơn vị quản lý).</p>
+    <p class="muted">Mỗi ngày phần mềm gửi email cho đơn vị quản lý khi dụng cụ còn 30, 7 hoặc 0 ngày đến hạn; dụng cụ quá hạn được nhắc lại mỗi thứ Hai; đơn vị chưa đăng ký đợt thí nghiệm được nhắc khi còn 2 tháng đến ngày bắt đầu đợt, và 7 ngày, 1 ngày trước hạn đăng ký. Email gửi tới danh sách "Email nhận cảnh báo" của từng đơn vị (Danh mục → Đơn vị quản lý).</p>
     <div class="admin-form-actions"><button class="btn btn-secondary" type="button" data-remind="preview">Xem trước</button>
     ${p && p.list.length ? `<button class="btn btn-primary" type="button" data-remind="send">Gửi ngay ${p.list.length} email</button>` : ''}</div>
     <p role="status" data-remind-status>${e(state.status || '')}</p>${list}

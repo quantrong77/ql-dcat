@@ -111,4 +111,11 @@ describe('reminders', () => {
     expect(m[0].subject).toBe('[QL DCAT] Đội B: nhắc đăng ký đợt thí nghiệm');
     expect(K.remindPlan([], units, dots, {}, '2026-12-27')).toEqual([]);
   });
+  it('invites units to register two months before a round starts', () => {
+    const dots = [{ id: 'D2', ten: 'Đợt 2.2027', trang_thai: 'mo', tu_ngay: '2027-06-01', den_ngay: '2027-06-30', han_dang_ky: '2027-05-15' }];
+    expect(K.remindPlan([], units, dots, { 'D2|U2': true }, '2027-04-01').map((x) => x.don_vi_ql)).toEqual(['U1']);
+    expect(K.remindPlan([], units, dots, {}, '2027-04-02')).toEqual([]);
+    expect(K.remindPlan([], units, dots, {}, '2027-05-08').map((x) => x.don_vi_ql)).toEqual(['U1', 'U2']);
+    expect(K.remindPlan([], units, [{ ...dots[0], han_dang_ky: '2027-03-01' }], {}, '2027-04-01')).toEqual([]);
+  });
 });
