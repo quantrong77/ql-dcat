@@ -85,3 +85,25 @@ h1 { margin: 0 0 12px; font-size: clamp(1.5rem, 3vw, 2rem); }
   .admin-section-heading { align-items: flex-start; flex-direction: column; }
   .admin-form, .admin-assignment, .admin-sync { padding: 16px; }
 }
+
+/* Nạp dữ liệu */
+.import-panel { display: grid; gap: 16px; }
+.import-panel > p:first-child { max-width: 760px; line-height: 1.6; color: var(--ink-2); }
+.import-file { display: grid; gap: 8px; max-width: 520px; font-weight: 600; }
+.import-file input { min-height: 44px; padding: 8px; border: 1px solid var(--line-strong); border-radius: 5px; background: var(--panel); font: inherit; }
+.import-preview { display: grid; gap: 14px; padding: 20px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+.import-preview h2 { margin: 0; font-size: 1.15rem; }
+.import-preview dl { display: grid; grid-template-columns: minmax(120px, 180px) 1fr; gap: 8px 12px; margin: 0; }
+.import-preview dt { color: var(--muted); }
+.import-preview dd { margin: 0; overflow-wrap: anywhere; }
+.import-table { min-width: 420px; }
+.import-warnings { padding: 12px 14px; border: 1px solid var(--warn-fill); border-radius: 6px; background: var(--warn-bg); color: var(--warn); }
+.import-warnings summary { min-height: 24px; cursor: pointer; font-weight: 600; }
+.import-warnings ul { margin-bottom: 0; padding-left: 22px; }
+.import-error { color: var(--fail); }
+.import-status:empty, .import-error:empty { display: none; }
+.import-reconcile { display: grid; gap: 10px; }
+.import-reconcile-summary { margin: 0; font-weight: 700; }
+.import-pass { color: var(--pass); font-weight: 700; }
+.import-fail { color: var(--fail); font-weight: 700; }
+@media (max-width: 600px) { .import-preview { padding: 16px; } .import-preview dl { grid-template-columns: 1fr; gap: 4px; } }

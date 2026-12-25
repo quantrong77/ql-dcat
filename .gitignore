@@ -4,3 +4,4 @@ dist/
 .env
 .clasp.json
 backend/Local.js
+migration_*.json

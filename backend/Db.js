@@ -90,8 +90,42 @@ function dbReplaceWhere(name, pred, newRows) {
   });
 }
 
+/**
+ * Thêm/cập nhật nhiều dòng theo cột khóa, ghi cả bảng bằng một lần setValues (nhanh hơn appendRow từng dòng).
+ * convert(column, value) đổi giá trị trước khi ghi (áp dụng cho mọi ô, kể cả dòng cũ, để ghi lại không đổi kiểu).
+ * insertDefaults: giá trị chỉ đặt cho dòng mới (vd created_at).
+ */
+function dbUpsertMany(name, key, rows, convert, insertDefaults) {
+  rows.forEach(function (r) { dbValidate_(name, r); });
+  if (SCHEMA[name].indexOf(key) < 0) throw new Error('Cột khóa không hợp lệ: ' + key);
+  return dbWithLock_(function () {
+    var data = dbRead_(name);
+    var keyIndex = data.headers.indexOf(key);
+    var body = data.rows.filter(function (row) { return row.some(function (v) { return v !== '' && v !== null; }); });
+    var index = {};
+    body.forEach(function (row, i) { index[String(row[keyIndex])] = i; });
+    var added = 0, updated = 0;
+    rows.forEach(function (obj) {
+      var id = String(obj[key]);
+      var pos = Object.prototype.hasOwnProperty.call(index, id) ? index[id] : -1;
+      var base = pos >= 0 ? body[pos] : data.headers.map(function (h) {
+        return insertDefaults && Object.prototype.hasOwnProperty.call(insertDefaults, h) ? insertDefaults[h] : '';
+      });
+      var row = data.headers.map(function (h, i) { return Object.prototype.hasOwnProperty.call(obj, h) ? obj[h] : base[i]; });
+      if (pos >= 0) { body[pos] = row; updated++; } else { index[id] = body.length; body.push(row); added++; }
+    });
+    var out = body.map(function (row) {
+      return row.map(function (v, i) { return convert ? convert(data.headers[i], v) : v; });
+    });
+    var last = data.sheet.getLastRow();
+    if (last > 1) data.sheet.getRange(2, 1, last - 1, data.headers.length).clearContent();
+    if (out.length) data.sheet.getRange(2, 1, out.length, data.headers.length).setValues(out);
+    return { them: added, cap_nhat: updated, tong: out.length };
+  });
+}
+
 function dbFind(name, pred) {
   return dbAll(name).filter(pred);
 }
 
-if (typeof module !== 'undefined') module.exports = { dbReplaceWhere: dbReplaceWhere, dbAll: dbAll, dbInsert: dbInsert, dbUpdate: dbUpdate, dbFind: dbFind };
+if (typeof module !== 'undefined') module.exports = { dbUpsertMany: dbUpsertMany, dbReplaceWhere: dbReplaceWhere, dbAll: dbAll, dbInsert: dbInsert, dbUpdate: dbUpdate, dbFind: dbFind };

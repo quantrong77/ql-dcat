@@ -1,4 +1,5 @@
 import { escapeHtml } from '../util/html.js';
+import { bindImportPanel, renderImportPanel } from './napdulieu.js';
 
 export const perm = 'admin';
 
@@ -110,6 +111,7 @@ function renderApp(el, state) {
     <div class="admin-tabs" role="tablist" aria-label="Quản trị">
       <button class="admin-tab" type="button" role="tab" id="admin-tab-users" aria-controls="admin-panel-users" aria-selected="${activeTab === 'users'}" data-tab="users">Người dùng</button>
       <button class="admin-tab" type="button" role="tab" id="admin-tab-assignments" aria-controls="admin-panel-assignments" aria-selected="${activeTab === 'assignments'}" data-tab="assignments">Phân công thí nghiệm</button>
+      <button class="admin-tab" type="button" role="tab" id="admin-tab-import" aria-controls="admin-panel-import" aria-selected="${activeTab === 'import'}" data-tab="import">Nạp dữ liệu</button>
     </div>
     <section role="tabpanel" id="admin-panel-users" aria-labelledby="admin-tab-users"${activeTab !== 'users' ? ' hidden' : ''}>
       <div class="admin-section-heading"><h2>Người dùng</h2><button class="btn btn-primary" type="button" data-action="add-user">Thêm người dùng</button></div>
@@ -122,11 +124,16 @@ function renderApp(el, state) {
         <button class="btn btn-primary" type="button" data-action="sync">Đồng bộ danh mục</button><p role="status" data-sync-status></p><p role="alert" data-sync-error></p>
       </section>
     </section>
+    <section role="tabpanel" id="admin-panel-import" aria-labelledby="admin-tab-import"${activeTab !== 'import' ? ' hidden' : ''}>
+      ${renderImportPanel(state.importState)}
+    </section>
   </section>`;
+  const panel = el.querySelector('#admin-panel-import');
+  if (panel) { state.importState.danhMuc = state.danhMuc; bindImportPanel(panel, state.importState, state.call, () => renderApp(el, state)); }
 }
 
 export function render(el, params = {}, { call } = {}) {
-  const state = { users: [], danhMuc: { donViQl: [], donViTn: [], roles: [] }, phanCong: [], tab: 'users', notice: '' };
+  const state = { users: [], danhMuc: { donViQl: [], donViTn: [], roles: [] }, phanCong: [], tab: 'users', notice: '', importState: {}, call };
   let loading = true;
   const showLoading = () => { el.innerHTML = '<section class="page"><h1>Quản trị</h1><p class="status" role="status">Đang tải…</p></section>'; };
   const showLoadError = (message) => {

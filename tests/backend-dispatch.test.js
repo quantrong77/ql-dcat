@@ -25,7 +25,9 @@ beforeEach(() => {
     handleUsersSave: vi.fn(() => { throw appError('VALIDATION', 'Email không hợp lệ.'); }),
     handlePhanCongList: vi.fn(() => []),
     handlePhanCongSave: vi.fn(() => { throw new Error('secret stack detail'); }),
-    handleAdminSync: vi.fn(() => ({}))
+    handleAdminSync: vi.fn(() => ({})),
+    handleAdminImport: vi.fn(() => ({ ket_qua: {} })),
+    handleAdminStats: vi.fn(() => ({}))
   });
 });
 afterEach(() => vi.restoreAllMocks());
