@@ -1,0 +1,7 @@
+:root {
+  --brand-900:#0b3c7a; --brand-800:#0d4a92; --brand-700:#0b5cad; --brand-200:#b9d2ee; --brand-100:#e3eefa; --brand-50:#f2f6fb;
+  --spark:#f29200; --spark-strong:#d97e00; --spark-bg:#fff1dc; --ink:#10243d; --ink-2:#2c3f55; --muted:#4f6072;
+  --bg:#f3f6fa; --panel:#fff; --line:#d3dce6; --line-soft:#e5ebf2; --line-strong:#b8c4d1;
+  --pass:#17773f; --pass-bg:#e2f3e9; --fail:#b8261c; --fail-bg:#fde6e3; --warn:#8f5d00; --warn-bg:#fcf0d2; --warn-fill:#e8a317;
+  --font-ui:'Be Vietnam Pro',sans-serif; --font-code:'Barlow Condensed',sans-serif;
+}

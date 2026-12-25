@@ -1,0 +1,19 @@
+function safeDecode(value) {
+  try { return decodeURIComponent(value); } catch { return value; }
+}
+
+export function parseRoute(hash = '') {
+  const path = (hash.startsWith('#') ? hash.slice(1) : hash).split('?')[0] || '/';
+  if (path === '/') return { name: 'dashboard', params: {} };
+  if (path === '/thiet-bi') return { name: 'thietbi', params: {} };
+  let match = path.match(/^\/thiet-bi\/([^/]+)$/);
+  if (match) return { name: 'thietbi', params: { donVi: safeDecode(match[1]) } };
+  if (path === '/ke-hoach') return { name: 'kehoach', params: {} };
+  if (path === '/ban-hanh') return { name: 'banhanh', params: {} };
+  match = path.match(/^\/ban-hanh\/([^/]+)$/);
+  if (match) return { name: 'banhanh', params: { id: safeDecode(match[1]) } };
+  if (path === '/hien-truong') return { name: 'hientruong', params: {} };
+  match = path.match(/^\/tra-cuu\/([^/]+)$/);
+  if (match) return { name: 'tracuu', params: { id: safeDecode(match[1]) } };
+  return { name: 'notfound', params: {} };
+}
