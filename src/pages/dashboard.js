@@ -1,7 +1,14 @@
+// Tổng quan: số liệu dụng cụ, tình trạng theo đơn vị/loại, nguyên nhân không đạt, kết quả theo tháng, xuất Excel.
 import { escapeHtml } from '../util/html.js';
 import { roleText } from '../session.js';
 import { fmtDate } from './thietbi.js';
 import { countBands, daysText } from './kehoach.js';
+import { STATUS, CAUSES, computeStats, yearsOf } from '../report/stats.js';
+import { bars, columns, dataTable, figure, fmtNum, fmtPct, legend, stackedBars } from '../report/charts.js';
+import { xlsxBytes, XLSX_MIME } from '../report/xlsx.js';
+import { pickSaveTarget } from '../docgen/index.js';
+
+const esc = escapeHtml;
 
 /** Thẻ cảnh báo hạn thí nghiệm: số quá hạn / gấp và 5 dụng cụ cần làm trước. */
 export function alertMarkup(due, dm = {}) {
@@ -12,22 +19,228 @@ export function alertMarkup(due, dm = {}) {
   const top = due.rows.filter((r) => r.muc === 'qua_han' || r.muc === 'gap').slice(0, 5);
   return `<section class="dash-alert"><h2>Hạn thí nghiệm</h2>
     <p><strong class="dash-fail">${c.qua_han} dụng cụ quá hạn</strong>, <strong class="dash-warn">${c.gap} dụng cụ đến hạn trong ${due.canh_bao_ngay} ngày</strong>.</p>
-    <ul>${top.map((r) => `<li>${escapeHtml(r.ma_hieu)} · ${escapeHtml(unit(r.don_vi_ql))} · hạn ${fmtDate(r.ngay_tn_tiep)} (${escapeHtml(daysText(r.con_ngay))})</li>`).join('')}</ul>
+    <ul>${top.map((r) => `<li>${esc(r.ma_hieu)} · ${esc(unit(r.don_vi_ql))} · hạn ${fmtDate(r.ngay_tn_tiep)} (${esc(daysText(r.con_ngay))})</li>`).join('')}</ul>
     <p><a class="btn btn-primary" href="#/ke-hoach">Xem kế hoạch thí nghiệm</a></p></section>`;
+}
+
+/** Tên ngắn của đơn vị cho biểu đồ: bỏ tiền tố "Tổ/Đội QLVH", "Tổ/Đội". */
+export function shortUnit(dm = {}, ma = '') {
+  const u = (dm.donViQl || []).find((x) => x.ma === ma);
+  const ten = String(u?.ten || ma).trim();
+  return ten.replace(/^(Tổ|Đội)\s+(QLVH\s+)?/i, '').trim() || ten;
+}
+const loaiName = (dm, ma) => (dm.loaiDc || []).find((l) => l.ma === ma)?.ten || ma || 'Chưa rõ loại';
+const unitFull = (dm, ma) => (dm.donViQl || []).find((u) => u.ma === ma)?.ten || ma;
+export const monthLabel = (m) => { const [y, mo] = String(m).split('-'); return `T${Number(mo)}/${y}`; };
+const STATUS_TEXT = Object.fromEntries(STATUS.map((s) => [s.key, s.label]));
+const CAUSE_TEXT = Object.fromEntries(CAUSES.map((c) => [c.key, c.label]));
+const MONTH_SERIES = [
+  { key: 'dat', label: 'Đạt', color: STATUS[0].color },
+  { key: 'khong_dat', label: 'Không đạt', color: STATUS[1].color },
+  { key: 'hu_hong', label: 'Hư hỏng (ghi nhận)', color: STATUS[2].color }
+];
+
+export function kyText(ky) {
+  if (!ky || ky === 'gan_nhat') return 'lần thí nghiệm gần nhất của mỗi dụng cụ';
+  if (ky === 'tat_ca') return 'mọi lần thí nghiệm';
+  return `các lần thí nghiệm năm ${ky}`;
+}
+
+function kpiMarkup(o) {
+  const tile = (label, value, cls = '', note = '') => `<div class="kpi${cls ? ` kpi-${cls}` : ''}"><span class="kpi-label">${esc(label)}</span><strong class="kpi-value">${value}</strong>${note ? `<span class="kpi-note">${esc(note)}</span>` : ''}</div>`;
+  return `<div class="kpi-row">
+    ${tile('Tổng dụng cụ', fmtNum(o.tong), 'total', `${fmtNum(o.don_vi)} đơn vị quản lý`)}
+    ${tile('Đạt', fmtNum(o.dang_dung), 'pass')}
+    ${tile('Không đạt', fmtNum(o.khong_dat), 'fail')}
+    ${tile('Hư hỏng', fmtNum(o.hu_hong), 'broken')}
+    ${tile('Chưa thí nghiệm', fmtNum(o.chua_tn), 'none')}
+    ${tile('Tỷ lệ đạt', fmtPct(o.ty_le_dat), 'rate', `${fmtPct(o.ty_le_dat_tren_tn)} trên số đã thí nghiệm`)}
+  </div>`;
+}
+
+const statusParts = (r) => Object.fromEntries(STATUS.map((s) => [s.key, r[s.key]]));
+const statusRows = (list, labelOf) => list.map((r) => [labelOf(r.key), r.tong, ...STATUS.map((s) => r[s.key])]);
+const statusFoot = (o) => ['Tổng', o.tong, ...STATUS.map((s) => o[s.key])];
+
+function crossTable(tab, rowLabel, colLabel, firstHead) {
+  return dataTable([firstHead, ...tab.cols.map(colLabel), 'Tổng'],
+    tab.rows.map((r) => [rowLabel(r), ...tab.cols.map((c) => tab.cells[r]?.[c] || 0), tab.rowTot[r]]),
+    ['Tổng', ...tab.cols.map((c) => tab.colTot[c]), tab.total]);
+}
+
+/** Toàn bộ phần biểu đồ, theo số liệu đã tính. */
+export function statsMarkup(st, dm = {}, ky = 'gan_nhat') {
+  const unit = (ma) => shortUnit(dm, ma);
+  const loai = (ma) => loaiName(dm, ma);
+  const o = st.overview;
+  const head = ['', 'Tổng', ...STATUS.map((s) => s.label)];
+  const byUnit = figure({
+    title: 'Tình trạng dụng cụ theo đơn vị', wide: true, id: 'don-vi',
+    sub: 'Số dụng cụ đang quản lý, chia theo kết quả thí nghiệm gần nhất. Đơn vị nhiều dụng cụ xếp trước.',
+    legendHtml: legend(STATUS),
+    body: stackedBars(st.byUnit.map((r) => ({ label: unit(r.key), parts: statusParts(r), total: r.tong })), STATUS),
+    table: dataTable(['Đơn vị', ...head.slice(1)], statusRows(st.byUnit, unitFull.bind(null, dm)), statusFoot(o))
+  });
+  const byType = figure({
+    title: 'Số lượng theo loại dụng cụ', id: 'loai',
+    legendHtml: legend(STATUS),
+    body: stackedBars(st.byType.map((r) => ({ label: loai(r.key), parts: statusParts(r), total: r.tong })), STATUS),
+    table: dataTable(['Loại', ...head.slice(1)], statusRows(st.byType, loai), statusFoot(o))
+  });
+  const causes = figure({
+    title: 'Nguyên nhân không đạt', id: 'nguyen-nhan',
+    sub: `${fmtNum(st.causes.total)} kết quả không đạt, tính trên ${kyText(ky)}.`,
+    body: st.causes.total ? bars(st.causes.rows.filter((r) => r.value || r.key !== 'khac').map((r) => ({ label: r.label, value: r.value, note: fmtPct(r.ratio, 0) })), undefined, 'viz-bars-long') : '<p class="muted">Không có kết quả không đạt trong kỳ này.</p>',
+    table: dataTable(['Nguyên nhân', 'Số lượng', 'Tỷ lệ'], st.causes.rows.map((r) => [r.label, r.value, fmtPct(r.ratio)]), ['Tổng không đạt', st.causes.total, st.causes.total ? '100%' : ''])
+  });
+  const months = figure({
+    title: 'Kết quả thí nghiệm theo tháng', wide: true, id: 'thang',
+    sub: ky === 'gan_nhat' ? 'Mọi lần thí nghiệm đã ban hành biên bản, theo tháng thí nghiệm; kèm số hư hỏng được ghi nhận.' : `Theo ${kyText(ky)}; kèm số hư hỏng được ghi nhận.`,
+    legendHtml: legend(MONTH_SERIES),
+    body: columns(st.monthly.map((m) => ({ label: monthLabel(m.thang), parts: m })), MONTH_SERIES),
+    table: dataTable(['Tháng', 'Đạt', 'Không đạt', 'Hư hỏng'], st.monthly.map((m) => [monthLabel(m.thang), m.dat, m.khong_dat, m.hu_hong]))
+  });
+  const fail = `<section class="viz-card viz-wide" data-fig="khong-dat"><h2>Dụng cụ không đạt và hư hỏng theo loại, đơn vị</h2>
+    ${st.failTab.total ? crossTable(st.failTab, (r) => unitFull(dm, r), loai, 'Đơn vị') : '<p class="muted">Không có dụng cụ không đạt hoặc hư hỏng.</p>'}
+    ${st.failList.length ? `<details class="viz-details"><summary>Danh sách ${fmtNum(st.failList.length)} dụng cụ</summary>${dataTable(['Mã hiệu', 'Đơn vị', 'Loại', 'Tình trạng', 'Ngày', 'Nguyên nhân'],
+      st.failList.map((r) => [r.ma_hieu, unit(r.don_vi_ql), loai(r.loai), STATUS_TEXT[r.trang_thai] || r.trang_thai, fmtDate(r.ngay), r.nguyen_nhan || CAUSE_TEXT[r.nhom] || '']))}</details>` : ''}</section>`;
+  const matrix = `<section class="viz-card viz-wide" data-fig="loai-don-vi"><h2>Số lượng dụng cụ theo loại và đơn vị</h2>
+    ${st.unitType.total ? crossTable(st.unitType, (r) => unitFull(dm, r), loai, 'Đơn vị') : '<p class="muted">Không có dụng cụ.</p>'}</section>`;
+  return `${kpiMarkup(o)}<div class="viz-grid">${byUnit}${byType}${causes}${months}${fail}${matrix}</div>`;
+}
+
+/** Các sheet của file Excel báo cáo. */
+export function reportSheets(st, dm = {}, meta = {}) {
+  const o = st.overview;
+  const unit = (ma) => unitFull(dm, ma);
+  const loai = (ma) => loaiName(dm, ma);
+  const cross = (tab) => [['Đơn vị', ...tab.cols.map(loai), 'Tổng'],
+    ...tab.rows.map((r) => [unit(r), ...tab.cols.map((c) => tab.cells[r]?.[c] || 0), tab.rowTot[r]]),
+    ['Tổng', ...tab.cols.map((c) => tab.colTot[c]), tab.total]];
+  const statusSheet = (list, first, labelOf) => [[first, 'Tổng', ...STATUS.map((s) => s.label), 'Tỷ lệ đạt'],
+    ...list.map((r) => [labelOf(r.key), r.tong, ...STATUS.map((s) => r[s.key]), { pct: r.tong ? r.dang_dung / r.tong : 0 }]),
+    ['Tổng', o.tong, ...STATUS.map((s) => o[s.key]), { pct: o.ty_le_dat }]];
+  return [
+    { name: 'Tổng quan', rows: [
+      ['Chỉ tiêu', 'Giá trị'],
+      ['Phạm vi', meta.phamVi || 'Tất cả đơn vị'],
+      ['Ngày lập', fmtDate(meta.today || '')],
+      ['Tổng dụng cụ', o.tong], ['Số đạt', o.dang_dung], ['Số không đạt', o.khong_dat], ['Số hư hỏng', o.hu_hong],
+      ['Chưa thí nghiệm', o.chua_tn], ['Số đơn vị', o.don_vi],
+      ['Tỷ lệ đạt (trên tổng dụng cụ)', { pct: o.ty_le_dat }], ['Tỷ lệ đạt (trên số đã thí nghiệm)', { pct: o.ty_le_dat_tren_tn }],
+      ['Kỳ tính nguyên nhân', kyText(meta.ky)]
+    ] },
+    { name: 'Theo đơn vị', rows: statusSheet(st.byUnit, 'Đơn vị', unit) },
+    { name: 'Theo loại', rows: statusSheet(st.byType, 'Loại', loai) },
+    { name: 'Loại theo đơn vị', rows: cross(st.unitType) },
+    { name: 'Nguyên nhân không đạt', rows: [['Nguyên nhân', 'Số lượng', 'Tỷ lệ'],
+      ...st.causes.rows.map((r) => [r.label, r.value, { pct: r.ratio }]), ['Tổng không đạt', st.causes.total, { pct: st.causes.total ? 1 : 0 }]] },
+    { name: 'Không đạt theo đơn vị', rows: cross(st.failTab) },
+    { name: 'Danh sách không đạt', rows: [['Mã hiệu', 'Đơn vị', 'Loại', 'Tình trạng', 'Ngày', 'Nhóm nguyên nhân', 'Nguyên nhân'],
+      ...st.failList.map((r) => [r.ma_hieu, unit(r.don_vi_ql), loai(r.loai), STATUS_TEXT[r.trang_thai] || r.trang_thai, fmtDate(r.ngay), CAUSE_TEXT[r.nhom] || '', r.nguyen_nhan])] },
+    { name: 'Theo tháng', rows: [['Tháng', 'Đạt', 'Không đạt', 'Hư hỏng'], ...st.monthly.map((m) => [monthLabel(m.thang), m.dat, m.khong_dat, m.hu_hong])] }
+  ];
+}
+
+export function filtersMarkup(dm = {}, years = [], f = {}) {
+  const units = dm.donViQl || [];
+  const groups = [...new Set(units.map((u) => u.truc_thuoc).filter(Boolean))];
+  const opt = (v, t, sel) => `<option value="${esc(v)}"${sel === v ? ' selected' : ''}>${esc(t)}</option>`;
+  const shown = f.khoi ? units.filter((u) => u.truc_thuoc === f.khoi) : units;
+  return `<form class="dash-filters" data-filters>
+    ${groups.length > 1 ? `<label>Khối<select name="khoi">${opt('', 'Tất cả', f.khoi || '')}${groups.map((g) => opt(g, g, f.khoi)).join('')}</select></label>` : ''}
+    ${units.length > 1 ? `<label>Đơn vị<select name="donVi">${opt('', 'Tất cả đơn vị', f.donVi || '')}${shown.map((u) => opt(u.ma, u.ten, f.donVi)).join('')}</select></label>` : ''}
+    <label>Kết quả tính theo<select name="ky">${opt('gan_nhat', 'Lần thí nghiệm gần nhất', f.ky || 'gan_nhat')}${years.map((y) => opt(y, `Năm ${y}`, f.ky)).join('')}${opt('tat_ca', 'Mọi lần thí nghiệm', f.ky)}</select></label>
+    <button type="button" class="btn btn-secondary" data-act="export">Xuất Excel</button>
+  </form>`;
+}
+
+/** Tooltip dùng chung cho mọi vùng có data-tip (rê chuột hoặc focus). Gắn vào body để không mất khi vẽ lại. */
+function bindTips(root) {
+  let tip = document.querySelector('body > .viz-tip');
+  if (!tip) {
+    tip = document.createElement('div');
+    tip.className = 'viz-tip';
+    tip.setAttribute('role', 'tooltip');
+    document.body.appendChild(tip);
+  }
+  tip.hidden = true;
+  const show = (target, x, y) => {
+    tip.textContent = target.dataset.tip;
+    tip.hidden = false;
+    const w = tip.offsetWidth;
+    const h = tip.offsetHeight;
+    tip.style.left = `${Math.max(4, Math.min(x + 14, window.innerWidth - w - 8))}px`;
+    tip.style.top = `${y + 16 + h > window.innerHeight ? y - h - 10 : y + 16}px`;
+  };
+  const hide = () => { tip.hidden = true; };
+  root.addEventListener('mousemove', (e) => {
+    const t = e.target.closest?.('[data-tip]');
+    if (t) show(t, e.clientX, e.clientY); else hide();
+  });
+  root.addEventListener('mouseleave', hide);
+  root.addEventListener('focusin', (e) => {
+    const t = e.target.closest?.('[data-tip]');
+    if (!t) return;
+    const r = t.getBoundingClientRect();
+    show(t, r.left + r.width / 2, r.bottom - 10);
+  });
+  root.addEventListener('focusout', hide);
+  window.addEventListener('hashchange', hide, { once: true });
 }
 
 export function render(el, params, { user, call }) {
   const scope = user.scope === '*' ? 'Tất cả đơn vị' : `${user.scope.length} đơn vị quản lý`;
   el.innerHTML = `<h1>Tổng quan</h1>
-    <p>Xin chào ${escapeHtml(user.ho_ten || user.email)}. Vai trò: ${escapeHtml(roleText(user.roles))}. Phạm vi: ${escapeHtml(scope)}.</p>
+    <p>Xin chào ${esc(user.ho_ten || user.email)}. Vai trò: ${esc(roleText(user.roles))}. Phạm vi: ${esc(scope)}.</p>
     <div data-alert><p role="status" class="muted">Đang kiểm tra hạn thí nghiệm…</p></div>
-    <p class="muted">Bảng tổng quan sẽ có ở giai đoạn 10.</p>`;
+    <div class="dash-stats" data-stats><p role="status" class="muted">Đang tải số liệu thống kê…</p></div>`;
   if (!call) return;
-  Promise.all([call('kehoach.due'), call('danhmuc.get')]).then(([due, dm]) => {
-    const box = el.querySelector('[data-alert]');
-    if (box) box.innerHTML = alertMarkup(due, dm);
+  const box = el.querySelector('[data-stats]');
+  const state = { f: { khoi: '', donVi: '', ky: 'gan_nhat' }, data: null, dm: {}, st: null };
+
+  const draw = () => {
+    state.st = computeStats(state.data, state.f, state.dm.donViQl || []);
+    box.innerHTML = filtersMarkup(state.dm, yearsOf(state.data.results, state.data.events), state.f) +
+      `<div data-viz aria-live="polite">${statsMarkup(state.st, state.dm, state.f.ky)}</div>`;
+  };
+  box.addEventListener('change', (e) => {
+    const name = e.target.name;
+    if (!['khoi', 'donVi', 'ky'].includes(name)) return;
+    state.f[name] = e.target.value;
+    if (name === 'khoi') state.f.donVi = '';
+    draw();
+    box.querySelector(`[name="${name}"]`)?.focus();
+  });
+  box.addEventListener('click', async (e) => {
+    if (!e.target.closest('[data-act="export"]') || !state.st) return;
+    const btn = e.target.closest('button');
+    const name = `Thong_ke_DCAT_${state.data.today || ''}.xlsx`;
+    try {
+      const target = await pickSaveTarget(name, XLSX_MIME, 'Bảng tính Excel');
+      if (!target) return;
+      btn.disabled = true;
+      const unitText = state.f.donVi ? unitFull(state.dm, state.f.donVi) : state.f.khoi || scope;
+      await target.write(xlsxBytes(reportSheets(state.st, state.dm, { today: state.data.today, ky: state.f.ky, phamVi: unitText })));
+    } catch (err) {
+      alert(err?.message || 'Không xuất được file Excel.');
+    } finally { btn.disabled = false; }
+  });
+  bindTips(box);
+
+  const dmP = call('danhmuc.get');
+  Promise.all([call('kehoach.due'), dmP]).then(([due, dm]) => {
+    const a = el.querySelector('[data-alert]');
+    if (a) a.innerHTML = alertMarkup(due, dm);
   }).catch((e) => {
-    const box = el.querySelector('[data-alert]');
-    if (box) box.innerHTML = `<p role="alert">${escapeHtml(e?.message || 'Không tải được hạn thí nghiệm.')}</p>`;
+    const a = el.querySelector('[data-alert]');
+    if (a) a.innerHTML = `<p role="alert">${esc(e?.message || 'Không tải được hạn thí nghiệm.')}</p>`;
+  });
+  Promise.all([call('thongke.data'), dmP]).then(([data, dm]) => {
+    state.data = data || { tools: [], results: [], events: [] };
+    state.dm = dm || {};
+    draw();
+  }).catch((e) => {
+    box.innerHTML = `<p role="alert">${esc(e?.message || 'Không tải được số liệu thống kê.')}</p>`;
   });
 }
