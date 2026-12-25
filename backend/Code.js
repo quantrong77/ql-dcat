@@ -1,4 +1,4 @@
-var API_VERSION = '1.4.0';
+var API_VERSION = '1.5.0';
 
 /**
  * Bảng định tuyến. auth:false = không cần đăng nhập; perm = quyền tối thiểu (Permissions.js).
@@ -25,7 +25,16 @@ function getRoutes_() {
     'danhmuc.all': { perm: 'admin', fn: handleDanhMucAll },
     'donviql.save': { perm: 'admin', fn: handleDonViQLSave },
     'donvitn.save': { perm: 'admin', fn: handleDonViTNSave },
-    'loaidc.save': { perm: 'admin', fn: handleLoaiDCSave }
+    'loaidc.save': { perm: 'admin', fn: handleLoaiDCSave },
+    'template.list': { perm: 'read', fn: handleTemplateList },
+    'template.get': { perm: 'read', fn: handleTemplateGet },
+    'template.upload': { perm: 'admin', fn: handleTemplateUpload },
+    'template.activate': { perm: 'admin', fn: handleTemplateActivate },
+    'cauhinh.get': { perm: 'read', fn: handleCauHinhGet },
+    'cauhinh.save': { perm: 'admin', fn: handleCauHinhSave },
+    'bienban.list': { perm: 'read', fn: handleBienBanList },
+    'bienban.get': { perm: 'read', fn: handleBienBanGet },
+    'doc.toPdf': { perm: 'bbtn.write', fn: handleDocToPdf }
   };
 }
 

@@ -14,5 +14,10 @@
     "jsdom": "^25.0.1",
     "vite": "^6.0.7",
     "vitest": "^2.1.8"
+  },
+  "dependencies": {
+    "docxtemplater": "^3.72.0",
+    "pizzip": "^3.3.0",
+    "qrcode": "^1.5.4"
   }
 }

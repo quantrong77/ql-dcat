@@ -10,7 +10,8 @@ let users;
 beforeEach(() => {
   users = {
     'admin-token': { email: 'admin@x.vn', roles: ['ADMIN'], scope: '*' },
-    'ntn-token': { email: 'ntn@x.vn', roles: ['NTN'], scope: ['ĐZLH'] }
+    'ntn-token': { email: 'ntn@x.vn', roles: ['NTN'], scope: ['ĐZLH'] },
+    'ql-token': { email: 'ql@x.vn', roles: ['QLDCAT'], scope: ['ĐZLH'] }
   };
   Object.assign(globalThis, {
     can: P.can,
@@ -37,7 +38,16 @@ beforeEach(() => {
     handleDanhMucAll: vi.fn(() => ({})),
     handleDonViQLSave: vi.fn(() => ({})),
     handleDonViTNSave: vi.fn(() => ({})),
-    handleLoaiDCSave: vi.fn(() => ({}))
+    handleLoaiDCSave: vi.fn(() => ({})),
+    handleTemplateList: vi.fn(() => ({ mau: [] })),
+    handleTemplateGet: vi.fn(() => ({})),
+    handleTemplateUpload: vi.fn(() => ({})),
+    handleTemplateActivate: vi.fn(() => ({})),
+    handleCauHinhGet: vi.fn(() => ({})),
+    handleCauHinhSave: vi.fn(() => ({})),
+    handleBienBanList: vi.fn(() => []),
+    handleBienBanGet: vi.fn(() => ({})),
+    handleDocToPdf: vi.fn(() => ({ base64: '' }))
   });
 });
 afterEach(() => vi.restoreAllMocks());
@@ -76,5 +86,14 @@ describe('dispatch_', () => {
     const internal = dispatch_({ action: 'phancong.save', idToken: 'admin-token' });
     expect(internal.error).toEqual({ code: 'INTERNAL', message: 'Đã xảy ra lỗi nội bộ.' });
     expect(JSON.stringify(internal)).not.toMatch(/secret/);
+  });
+  it('guards template and PDF actions by role', () => {
+    expect(dispatch_({ action: 'template.list', idToken: 'ql-token' }).ok).toBe(true);
+    expect(dispatch_({ action: 'template.upload', idToken: 'ntn-token' }).error.code).toBe('FORBIDDEN');
+    expect(dispatch_({ action: 'template.upload', idToken: 'admin-token' }).ok).toBe(true);
+    expect(dispatch_({ action: 'cauhinh.save', idToken: 'ntn-token' }).error.code).toBe('FORBIDDEN');
+    expect(dispatch_({ action: 'doc.toPdf', idToken: 'ql-token' }).error.code).toBe('FORBIDDEN');
+    expect(dispatch_({ action: 'doc.toPdf', idToken: 'ntn-token' }).ok).toBe(true);
+    expect(globalThis.handleDocToPdf).toHaveBeenCalledTimes(1);
   });
 });
