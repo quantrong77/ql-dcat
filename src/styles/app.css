@@ -54,7 +54,7 @@ h1 { margin: 0 0 12px; font-size: clamp(1.5rem, 3vw, 2rem); }
 .admin-tab[aria-selected="true"] { color: var(--brand-700); border-bottom-color: var(--spark); }
 .admin-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 16px 0; }
 .admin-section-heading h2, .admin-form h2, .admin-sync h2 { margin: 0; font-size: 1.2rem; }
-.admin-table-wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: var(--admin-radius); }
+.admin-table-wrap { position: relative; overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: var(--admin-radius); }
 .admin-table { width: 100%; min-width: 780px; border-collapse: collapse; text-align: left; }
 .admin-table th, .admin-table td { padding: 12px 14px; border-bottom: 1px solid var(--line-soft); vertical-align: middle; }
 .admin-table th { color: var(--ink-2); background: var(--brand-50); font-size: .88rem; }

@@ -8,3 +8,6 @@ migration_*.json
 __pycache__/
 *.pyc
 _harness/
+test-results/
+playwright-report/
+dist-e2e/

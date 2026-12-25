@@ -52,8 +52,11 @@ function handleUsersSave(payload, user) {
     don_vi_tn: payload.don_vi_tn || '', don_vi_ql: payload.don_vi_ql || '', active: active
   };
   var existing = dbFind('Users', function (u) { return String(u.email).trim().toLowerCase() === email; })[0];
-  if (existing) dbUpdate('Users', 'email', existing.email, record);
-  else { record.created_at = new Date(); dbInsert('Users', record); }
+  // Chuỗi ghi qua cell_ (thêm dấu ') để Sheets không hiểu "=..." là công thức.
+  var safe = {};
+  Object.keys(record).forEach(function (k) { safe[k] = cell_(k, record[k]); });
+  if (existing) dbUpdate('Users', 'email', existing.email, safe);
+  else { safe.created_at = new Date(); dbInsert('Users', safe); }
   logAction_(user, existing ? 'users.update' : 'users.create', email, record.roles);
   return handleUsersList();
 }
@@ -103,7 +106,8 @@ function seedDefaultPhanCong_() {
 
 function logAction_(user, action, target, detail) {
   try {
-    dbInsert('NhatKy', { thoi_gian: new Date(), email: user ? user.email : '', hanh_dong: action, doi_tuong: target, chi_tiet: detail || '' });
+    var text = function (v) { return cell_('', v === null || v === undefined ? '' : String(v).slice(0, 500)); };
+    dbInsert('NhatKy', { thoi_gian: new Date(), email: text(user ? user.email : ''), hanh_dong: text(action), doi_tuong: text(target), chi_tiet: text(detail) });
   } catch (err) {
     console.error('Không ghi được nhật ký: ' + err);
   }
