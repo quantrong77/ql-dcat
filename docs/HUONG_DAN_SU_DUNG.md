@@ -83,6 +83,19 @@ Bấm vào một dụng cụ để xem chi tiết: thông tin, lịch sử thí 
 
 ![Chi tiết thiết bị](img/05-thiet-bi-chi-tiet.png)
 
+### 4.1. Tủ dụng cụ
+
+Khi chọn một **Đơn vị**, trang hiện **Tủ dụng cụ** của đơn vị đó. Nút **Tủ dụng cụ | Bảng** chuyển qua lại với bảng danh sách.
+
+- Dụng cụ xếp theo ngăn: găng; ủng và bút thử điện; dây an toàn, khóa chống ngã, hộp chống rơi; thảm và ghế. Sào dựng ở ngăn cao bên phải.
+- Mỗi dụng cụ có hình theo loại, thẻ mã hiệu, chấm màu tình trạng (xanh: còn hạn; vàng: đến hạn trong 30 ngày; đỏ: quá hạn, không đạt hoặc hư hỏng; xám: chưa thí nghiệm) và nhãn biên bản **BBTN** hoặc **BBKĐ** (chưa có biên bản thì ghi "Chưa có BB").
+- Các ô thống kê, ô tìm kiếm và bộ lọc phía trên áp dụng cho cả tủ.
+- Bấm một dụng cụ để mở chi tiết: hình dụng cụ, hạn thí nghiệm tiếp (số ngày còn lại hoặc quá hạn, theo chu kỳ của loại), thông số, các biên bản và giấy chứng nhận.
+
+![Tủ dụng cụ của đơn vị](img/24-thiet-bi-tu.png)
+
+![Chi tiết dụng cụ trong tủ](img/25-thiet-bi-tu-chi-tiet.png)
+
 Người thí nghiệm trở lên còn có các thao tác:
 
 - **Thêm dụng cụ**: nhập mã hiệu, loại, đơn vị, thông số (cấp điện áp, chiều dài…). Thêm mới được ghi tự động là biến động "Cấp mới".

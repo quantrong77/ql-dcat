@@ -63,6 +63,17 @@ test('ảnh hướng dẫn', async ({ browser }) => {
   await admin.waitForTimeout(300);
   await shot(admin, '05-thiet-bi-chi-tiet');
 
+  // Tủ dụng cụ của một đơn vị, rồi mở chi tiết một dụng cụ trong tủ.
+  await admin.goto('/#/thiet-bi/' + encodeURIComponent('ĐZLH'));
+  await expect(admin.locator('.cab')).toBeVisible();
+  await admin.waitForTimeout(300);
+  await admin.locator('.cab').scrollIntoViewIfNeeded();
+  await admin.locator('.cab').screenshot({ path: `${OUT}/24-thiet-bi-tu.png` });
+  await admin.locator('.cab-tool', { hasText: 'G26.5-LH-01' }).click();
+  await expect(admin.locator('.cab-hero')).toBeVisible();
+  await admin.waitForTimeout(400);
+  await shot(admin, '25-thiet-bi-tu-chi-tiet');
+
   await admin.goto('/#/ke-hoach');
   await expect(admin.locator('.kh-count')).toBeVisible();
   await shot(admin, '06-ke-hoach-den-han');
