@@ -19,7 +19,7 @@ describe('topbar helpers', () => {
     expect(guideAnchor('3. Tổng quan và thống kê')).toBe('3-tổng-quan-và-thống-kê');
     expect(guideAnchor('7. Hiện trường (điện thoại)')).toBe('7-hiện-trường-điện-thoại');
     expect(guideAnchor('6.8. Nạp biên bản cũ')).toBe('68-nạp-biên-bản-cũ');
-    expect(guideLink('9. Câu hỏi thường gặp')).toContain('HUONG_DAN_SU_DUNG.md#9-c%C3%A2u');
+    expect(guideLink('10. Câu hỏi thường gặp')).toContain('HUONG_DAN_SU_DUNG.md#10-c%C3%A2u');
   });
   it('makes initials, scope text and save times', () => {
     expect(initials('Người Thí Nghiệm')).toBe('NN');

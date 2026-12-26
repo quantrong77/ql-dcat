@@ -4,6 +4,7 @@ const ITEMS = [
   ['kehoach', '#/ke-hoach', 'Kế hoạch'],
   ['banhanh', '#/ban-hanh', 'Ban hành'],
   ['hientruong', '#/hien-truong', 'Hiện trường'],
+  ['tieuchuan', '#/tieu-chuan', 'Tiêu chuẩn'],
   ['quantri', '#/quan-tri', 'Quản trị', 'admin']
 ];
 

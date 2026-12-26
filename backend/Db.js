@@ -26,8 +26,14 @@ function dbSpreadsheet_() {
 function dbSheet_(name) {
   if (!SCHEMA[name]) throw new Error('Sheet không có trong schema: ' + name);
   if (!DB_MEMO_.sheets[name]) {
-    var sheet = dbSpreadsheet_().getSheetByName(name);
-    if (!sheet) throw new Error('Chưa tạo sheet: ' + name);
+    var ss = dbSpreadsheet_();
+    var sheet = ss.getSheetByName(name);
+    if (!sheet) {
+      // Sheet mới thêm vào schema sau khi đã cài đặt: tự tạo kèm tiêu đề.
+      sheet = ss.insertSheet(name);
+      sheet.getRange(1, 1, 1, SCHEMA[name].length).setValues([SCHEMA[name]]);
+      sheet.setFrozenRows(1);
+    }
     DB_MEMO_.sheets[name] = sheet;
   }
   return DB_MEMO_.sheets[name];

@@ -60,6 +60,7 @@ Danh sách người dùng và vai trò quản lý trong phần mềm (Quản tr�
 | `Bien ban/<năm>/...` | DOCX, PDF biên bản ban hành trên phần mềm, PDF đã ký, giấy CN |
 | `Bien ban cu/<năm>` | Biên bản cũ nạp vào |
 | `Mau bien ban` | Các mẫu DOCX đã nạp |
+| `Tieu chuan` | Tiêu chuẩn (PDF, DOCX) Quản trị nạp ở trang Tiêu chuẩn; thông tin và loại dụng cụ áp dụng ở sheet `TieuChuan` (tự tạo khi dùng lần đầu) |
 | `_tam` | File tạm khi chuyển DOCX sang PDF (tự chuyển vào thùng rác) |
 
 ### 3.3. Biến GitHub (Settings → Secrets and variables → Actions → Variables)
@@ -182,7 +183,7 @@ Quy tắc khi sửa mã:
 
 | Đường dẫn | Nội dung |
 |---|---|
-| `src/pages/` | Các trang: dashboard, thietbi, kehoach, banhanh (cả Hiện trường), napbienban, quantri, danhmuc, maubienban, nhachan, napdulieu, tracuu |
+| `src/pages/` | Các trang: dashboard, thietbi, kehoach, banhanh (cả Hiện trường), napbienban, tieuchuan (tra cứu tiêu chuẩn), quantri, danhmuc, chuky (chu kỳ thí nghiệm, tính lại hạn), maubienban, nhachan, napdulieu, tracuu |
 | `src/docgen/` | Điền mẫu DOCX, giấy CN, QR, lưu file |
 | `src/import/` | Đọc biên bản cũ DOCX/PDF |
 | `src/report/` | Thống kê, biểu đồ, thanh giá treo mũ (`rack.js`), xuất Excel |
@@ -191,7 +192,7 @@ Quy tắc khi sửa mã:
 | `backend/Code.js` | Điểm vào, bảng định tuyến `getRoutes_()`, `API_VERSION` |
 | `backend/Auth.js`, `Permissions.js` | Xác thực token, vai trò, phạm vi |
 | `backend/Db.js`, `Schema.js` | Đọc ghi Sheet, định nghĩa bảng |
-| `backend/Catalog.js`, `Issue.js`, `Plan.js`, `OldBB.js`, `Report.js`, `Docs.js`, `Admin.js`, `Import.js` | Nghiệp vụ theo nhóm |
+| `backend/Catalog.js`, `Issue.js`, `Plan.js`, `OldBB.js`, `Report.js`, `Docs.js`, `Admin.js`, `Import.js`, `Standard.js` | Nghiệp vụ theo nhóm (`Standard.js`: tiêu chuẩn; `loaidc.save` với `ap_dung_lai` tính lại hạn TN tiếp trong `Catalog.js`) |
 | `scripts/` | Công cụ chuyển dữ liệu Excel/PDF cũ, chèn trường vào mẫu DOCX |
 | `tests/`, `e2e/` | Kiểm thử đơn vị và đầu cuối |
 | `docs/` | Hướng dẫn sử dụng, tài liệu này, ảnh minh họa. Nút ? trên header mở `docs/HUONG_DAN_SU_DUNG.md` trên GitHub (`GUIDE_URL` trong `topbar.js`); đổi tên kho hoặc tên mục thì sửa theo |

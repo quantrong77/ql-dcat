@@ -17,9 +17,10 @@ import * as hientruong from './pages/hientruong.js';
 import * as napbienban from './pages/napbienban.js';
 import * as tracuu from './pages/tracuu.js';
 import * as quantri from './pages/quantri.js';
+import * as tieuchuan from './pages/tieuchuan.js';
 import * as notfound from './pages/notfound.js';
 
-const PAGES = { dashboard, thietbi, kehoach, banhanh, hientruong, napbienban, tracuu, quantri, notfound };
+const PAGES = { dashboard, thietbi, kehoach, banhanh, hientruong, napbienban, tracuu, tieuchuan, quantri, notfound };
 const app = document.querySelector('#app');
 let renderSeq = 0;
 

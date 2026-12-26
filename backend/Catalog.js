@@ -258,7 +258,11 @@ function handleDanhMucAll() {
   return {
     donViQl: dbAll('DonViQL').map(bool),
     donViTn: dbAll('DonViTN').map(bool),
-    loaiDc: dbAll('LoaiDC').map(function (r) { var o = bool(r); o.chu_ky_thang = Number(r.chu_ky_thang); return o; }),
+    loaiDc: (function () {
+      var n = {};
+      dbAll('DungCu').forEach(function (d) { if (str_(d.trang_thai) !== 'da_huy') n[str_(d.loai)] = (n[str_(d.loai)] || 0) + 1; });
+      return dbAll('LoaiDC').map(function (r) { var o = bool(r); o.chu_ky_thang = Number(r.chu_ky_thang); o.so_dc = n[str_(r.ma)] || 0; return o; });
+    })(),
     mauBienBan: MAU_BIEN_BAN,
     trucThuoc: TRUC_THUOC
   };
@@ -293,17 +297,48 @@ function handleDonViTNSave(payload, user) {
   return handleDanhMucAll();
 }
 
+/**
+ * Hạn thí nghiệm tiếp theo tính lại theo chu kỳ mới (hàm thuần): lần TN gần nhất + chu kỳ.
+ * Bỏ qua dụng cụ đã hủy, chưa có lần TN gần nhất, hoặc hạn không đổi. Trả [{ id, ngay_tn_tiep }].
+ */
+function recomputeDue(tools, loai, months) {
+  var out = [];
+  (tools || []).forEach(function (d) {
+    if (str_(d.loai) !== loai || str_(d.trang_thai) === 'da_huy') return;
+    var truoc = isoDate_(d.ngay_tn_gan_nhat);
+    if (!truoc) return;
+    var tiep = addMonthsIso(truoc, months);
+    if (tiep !== isoDate_(d.ngay_tn_tiep)) out.push({ id: str_(d.id), ngay_tn_tiep: tiep });
+  });
+  return out;
+}
+
+/** payload.ap_dung_lai = true: tính lại hạn TN tiếp của mọi dụng cụ thuộc loại này theo chu kỳ mới. */
 function handleLoaiDCSave(payload, user) {
   saveCatalog_('LoaiDC', payload, user, validateLoaiDC, function (p) {
     return { ten: str_(p.ten), chu_ky_thang: Number(p.chu_ky_thang), mau_bien_ban: str_(p.mau_bien_ban) };
   });
-  return handleDanhMucAll();
+  var updated = 0;
+  if (payload && payload.ap_dung_lai === true) {
+    var ma = str_(payload.ma);
+    var patches = recomputeDue(dbAll('DungCu').map(plainRow_), ma, Number(payload.chu_ky_thang));
+    if (patches.length) {
+      var now = new Date();
+      patches.forEach(function (p) { p.updated_at = now; });
+      dbUpsertMany('DungCu', 'id', patches, cell_);
+    }
+    updated = patches.length;
+    logAction_(user, 'loaidc.recompute', ma, updated + ' dụng cụ, chu kỳ ' + Number(payload.chu_ky_thang) + ' tháng');
+  }
+  var out = handleDanhMucAll();
+  out.cap_nhat_han = updated;
+  return out;
 }
 
 if (typeof module !== 'undefined') {
   module.exports = {
     vnDate_: vnDate_, plainRow_: plainRow_, validateDungCu: validateDungCu, applyBienDong: applyBienDong, codeInUse: codeInUse,
     validateDonViQL: validateDonViQL, validateDonViTN: validateDonViTN, validateLoaiDC: validateLoaiDC, parseEmails: parseEmails,
-    TRANG_THAI: TRANG_THAI, BIEN_DONG: BIEN_DONG
+    TRANG_THAI: TRANG_THAI, BIEN_DONG: BIEN_DONG, recomputeDue: recomputeDue
   };
 }

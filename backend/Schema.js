@@ -13,6 +13,7 @@ var SCHEMA = {
   BienDong: ['id', 'dung_cu_id', 'loai', 'tu_don_vi', 'den_don_vi', 'ngay', 'ghi_chu', 'nguoi_ghi'],
   DeXuat: ['id', 'bien_ban_id', 'nguoi_de_xuat', 'noi_dung', 'trang_thai', 'tra_loi', 'ngay'],
   Template: ['id', 'loai_bb', 'ten', 'file_id', 'active', 'ngay_nap'],
+  TieuChuan: ['id', 'ten', 'so_hieu', 'loai', 'ghi_chu', 'file_id', 'file_ten', 'mime', 'kich_thuoc', 'nguoi_nap', 'ngay_nap'],
   CauHinh: ['khoa', 'gia_tri'],
   NhatKy: ['thoi_gian', 'email', 'hanh_dong', 'doi_tuong', 'chi_tiet']
 };

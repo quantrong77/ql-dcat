@@ -16,7 +16,7 @@ export const guideLink = (heading) => (heading ? `${GUIDE_URL}#${encodeURICompon
 
 export const PAGE_TITLES = {
   dashboard: 'Tổng quan', thietbi: 'Thiết bị', kehoach: 'Kế hoạch', banhanh: 'Ban hành', napbienban: 'Nạp biên bản cũ',
-  hientruong: 'Hiện trường', tracuu: 'Tra cứu biên bản', quantri: 'Quản trị', notfound: 'Không tìm thấy trang'
+  hientruong: 'Hiện trường', tracuu: 'Tra cứu biên bản', tieuchuan: 'Tra cứu tiêu chuẩn', quantri: 'Quản trị', notfound: 'Không tìm thấy trang'
 };
 
 /** Mục hướng dẫn theo trang: [tiêu đề mục trong HUONG_DAN_SU_DUNG.md, mô tả ngắn]. */
@@ -28,7 +28,8 @@ const PAGE_HELP = {
   napbienban: ['6.8. Nạp biên bản cũ', 'Đưa biên bản PDF đã có vào phần mềm'],
   hientruong: ['7. Hiện trường (điện thoại)', 'Nhập kết quả ngay tại nơi thí nghiệm'],
   tracuu: ['6.7. Mã QR và tra cứu', 'Xem biên bản từ mã QR'],
-  quantri: ['8. Quản trị', 'Người dùng, phân công, danh mục, mẫu biên bản, nhắc hạn']
+  tieuchuan: ['8. Tra cứu tiêu chuẩn', 'Tiêu chuẩn áp dụng theo từng loại dụng cụ'],
+  quantri: ['9. Quản trị', 'Người dùng, phân công, danh mục, chu kỳ thí nghiệm, mẫu biên bản, nhắc hạn']
 };
 
 export const BB_SHORT = {
@@ -121,7 +122,7 @@ export function renderTopbar(route, user = {}) {
       <hr>` : ''}
       <a class="tb-link" href="${esc(GUIDE_URL)}" target="_blank" rel="noopener">Hướng dẫn sử dụng đầy đủ</a>
       <a class="tb-link" href="${esc(guideLink('6. Ban hành biên bản'))}" target="_blank" rel="noopener">Quy trình ban hành một biên bản</a>
-      <a class="tb-link" href="${esc(guideLink('9. Câu hỏi thường gặp'))}" target="_blank" rel="noopener">Câu hỏi thường gặp</a>
+      <a class="tb-link" href="${esc(guideLink('10. Câu hỏi thường gặp'))}" target="_blank" rel="noopener">Câu hỏi thường gặp</a>
       <p class="tb-pop-note">Phiên bản ${esc(APP_VERSION)} · Cần hỗ trợ: liên hệ Quản trị</p>
     </section>
     <section class="tb-pop tb-pop-user" id="tb-pop-user" data-pop="user" aria-label="Tài khoản" hidden>

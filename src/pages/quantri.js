@@ -1,6 +1,7 @@
 import { escapeHtml } from '../util/html.js';
 import { bindImportPanel, renderImportPanel } from './napdulieu.js';
 import { bindCatalog } from './danhmuc.js';
+import { bindCycles } from './chuky.js';
 import { bindTemplates } from './maubienban.js';
 import { bindReminders } from './nhachan.js';
 
@@ -116,6 +117,7 @@ function renderApp(el, state) {
       <button class="admin-tab" type="button" role="tab" id="admin-tab-assignments" aria-controls="admin-panel-assignments" aria-selected="${activeTab === 'assignments'}" data-tab="assignments">Phân công thí nghiệm</button>
       <button class="admin-tab" type="button" role="tab" id="admin-tab-import" aria-controls="admin-panel-import" aria-selected="${activeTab === 'import'}" data-tab="import">Nạp dữ liệu</button>
       <button class="admin-tab" type="button" role="tab" id="admin-tab-catalog" aria-controls="admin-panel-catalog" aria-selected="${activeTab === 'catalog'}" data-tab="catalog">Danh mục</button>
+      <button class="admin-tab" type="button" role="tab" id="admin-tab-cycle" aria-controls="admin-panel-cycle" aria-selected="${activeTab === 'cycle'}" data-tab="cycle">Chu kỳ thí nghiệm</button>
       <button class="admin-tab" type="button" role="tab" id="admin-tab-templates" aria-controls="admin-panel-templates" aria-selected="${activeTab === 'templates'}" data-tab="templates">Mẫu biên bản</button>
       <button class="admin-tab" type="button" role="tab" id="admin-tab-remind" aria-controls="admin-panel-remind" aria-selected="${activeTab === 'remind'}" data-tab="remind">Nhắc hạn</button>
     </div>
@@ -136,6 +138,9 @@ function renderApp(el, state) {
     <section role="tabpanel" id="admin-panel-catalog" aria-labelledby="admin-tab-catalog"${activeTab !== 'catalog' ? ' hidden' : ''}>
       <div data-catalog></div>
     </section>
+    <section role="tabpanel" id="admin-panel-cycle" aria-labelledby="admin-tab-cycle"${activeTab !== 'cycle' ? ' hidden' : ''}>
+      <div data-cycle></div>
+    </section>
     <section role="tabpanel" id="admin-panel-templates" aria-labelledby="admin-tab-templates"${activeTab !== 'templates' ? ' hidden' : ''}>
       <div data-templates></div>
     </section>
@@ -146,6 +151,7 @@ function renderApp(el, state) {
   const panel = el.querySelector('#admin-panel-import');
   if (panel) { state.importState.danhMuc = state.danhMuc; bindImportPanel(panel, state.importState, state.call, () => renderApp(el, state)); }
   if (activeTab === 'catalog') { const catalog = el.querySelector('[data-catalog]'); bindCatalog(catalog, state.call); }
+  if (activeTab === 'cycle') bindCycles(el.querySelector('[data-cycle]'), state.call);
   if (activeTab === 'templates') bindTemplates(el.querySelector('[data-templates]'), state.call);
   if (activeTab === 'remind') bindReminders(el.querySelector('[data-remind]'), state.call);
 }

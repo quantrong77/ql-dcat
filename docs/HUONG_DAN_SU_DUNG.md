@@ -13,7 +13,7 @@ Mỗi người được Quản trị gán một hoặc nhiều vai trò. Vai tr�
 | Người quản lý DCAT (QLDCAT) | Xem dụng cụ, biên bản, thống kê của đơn vị mình; đăng ký dụng cụ cần thí nghiệm theo đợt; đề xuất hiệu chỉnh biên bản nháp |
 | Người thí nghiệm (NTN) | Thêm, sửa dụng cụ; ghi biến động (hư hỏng, điều chuyển, cấp mới); lập và ban hành BBTN (găng, ủng, bút thử điện, thảm, ghế, dây an toàn); nạp biên bản cũ |
 | Kiểm định viên (KDV) | Thêm quyền lập BBKĐ sào cách điện và cấp GCN kiểm định |
-| Quản trị (Admin) | Quản lý người dùng, phân công thí nghiệm, danh mục, mẫu biên bản, cài đặt nhắc hạn, nạp dữ liệu |
+| Quản trị (Admin) | Quản lý người dùng, phân công thí nghiệm, danh mục, chu kỳ thí nghiệm, mẫu biên bản, tiêu chuẩn, cài đặt nhắc hạn, nạp dữ liệu |
 
 Người quản lý DCAT chỉ thấy dụng cụ của đơn vị được giao. Người thí nghiệm và kiểm định viên thấy các đơn vị mà đội thí nghiệm của mình được phân công.
 
@@ -191,11 +191,31 @@ Trang **Hiện trường** dành cho thí nghiệm tại chỗ trên điện tho
 
 Nên bấm **Lưu nháp** thường xuyên khi sóng yếu. Nếu lưu không được, phần mềm báo lỗi; không tải lại trang, chờ có sóng rồi bấm lưu lại.
 
-## 8. Quản trị
+## 8. Tra cứu tiêu chuẩn
+
+Trang **Tiêu chuẩn** chứa các tiêu chuẩn, quy trình thí nghiệm và kiểm định áp dụng cho từng loại dụng cụ. Mọi người dùng đều xem được.
+
+- Bấm một loại dụng cụ ở hàng nút lọc để chỉ xem tiêu chuẩn của loại đó; **Tất cả loại** nhóm tiêu chuẩn theo từng loại. Số bên cạnh là số tiêu chuẩn.
+- Ô **Tìm theo tên, số hiệu** tìm cả khi gõ không dấu, ví dụ `gang 8084`.
+- **Mở** xem file PDF trong thẻ mới; file DOCX thì **Tải về**.
+
+![Tra cứu tiêu chuẩn](img/21-tieu-chuan.png)
+
+Quản trị nạp tiêu chuẩn:
+
+1. Bấm **Nạp tiêu chuẩn**, chọn file `.pdf` hoặc `.docx` (tối đa 15 MB). Tên tiêu chuẩn tự điền theo tên file, sửa lại nếu cần.
+2. Nhập số hiệu (nếu có), chọn các loại dụng cụ áp dụng (một tiêu chuẩn có thể áp dụng cho nhiều loại), ghi chú.
+3. Bấm **Nạp tiêu chuẩn**. File được lưu trong thư mục `Tieu chuan` trên Google Drive của phần mềm.
+
+**Sửa** để đổi thông tin hoặc thay file (file cũ chuyển vào thùng rác Drive). **Xóa** để gỡ tiêu chuẩn.
+
+![Nạp tiêu chuẩn](img/22-tieu-chuan-nap.png)
+
+## 9. Quản trị
 
 Trang **Quản trị** chỉ dành cho Quản trị, gồm các tab.
 
-### 8.1. Người dùng
+### 9.1. Người dùng
 
 Thêm người dùng bằng email Google, họ tên, vai trò và đơn vị.
 
@@ -205,23 +225,35 @@ Thêm người dùng bằng email Google, họ tên, vai trò và đơn vị.
 
 ![Quản lý người dùng](img/09-quan-tri-nguoi-dung.png)
 
-### 8.2. Phân công thí nghiệm
+### 9.2. Phân công thí nghiệm
 
 Chọn đội thí nghiệm và các đơn vị quản lý mà đội đó phụ trách. Phân công quyết định người thí nghiệm thấy và lập biên bản cho đơn vị nào.
 
-### 8.3. Danh mục
+### 9.3. Danh mục
 
 - **Đơn vị quản lý**: mã, tên, khối trực thuộc, **Email nhận cảnh báo** (nhiều email cách nhau bằng dấu phẩy hoặc xuống dòng).
 - **Đơn vị thí nghiệm**.
 - **Loại dụng cụ**: chu kỳ thí nghiệm (tháng) và mẫu biên bản áp dụng.
 
-### 8.4. Mẫu biên bản
+### 9.4. Chu kỳ thí nghiệm
+
+Tab **Chu kỳ thí nghiệm** liệt kê mọi loại dụng cụ, số dụng cụ đang có và chu kỳ (tháng). Chu kỳ dùng để tính **hạn thí nghiệm tiếp theo** khi hoàn tất biên bản và để lập Kế hoạch thí nghiệm.
+
+1. Sửa số tháng (1 đến 120) ở dòng của loại cần đổi. Nút **Lưu** của dòng đó sáng lên.
+2. Giữ ô **Khi đổi chu kỳ, tính lại hạn TN tiếp của dụng cụ đang có** nếu muốn áp chu kỳ mới cho cả dụng cụ hiện có: hạn mới = lần thí nghiệm gần nhất + chu kỳ mới. Dụng cụ đã hủy hoặc chưa thí nghiệm lần nào không bị đổi.
+3. Bấm **Lưu**, xác nhận. Phần mềm báo số dụng cụ đã được tính lại hạn.
+
+Bỏ chọn ô trên nếu chỉ muốn chu kỳ mới áp dụng từ lần thí nghiệm sau. Sửa loại dụng cụ ở tab Danh mục cũng có ô chọn tương tự.
+
+![Chu kỳ thí nghiệm](img/23-quan-tri-chu-ky.png)
+
+### 9.5. Mẫu biên bản
 
 Nạp file DOCX mẫu cho từng loại biên bản. Mẫu chứa các trường `{{...}}` và vòng lặp bảng kết quả. Phần mềm kiểm tra mẫu có đủ trường bắt buộc trước khi nhận. Khi nạp mẫu mới, mẫu cũ cùng loại được tắt nhưng vẫn lưu.
 
 ![Mẫu biên bản](img/08-quan-tri-mau.png)
 
-### 8.5. Nhắc hạn
+### 9.6. Nhắc hạn
 
 Mỗi ngày phần mềm gửi email tới "Email nhận cảnh báo" của từng đơn vị:
 
@@ -233,15 +265,15 @@ Công tắc **Gửi email nhắc hạn** bật hoặc tắt toàn bộ email. M�
 
 ![Cài đặt nhắc hạn](img/10-quan-tri-nhac-han.png)
 
-### 8.6. Nạp dữ liệu
+### 9.7. Nạp dữ liệu
 
 Dùng khi chuyển dữ liệu từ file Excel cũ. Chọn file JSON do công cụ chuyển đổi tạo ra, xem tóm tắt số dòng từng bảng rồi bấm **Nạp lên hệ thống**. Có thể gắn file PDF có sẵn trên Google Drive vào biên bản đã nạp.
 
-## 9. Câu hỏi thường gặp
+## 10. Câu hỏi thường gặp
 
 **Không thấy dụng cụ của đơn vị?** Kiểm tra vai trò, đơn vị (người quản lý DCAT) hoặc phân công thí nghiệm (người thí nghiệm) trong Quản trị.
 
-**Bấm Hoàn tất báo thiếu mẫu?** Quản trị cần nạp mẫu biên bản cho loại đó (mục 8.4).
+**Bấm Hoàn tất báo thiếu mẫu?** Quản trị cần nạp mẫu biên bản cho loại đó (mục 9.5).
 
 **Không nhận được email nhắc hạn?** Kiểm tra công tắc ở Quản trị → Nhắc hạn, email đơn vị ở Danh mục, và thư mục Thư rác.
 

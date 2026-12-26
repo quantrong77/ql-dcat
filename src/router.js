@@ -16,6 +16,9 @@ export function parseRoute(hash = '') {
   if (path === '/hien-truong') return { name: 'hientruong', params: {} };
   match = path.match(/^\/tra-cuu\/([^/]+)$/);
   if (match) return { name: 'tracuu', params: { id: safeDecode(match[1]) } };
+  if (path === '/tieu-chuan') return { name: 'tieuchuan', params: {} };
+  match = path.match(/^\/tieu-chuan\/([^/]+)$/);
+  if (match) return { name: 'tieuchuan', params: { loai: safeDecode(match[1]) } };
   if (path === '/quan-tri') return { name: 'quantri', params: {} };
   return { name: 'notfound', params: {} };
 }

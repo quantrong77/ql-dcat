@@ -36,6 +36,10 @@ beforeEach(() => {
     handleBienDongList: vi.fn(() => ({})),
     handleBienDongSave: vi.fn(() => ({})),
     handleDanhMucAll: vi.fn(() => ({})),
+    handleStandardList: vi.fn(() => []),
+    handleStandardFile: vi.fn(() => ({})),
+    handleStandardSave: vi.fn(() => []),
+    handleStandardDelete: vi.fn(() => []),
     handleDonViQLSave: vi.fn(() => ({})),
     handleDonViTNSave: vi.fn(() => ({})),
     handleLoaiDCSave: vi.fn(() => ({})),
@@ -95,6 +99,14 @@ describe('dispatch_', () => {
   });
   it('lets admins run admin actions', () => {
     expect(dispatch_({ action: 'users.list', idToken: 'admin-token' })).toEqual({ ok: true, data: ['list'] });
+  });
+  it('lets everyone read standards but only admins change them', () => {
+    expect(dispatch_({ action: 'tieuchuan.list', idToken: 'ql-token' }).ok).toBe(true);
+    expect(dispatch_({ action: 'tieuchuan.file', idToken: 'ntn-token', payload: { id: 'TC-1' } }).ok).toBe(true);
+    expect(dispatch_({ action: 'tieuchuan.save', idToken: 'ntn-token' }).error.code).toBe('FORBIDDEN');
+    expect(dispatch_({ action: 'tieuchuan.delete', idToken: 'ql-token' }).error.code).toBe('FORBIDDEN');
+    expect(dispatch_({ action: 'tieuchuan.save', idToken: 'admin-token' }).ok).toBe(true);
+    expect(globalThis.handleStandardSave).toHaveBeenCalledTimes(1);
   });
   it('passes app errors through and hides internal errors', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});

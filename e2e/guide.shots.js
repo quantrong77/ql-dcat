@@ -81,6 +81,37 @@ test('ảnh hướng dẫn', async ({ browser }) => {
   await admin.getByRole('tab', { name: 'Nhắc hạn' }).click();
   await admin.waitForTimeout(500);
   await shot(admin, '10-quan-tri-nhac-han');
+
+  // Tra cứu tiêu chuẩn: Quản trị nạp qua giao diện (file PDF giả), rồi xem theo loại.
+  const fakePdf = (t) => ({ name: `${t}.pdf`, mimeType: 'application/pdf', buffer: Buffer.from(`%PDF-1.4 ${t}`) });
+  await admin.goto('/#/tieu-chuan');
+  await expect(admin.getByText('Chưa có tiêu chuẩn nào.')).toBeVisible();
+  const addStandard = async (file, ten, soHieu, loai, note = '') => {
+    await admin.getByRole('button', { name: 'Nạp tiêu chuẩn' }).first().click();
+    const form = admin.locator('[data-form="tc"]');
+    await form.locator('[name="file"]').setInputFiles(fakePdf(file));
+    await form.locator('[name="ten"]').fill(ten);
+    await form.locator('[name="so_hieu"]').fill(soHieu);
+    for (const l of loai) await form.getByLabel(l, { exact: true }).check();
+    if (note) await form.locator('[name="ghi_chu"]').fill(note);
+    return form;
+  };
+  await addStandard('gang-ung', 'Găng và ủng cách điện, yêu cầu kỹ thuật', 'TCVN 8084:2009', ['Găng cách điện', 'Ủng cách điện'], 'Thử điện áp xoay chiều, đo dòng rò.');
+  await admin.waitForTimeout(200);
+  await shot(admin, '22-tieu-chuan-nap');
+  await admin.locator('[data-form="tc"]').getByRole('button', { name: 'Nạp tiêu chuẩn' }).click();
+  await expect(admin.getByText('Đã lưu Găng và ủng cách điện, yêu cầu kỹ thuật.')).toBeVisible();
+  await (await addStandard('sao', 'Sào cách điện, quy trình kiểm định', 'QT-KĐ-01', ['Sào cách điện'])).getByRole('button', { name: 'Nạp tiêu chuẩn' }).click();
+  await expect(admin.locator('.tc-item')).toHaveCount(3);
+  await admin.evaluate(() => window.scrollTo(0, 0));
+  await shot(admin, '21-tieu-chuan');
+
+  await admin.goto('/#/quan-tri');
+  await admin.getByRole('tab', { name: 'Chu kỳ thí nghiệm' }).click();
+  await expect(admin.locator('.ck-table')).toBeVisible();
+  await admin.getByLabel('Chu kỳ Găng cách điện (tháng)').fill('12');
+  await admin.waitForTimeout(200);
+  await shot(admin, '23-quan-tri-chu-ky');
   await admin.close();
 
   const ntn = await ctx.newPage();
