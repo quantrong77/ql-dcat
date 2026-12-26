@@ -3,7 +3,8 @@
 import { escapeHtml as esc } from '../util/html.js';
 import { fmtDate, localToday, normalizeText } from './thietbi.js';
 import { readSignedPdf } from '../docgen/signed.js';
-import { clockText, editorContext, setSaveStatus, setTopbarContext } from '../components/topbar.js';
+import { BB_SHORT, clockText, editorContext, guideLink, setSaveStatus, setTopbarContext } from '../components/topbar.js';
+import { addReason, COMPACT_QUERY, entryMarkup, isCompact, missingReason, nextTodo, quickFill } from './entry.js';
 import {
   base64ToBytes, bytesToBase64, certValidUntil, DOCX_MIME, generateBienBanDocx, generateGiayCnDocx, giayCnName, pickSaveTarget, docName, polesNeedingCert, qrDataUrl, zipFiles
 } from '../docgen/index.js';
@@ -259,7 +260,33 @@ function issueFormMarkup(state) {
     <button class="btn btn-secondary" type="button" data-act="issue-cancel">Hủy</button></form>`;
 }
 
+/** Đang mở giao diện thẻ (điện thoại, biên bản nháp được sửa). */
+export const entryMode = (state, user) => Boolean(state.compact && state.bb && state.draft
+  && canWrite(user, state.bb.bienBan.loai_bb) && state.bb.bienBan.trang_thai === 'nhap');
+
+function genSummary(d = {}) {
+  return [d.ngay_tn ? fmtDate(d.ngay_tn) : '', d.nhiet_do ? `${d.nhiet_do} °C` : '', d.do_am ? `${d.do_am} %` : '', d.ly_do || '']
+    .filter(Boolean).join(' · ') || 'Chưa nhập';
+}
+
+function entryEditorMarkup(state, user) {
+  const bb = state.bb.bienBan;
+  const items = state.draft.items;
+  if (state.active == null || state.active >= items.length) state.active = nextTodo(items, -1);
+  const saved = state.dirty ? 'Chưa lưu' : `Đã lưu${clockText(state.savedAt || bb.updated_at) ? ' ' + clockText(state.savedAt || bb.updated_at) : ''}`;
+  return entryMarkup({
+    items, cols: COLUMNS[bb.loai_bb] || [], labels: FIELD_LABEL, loaiName: (ma) => loaiName(state.danhMuc, ma),
+    title: BB_SHORT[bb.loai_bb] || BB_TYPES[bb.loai_bb] || bb.loai_bb, dirty: state.dirty, unit: unitName(state.danhMuc, bb.don_vi_ql), saveText: saved,
+    backHash: '#/ban-hanh', guideHref: guideLink('7. Hiện trường (điện thoại)'),
+    active: state.active, filter: state.filter, genOpen: state.genOpen, sheet: state.sheet, quick: state.quick,
+    genSummary: genSummary(state.draft), headHtml: headerMarkup(state, true), pickerHtml: pickerMarkup(state),
+    dexuatHtml: deXuatMarkup(state, user, true), issueHtml: state.issue ? issueFormMarkup(state) : '', notice: state.notice,
+    openDx: (state.bb.deXuat || []).filter((d) => d.trang_thai === 'moi').length, tally: tally(items)
+  });
+}
+
 function editorMarkup(state, user) {
+  if (entryMode(state, user)) return entryEditorMarkup(state, user);
   const bb = state.bb.bienBan;
   const writable = canWrite(user, bb.loai_bb);
   const editable = writable && bb.trang_thai === 'nhap';
@@ -292,7 +319,17 @@ export function render(el, params = {}, { user = {}, call } = {}, opts = {}) {
   };
   const state = {
     list: [], danhMuc: {}, filters: { trang_thai: options.onlyDraft ? 'nhap' : '' }, visible: 50, notice: '',
-    bb: null, draft: null, dirty: false, picker: false, tools: null, pickQ: '', issue: null, signed: null, busy: false, savedAt: ''
+    bb: null, draft: null, dirty: false, picker: false, tools: null, pickQ: '', issue: null, signed: null, busy: false, savedAt: '',
+    compact: isCompact(), active: null, filter: 'all', genOpen: false, sheet: false, quick: null
+  };
+  /** Trạng thái lưu: header chung và header gọn của màn nhập trên điện thoại. */
+  const saveStatus = (kind, at = '') => {
+    setSaveStatus(kind, at);
+    const e = el.querySelector('[data-ent-save]');
+    if (e && kind) {
+      e.textContent = { saved: `Đã lưu${at ? ' ' + at : ''}`, dirty: 'Chưa lưu', saving: 'Đang lưu…', error: 'Chưa lưu được' }[kind];
+      e.classList.toggle('ent-dirty', kind !== 'saved');
+    }
   };
   const page = (inner) => { el.innerHTML = `<section class="page bb-page">${inner}</section>`; };
   /** Header: loại biên bản, đơn vị, ngày thí nghiệm và trạng thái lưu của biên bản đang mở. */
@@ -303,16 +340,36 @@ export function render(el, params = {}, { user = {}, call } = {}, opts = {}) {
       loai_bb: bb.loai_bb, donVi: unitName(state.danhMuc, bb.don_vi_ql), ngayTn: fmtDate(bb.ngay_tn), trangThai: BB_STATE[statusOf(bb)] || ''
     }), bb.id);
     const editable = canWrite(user, bb.loai_bb) && bb.trang_thai === 'nhap';
-    setSaveStatus(editable ? (state.dirty ? 'dirty' : 'saved') : null, clockText(state.savedAt || bb.updated_at));
+    saveStatus(editable ? (state.dirty ? 'dirty' : 'saved') : null, clockText(state.savedAt || bb.updated_at));
   };
-  const paint = () => { page(state.bb ? editorMarkup(state, user) : listMarkup(state, user, options)); syncTopbar(); };
+  const paint = () => {
+    page(state.bb ? editorMarkup(state, user) : listMarkup(state, user, options));
+    document.body.classList.toggle('entry-mode', entryMode(state, user));
+    syncTopbar();
+  };
+  /** Sau khi chọn kết quả: cuộn tới thẻ đang mở, đưa con trỏ vào ô số còn trống (hoặc nút Đạt). */
+  const focusActive = () => {
+    const card = el.querySelector('.ent-active');
+    if (!card) return;
+    const reduce = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    card.scrollIntoView?.({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
+    const target = [...card.querySelectorAll('input[inputmode="decimal"]')].find((x) => !x.value) || card.querySelector('.ent-yes');
+    target?.focus({ preventScroll: true });
+  };
+  const mq = globalThis.matchMedia?.(COMPACT_QUERY);
+  const onMq = () => {
+    if (!el.isConnected) { mq.removeEventListener?.('change', onMq); return; }
+    state.compact = mq.matches;
+    if (state.bb) paint();
+  };
+  mq?.addEventListener?.('change', onMq);
   const setNotice = (text) => {
     state.notice = text;
     const n = el.querySelector('[data-notice], .tool-notice');
     if (n) n.textContent = text;
   };
   const markDirty = () => {
-    if (!state.dirty) setSaveStatus('dirty');
+    if (!state.dirty) saveStatus('dirty');
     state.dirty = true;
     const d = el.querySelector('[data-dirty]');
     if (d) d.textContent = 'Có thay đổi chưa lưu';
@@ -339,16 +396,17 @@ export function render(el, params = {}, { user = {}, call } = {}, opts = {}) {
     state.savedAt = '';
     state.issue = null;
     state.signed = null;
+    state.active = null; state.filter = 'all'; state.genOpen = false; state.sheet = false; state.quick = null;
   };
   const saveDraft = async () => {
-    setSaveStatus('saving');
+    saveStatus('saving');
     try {
       state.bb = await call('bienban.save', savePayload(state.bb.bienBan.id, state.draft));
-    } catch (e) { setSaveStatus('error'); throw e; }
+    } catch (e) { saveStatus('error'); throw e; }
     state.draft = draftFrom(state.bb);
     state.dirty = false;
     state.savedAt = new Date().toISOString();
-    setSaveStatus('saved', clockText(state.savedAt));
+    saveStatus('saved', clockText(state.savedAt));
   };
   const issueCerts = async () => {
     const need = polesNeedingCert(state.bb);
@@ -406,7 +464,45 @@ export function render(el, params = {}, { user = {}, call } = {}, opts = {}) {
       if (state.dirty && !confirm('Biên bản có thay đổi chưa lưu. Rời trang?')) e.preventDefault();
       return;
     }
-    if (act === 'remove') { state.draft.items.splice(i, 1); state.dirty = true; paint(); return; }
+    if (act === 'remove') { state.draft.items.splice(i, 1); state.dirty = true; state.active = null; paint(); return; }
+    if (act === 'kq') {
+      const it = state.draft.items[i];
+      it.ket_qua = b.dataset.v;
+      state.dirty = true;
+      if (b.dataset.v === 'dat') state.active = nextTodo(state.draft.items, i);
+      else state.active = i;
+      paint();
+      if (b.dataset.v === 'dat') focusActive();
+      else el.querySelector('.ent-active textarea')?.focus();
+      return;
+    }
+    if (act === 'open-card') { state.active = i; paint(); focusActive(); return; }
+    if (act === 'next') {
+      const k = missingReason([state.draft.items[state.active]]) === 0 ? -1 : nextTodo(state.draft.items, state.active);
+      if (k === -1) { setNotice('Ghi nguyên nhân không đạt trước khi sang dụng cụ khác.'); el.querySelector('.ent-active textarea')?.focus(); return; }
+      state.active = k; paint(); focusActive(); return;
+    }
+    if (act === 'reason') {
+      const it = state.draft.items[i];
+      it.nguyen_nhan = addReason(it.nguyen_nhan, b.dataset.v);
+      const ta = el.querySelector(`.ent-active textarea[data-i="${i}"]`);
+      if (ta) ta.value = it.nguyen_nhan;
+      markDirty(); return;
+    }
+    if (act === 'filter') { state.filter = b.dataset.v; paint(); return; }
+    if (act === 'gen') { state.genOpen = !state.genOpen; paint(); if (state.genOpen) el.querySelector('[data-head] input')?.focus(); return; }
+    if (act === 'sheet') { state.sheet = true; paint(); el.querySelector('.ent-sheet input')?.focus(); return; }
+    if (act === 'sheet-close') { state.sheet = false; paint(); el.querySelector('[data-act="sheet"]')?.focus(); return; }
+    if (act === 'sheet-fill') {
+      const values = {};
+      el.querySelectorAll('[data-quick]').forEach((inp) => { values[inp.dataset.quick] = inp.value; });
+      state.quick = values;
+      const n = quickFill(state.draft.items, values, Boolean(el.querySelector('[data-quick-pass]')?.checked));
+      state.sheet = false; state.active = null;
+      if (n) state.dirty = true;
+      state.notice = n ? `Đã điền nhanh cho ${n} dụng cụ.` : 'Không có dụng cụ nào chưa nhập.';
+      paint(); return;
+    }
     if (act === 'all-pass') { state.draft.items.forEach((it) => { it.ket_qua = 'dat'; }); state.dirty = true; paint(); return; }
     if (act === 'bulk') {
       el.querySelectorAll('[data-bulk]').forEach((inp) => {
@@ -442,6 +538,13 @@ export function render(el, params = {}, { user = {}, call } = {}, opts = {}) {
       return;
     }
     if (act === 'issue-open') {
+      if (entryMode(state, user)) {
+        const miss = missingReason(state.draft.items);
+        if (miss !== -1) {
+          state.active = miss; state.notice = `Dụng cụ ${miss + 1} không đạt nhưng chưa ghi nguyên nhân.`;
+          paint(); el.querySelector('.ent-active textarea')?.focus(); return;
+        }
+      }
       if (b.dataset.openDx && !confirm(`Còn ${b.dataset.openDx} đề xuất hiệu chỉnh chưa xử lý. Vẫn hoàn tất?`)) return;
       run(b, async () => {
         if (state.dirty) await saveDraft();

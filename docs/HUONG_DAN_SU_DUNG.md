@@ -222,9 +222,20 @@ File được lưu vào thư mục `Bien ban cu/<năm>` trên Drive.
 
 ## 7. Hiện trường (điện thoại)
 
-Trang **Hiện trường** dành cho thí nghiệm tại chỗ trên điện thoại. Chỉ hiện các biên bản nháp. Mỗi dụng cụ là một thẻ gồm các ô nhập giá trị đo, ô chọn **Kết quả** (Đạt/Không đạt) và nguyên nhân không đạt. Các nút Lưu nháp, Hoàn tất luôn ở cuối màn hình.
+Trang **Hiện trường** dành cho thí nghiệm tại chỗ trên điện thoại và chỉ hiện các biên bản nháp. Khi mở một biên bản nháp trên điện thoại (ở trang Hiện trường hoặc Ban hành), màn hình chuyển sang chế độ nhập gọn:
+
+- **Header gọn**: nút quay lại danh sách, loại biên bản, đơn vị và trạng thái lưu (chấm xanh: đã lưu; chấm vàng: chưa lưu). Nút **⋮** chứa Tải DOCX nháp, Hướng dẫn và Xóa nháp. Thanh khẩu hiệu, thanh menu dưới và chân trang tạm ẩn để có thêm chỗ nhập.
+- **Tiến độ**: "Đã nhập x/y dụng cụ", thanh màu (xanh: đạt, đỏ: không đạt) và nút lọc **Tất cả / Chưa nhập / Không đạt**.
+- **Thông tin chung** (ngày, lý do, nhiệt độ, độ ẩm, người ký…) thu thành một dòng; bấm **Sửa** để mở.
+- **Mỗi dụng cụ một thẻ.** Thẻ đang nhập có nhãn phía trên ô nhập; ô điện trở và dòng rò mở bàn phím số. Bấm nút lớn **Đạt** hoặc **Không đạt**. Chọn Đạt thì phần mềm tự chuyển sang dụng cụ chưa nhập tiếp theo. Dụng cụ đã nhập thu lại một dòng (mã, số đo, kết quả); bấm vào để sửa lại.
+- **Không đạt**: thẻ chuyển đỏ, ô **Nguyên nhân không đạt** hiện ra và bắt buộc; bấm các gợi ý bên dưới để điền nhanh rồi sửa thêm nếu cần. Bấm **Tiếp: dụng cụ N** để sang dụng cụ khác.
+- **Thanh thao tác ở cuối màn hình**: nút **Điền nhanh** (cây đũa) mở bảng điền chung *kiểm tra bên ngoài* và *điện áp/thời gian* cho các dụng cụ chưa nhập, chỉ điền vào ô còn trống, có thể đánh dấu Đạt luôn; **Lưu nháp**; nút **Hoàn tất** ghi còn bao nhiêu dụng cụ chưa nhập, nhập đủ thì chuyển xanh thành **Hoàn tất, trình ký**. Phần mềm không cho hoàn tất khi còn dụng cụ không đạt chưa ghi nguyên nhân.
 
 ![Hiện trường trên điện thoại](img/16-hien-truong-dien-thoai.png)
+
+![Dụng cụ không đạt](img/28-hien-truong-khong-dat.png)
+
+Trên máy tính, trang Ban hành vẫn dùng bảng như cũ.
 
 Nên bấm **Lưu nháp** thường xuyên khi sóng yếu. Nếu lưu không được, phần mềm báo lỗi; không tải lại trang, chờ có sóng rồi bấm lưu lại.
 

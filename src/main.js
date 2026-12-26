@@ -43,6 +43,7 @@ function handleSignOut() {
 
 async function renderRoute(notice = '') {
   const seq = ++renderSeq;
+  document.body.classList.remove('entry-mode');
   if (!API_URL) return renderMessage('Chưa cấu hình máy chủ', 'Thiếu địa chỉ máy chủ (VITE_API_URL). Liên hệ quản trị viên.');
 
   if (!getIdToken()) {

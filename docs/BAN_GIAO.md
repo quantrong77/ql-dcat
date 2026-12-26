@@ -183,7 +183,7 @@ Quy tắc khi sửa mã:
 
 | Đường dẫn | Nội dung |
 |---|---|
-| `src/pages/` | Các trang: dashboard, thietbi, kehoach, banhanh (cả Hiện trường), napbienban, tieuchuan (tra cứu tiêu chuẩn), quantri, danhmuc, chuky (chu kỳ thí nghiệm, tính lại hạn), maubienban, nhachan, napdulieu, tracuu |
+| `src/pages/` | Các trang: dashboard, thietbi, kehoach, banhanh (cả Hiện trường; trên điện thoại màn nhập dạng thẻ ở `entry.js`), gioithieu, napbienban, tieuchuan (tra cứu tiêu chuẩn), quantri, danhmuc, chuky (chu kỳ thí nghiệm, tính lại hạn), maubienban, nhachan, napdulieu, tracuu |
 | `src/docgen/` | Điền mẫu DOCX, giấy CN, QR, lưu file |
 | `src/import/` | Đọc biên bản cũ DOCX/PDF |
 | `src/report/` | Thống kê, biểu đồ, thanh giá treo mũ (`rack.js`), xuất Excel |
