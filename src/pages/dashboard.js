@@ -192,6 +192,8 @@ function bindTips(root) {
 
 export function render(el, params, { user, call }) {
   const scope = user.scope === '*' ? 'Tất cả đơn vị' : `${user.scope.length} đơn vị quản lý`;
+  // Tổng quan nhiều biểu đồ, thanh giá dài: dùng bề rộng lớn hơn các trang khác, lề hai bên hẹp hơn.
+  el.closest('.content')?.classList.add('content-wide');
   el.innerHTML = `<h1 class="sr-only">Tổng quan</h1>
     <div data-rack><p role="status" class="muted">Đang tải tiến độ thí nghiệm theo đơn vị…</p></div>
     <div data-alert><p role="status" class="muted">Đang kiểm tra hạn thí nghiệm…</p></div>
