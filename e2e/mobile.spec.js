@@ -90,6 +90,14 @@ test('điện thoại: thanh dưới 5 mục, trang Thêm, bảng lọc dụng c
   await expect(page.locator('.more-foot')).toContainText('Công ty Truyền tải điện 3');
   await page.getByRole('link', { name: /Tiêu chuẩn/ }).click();
   await expect(nav.getByRole('link', { name: 'Thêm' })).toHaveClass(/nav-in/);
+  // Tổng quan: khung tiến độ nhiều đơn vị không làm trang tràn ngang (nhãn ẩn nằm trong vùng cuộn).
+  await page.goto('/#/');
+  await page.locator('.rack-unit').first().waitFor();
+  await page.evaluate(() => {
+    const ul = document.querySelector('.rack-units');
+    for (let i = 0; i < 12; i++) ul.append(ul.firstElementChild.cloneNode(true));
+    document.querySelector('.rack-bus').style.setProperty('--cols', '14');
+  });
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(1);
 });

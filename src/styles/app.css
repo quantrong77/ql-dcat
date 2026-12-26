@@ -152,7 +152,7 @@ h1 { margin: 0 0 12px; font-size: clamp(1.5rem, 3vw, 2rem); }
 .rack-bus-head span:first-child { white-space: nowrap; }
 .rack-bus-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 8px; font-size: .88rem; font-weight: 600; }
 .rack-sum { font: 600 .95rem var(--font-code); color: var(--muted); white-space: nowrap; }
-.rack-scroll { overflow-x: auto; padding-bottom: 4px; }
+.rack-scroll { position: relative; overflow-x: auto; padding-bottom: 4px; }
 .rack-inner { min-width: calc(var(--cols) * 40px); }
 .rack-bar { display: flex; align-items: flex-start; height: 8px; }
 .rack-bar span:first-child, .rack-bar span:last-child { width: 6px; height: 20px; border-radius: 2px; background: var(--ink-2); }
@@ -1089,4 +1089,13 @@ body:has(.bb-actions) .btt { bottom: calc(96px + var(--foot-h)); }
   .u-row .u-name { font: 600 .98rem var(--font-ui); letter-spacing: 0; }
   .u-row .role-list { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
   .page > .btn, .page > p > .btn { min-height: 44px; }
+}
+/* Tổng quan trên điện thoại: khung tiến độ không tràn khi nhiều đơn vị hoặc tên dài */
+@media (max-width: 760px) {
+  .rack { overflow: hidden; }
+  .rack-buses { gap: 16px; }
+  .rack-bus { flex: 1 1 100%; max-width: 100%; }
+  .rack-bus-head { flex-wrap: wrap; row-gap: 2px; }
+  .rack-bus-head span:first-child { white-space: normal; min-width: 0; }
+  .rack .table-wrap, .viz-card .table-wrap { max-width: 100%; overflow-x: auto; }
 }
