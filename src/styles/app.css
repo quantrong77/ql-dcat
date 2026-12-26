@@ -1170,3 +1170,15 @@ body:has(.bb-actions) .btt { bottom: calc(96px + var(--foot-h)); }
 .gd-pv-tem .gd-rack { left: 6px; right: 6px; top: 52px; height: 24px; background: #fff; border: 1px solid var(--line); border-radius: 3px; }
 @media (max-width: 760px) { .gd-opt { grid-template-columns: 96px 1fr; } .gd-pv { width: 96px; height: 64px; } }
 .admin-form .gd-options { border: 0; padding: 0; background: none; }
+
+/* Tủ dụng cụ (1.25.0): mỗi loại một kệ, đầu kệ đếm số lượng theo tình trạng; mỗi loại sào một khoang. */
+.cab-shelf-head { flex-wrap: wrap; align-items: center; gap: 4px 10px; justify-content: flex-start; }
+.cab-shelf-name { margin: 0; font-size: .9rem; font-weight: 700; color: var(--ink); }
+.cab-shelf-head .cab-n { color: var(--brand-900); }
+.cab-cnts { margin-left: auto; display: inline-flex; flex-wrap: wrap; gap: 4px 10px; }
+.cab-cnt { display: inline-flex; align-items: center; gap: 4px; font-family: var(--font-code); font-size: .92rem; font-weight: 600; color: var(--ink-2); }
+.cab-tall-bays { display: flex; gap: 10px; align-items: stretch; max-width: 560px; overflow-x: auto; }
+.cab-tall-bays .cab-tall-bay { flex: 1 0 auto; min-width: 150px; }
+.cab-tall-bay .cab-shelf-head { flex-direction: column; align-items: flex-start; }
+.cab-tall-bay .cab-cnts { margin-left: 0; }
+@media (max-width: 760px) { .cab-grid { grid-template-columns: minmax(0, 1fr); } .cab-tall-bays { max-width: none; } .cab-tall-bay .cab-shelf-head { flex-direction: row; align-items: center; } .cab-tall-bay .cab-cnts { margin-left: auto; } }

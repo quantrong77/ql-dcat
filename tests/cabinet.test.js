@@ -45,10 +45,21 @@ describe('icons and documents', () => {
 
 describe('cabinetMarkup', () => {
   const tools = [tool(), tool({ id: 'DC-2', ma_hieu: 'S-01', loai: 'SAO_CD' }), tool({ id: 'DC-3', ma_hieu: '<b>x</b>', loai: 'KHOA_CN' })];
-  it('puts poles in the tall bay and others on shelves', () => {
-    const g = cabinetGroups(tools);
-    expect(g.tall.map((x) => x.t.id)).toEqual(['DC-2']);
-    expect(g.shelves.map((s) => s.ten)).toEqual(['Găng cách điện', 'Dây an toàn, khóa chống ngã, hộp chống rơi']);
+  it('mỗi loại một kệ theo thứ tự danh mục, sào vào khoang cao, đếm theo tình trạng', () => {
+    const more = [...tools, tool({ id: 'DC-4', ma_hieu: 'G-10', ngay_tn_tiep: '2026-12-01' }), tool({ id: 'DC-5', ma_hieu: 'G-02', trang_thai: 'khong_dat' }), tool({ id: 'DC-6', ma_hieu: 'X-1', loai: 'LA' })];
+    const g = cabinetGroups(more, dm.loaiDc, today);
+    expect(g.tall.map((x) => [x.ten, x.items.map((i) => i.t.id)])).toEqual([['Sào cách điện', ['DC-2']]]);
+    expect(g.shelves.map((s) => s.ten)).toEqual(['Găng cách điện', 'Khóa chống ngã', 'LA']);
+    const gang = g.shelves[0];
+    expect(gang.items.map((i) => i.t.ma_hieu)).toEqual(['G-01', 'G-02', 'G-10']);
+    expect(gang.counts).toEqual({ ok: 1, bad: 1, over: 1 });
+    const el = document.createElement('div');
+    el.innerHTML = cabinetMarkup(more, dm, { unitName: 'A', today });
+    const head = el.querySelector('.cab-shelf .cab-shelf-head');
+    expect(head.querySelector('.cab-shelf-name').textContent).toBe('Găng cách điện');
+    expect(head.querySelector('.cab-n').textContent).toBe('3 cái');
+    expect(head.querySelector('.cab-cnts').getAttribute('aria-label')).toBe('1 còn hạn, 1 quá hạn, 1 không đạt');
+    expect(el.querySelectorAll('.cab-shelf:not(.cab-tall-bay)')).toHaveLength(3);
   });
   it('renders clickable tools with status, code and report badge, escaping text', () => {
     const el = document.createElement('div');

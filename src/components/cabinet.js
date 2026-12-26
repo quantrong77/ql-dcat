@@ -27,25 +27,40 @@ export function docKind(t = {}, loai = {}) {
   return String(loai.mau_bien_ban || '').startsWith('BBKD') ? 'BBKĐ' : 'BBTN';
 }
 
-/** Ngăn tủ: găng; ủng và bút; dây, khóa, hộp chống rơi; thảm, ghế; loại khác. Sào dựng ở ngăn cao. */
-const SHELVES = [
-  ['Găng cách điện', (k) => k === 'GANG' || k === 'GANG_HT'],
-  ['Ủng cách điện, bút thử điện', (k) => k === 'UNG' || k === 'BUT'],
-  ['Dây an toàn, khóa chống ngã, hộp chống rơi', (k) => k === 'DAY' || k === 'KHOA' || k === 'HOP'],
-  ['Thảm, ghế cách điện', (k) => k === 'THAM' || k === 'GHE']
-];
-
-export function cabinetGroups(tools = []) {
-  const withKind = tools.map((t) => ({ t, kind: iconKind(t) }));
-  const used = new Set();
-  const shelves = SHELVES.map(([ten, test]) => {
-    const items = withKind.filter((x) => !isTall(x.kind) && test(x.kind));
-    items.forEach((x) => used.add(x));
-    return { ten, items };
+/**
+ * Kệ tủ: mỗi loại dụng cụ một kệ, theo thứ tự danh mục loại (loại không có trong danh mục xếp sau, theo mã).
+ * Sào dựng ở khoang cao, mỗi loại sào một khoang. Mỗi kệ kèm số lượng theo tình trạng.
+ */
+export function cabinetGroups(tools = [], loaiDc = [], today) {
+  const order = new Map(loaiDc.map((l, i) => [l.ma, i]));
+  const names = new Map(loaiDc.map((l) => [l.ma, l.ten]));
+  const byType = new Map();
+  tools.forEach((t) => {
+    const ma = String(t.loai || '');
+    if (!byType.has(ma)) byType.set(ma, []);
+    byType.get(ma).push({ t, kind: iconKind(t) });
   });
-  const rest = withKind.filter((x) => !isTall(x.kind) && !used.has(x));
-  if (rest.length) shelves.push({ ten: 'Dụng cụ khác', items: rest });
-  return { shelves: shelves.filter((s) => s.items.length), tall: withKind.filter((x) => isTall(x.kind)) };
+  const groups = [...byType.entries()].map(([ma, items]) => {
+    items.sort((x, y) => String(x.t.ma_hieu).localeCompare(String(y.t.ma_hieu), 'vi', { numeric: true }));
+    const counts = {};
+    items.forEach(({ t }) => { const k = toolState(t, today).key; counts[k] = (counts[k] || 0) + 1; });
+    return { ma, ten: names.get(ma) || ma || 'Chưa rõ loại', items, counts, tall: items.every((x) => isTall(x.kind)) };
+  }).sort((x, y) => (order.has(x.ma) ? order.get(x.ma) : 1e6) - (order.has(y.ma) ? order.get(y.ma) : 1e6) || x.ma.localeCompare(y.ma));
+  return { shelves: groups.filter((g) => !g.tall), tall: groups.filter((g) => g.tall) };
+}
+
+const COUNT_ORDER = ['ok', 'soon', 'over', 'bad', 'broken', 'new', 'off'];
+const COUNT_TEXT = { ok: 'còn hạn', soon: 'sắp đến hạn', over: 'quá hạn', bad: 'không đạt', broken: 'hư hỏng', new: 'chưa thí nghiệm', off: 'đã hủy' };
+
+/** Đầu kệ: tên loại, tổng số, số theo tình trạng (icon + số; trình đọc màn hình đọc cả chữ). */
+function shelfHead(g) {
+  const parts = COUNT_ORDER.filter((k) => g.counts[k]);
+  const text = parts.map((k) => `${g.counts[k]} ${COUNT_TEXT[k]}`).join(', ');
+  return `<div class="cab-shelf-head">
+      <h3 class="cab-shelf-name">${esc(g.ten)}</h3>
+      <span class="cab-n">${g.items.length} cái</span>
+      <span class="cab-cnts" role="img" aria-label="${esc(text)}">${parts.map((k) => `<span class="cab-cnt cab-${k}" title="${esc(`${g.counts[k]} ${COUNT_TEXT[k]}`)}">${statusIcon(k, 14)}${g.counts[k]}</span>`).join('')}</span>
+    </div>`;
 }
 
 function itemMarkup({ t, kind }, ctx, tall) {
@@ -67,13 +82,14 @@ const HELMET = '<svg width="24" height="24" viewBox="0 0 36 36" aria-hidden="tru
 /** Tủ dụng cụ: tools đã lọc của một đơn vị; danhMuc để lấy tên loại, mẫu biên bản. */
 export function cabinetMarkup(tools = [], danhMuc = {}, { unitName = '', selected = '', today } = {}) {
   const ctx = { today, selected, types: Object.fromEntries((danhMuc.loaiDc || []).map((l) => [l.ma, l])) };
-  const { shelves, tall } = cabinetGroups(tools);
-  const shelf = (s) => `<div class="cab-shelf"><div class="cab-shelf-head"><span>${esc(s.ten)}</span><span class="cab-n">${s.items.length}</span></div><div class="cab-row">${s.items.map((x) => itemMarkup(x, ctx, false)).join('')}</div><div class="cab-board" aria-hidden="true"></div></div>`;
+  const { shelves, tall } = cabinetGroups(tools, danhMuc.loaiDc || [], today);
+  const shelf = (g) => `<section class="cab-shelf" aria-label="${esc(`${g.ten}, ${g.items.length} cái`)}">${shelfHead(g)}<div class="cab-row">${g.items.map((x) => itemMarkup(x, ctx, false)).join('')}</div><div class="cab-board" aria-hidden="true"></div></section>`;
+  const bay = (g) => `<section class="cab-shelf cab-tall-bay" aria-label="${esc(`${g.ten}, ${g.items.length} cái`)}">${shelfHead(g)}<div class="cab-row cab-row-tall">${g.items.map((x) => itemMarkup(x, ctx, true)).join('')}</div><div class="cab-board" aria-hidden="true"></div></section>`;
   const body = !tools.length
     ? '<p class="cab-empty">Không có dụng cụ phù hợp trong tủ.</p>'
     : `<div class="cab-grid${tall.length ? '' : ' cab-no-tall'}">
         <div class="cab-shelves">${shelves.map(shelf).join('') || '<div class="cab-shelf"><p class="cab-empty">Chỉ có sào trong tủ.</p></div>'}</div>
-        ${tall.length ? `<div class="cab-shelf cab-tall-bay"><div class="cab-shelf-head"><span>Sào</span><span class="cab-n">${tall.length}</span></div><div class="cab-row cab-row-tall">${tall.map((x) => itemMarkup(x, ctx, true)).join('')}</div><div class="cab-board" aria-hidden="true"></div></div>` : ''}
+        ${tall.length ? `<div class="cab-tall-bays">${tall.map(bay).join('')}</div>` : ''}
       </div>`;
   return `<section class="cab" aria-label="Tủ dụng cụ an toàn ${esc(unitName)}">
     <div class="cab-door cab-door-l" aria-hidden="true"></div><div class="cab-door cab-door-r" aria-hidden="true"></div>

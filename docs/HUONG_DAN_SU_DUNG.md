@@ -153,7 +153,8 @@ Bấm vào một dụng cụ để xem chi tiết: thông tin, lịch sử thí 
 
 Khi chọn một **Đơn vị**, trang hiện **Tủ dụng cụ** của đơn vị đó. Nút **Tủ dụng cụ | Bảng** chuyển qua lại với bảng danh sách.
 
-- Dụng cụ xếp theo ngăn: găng; ủng và bút thử điện; dây an toàn, khóa chống ngã, hộp chống rơi; thảm và ghế. Sào dựng ở ngăn cao bên phải.
+- Mỗi loại dụng cụ một kệ riêng (găng, ủng, bút thử điện, dây an toàn, khóa chống ngã, thảm, ghế…), theo thứ tự trong danh mục loại. Mỗi loại sào có một khoang cao riêng bên phải.
+- Đầu kệ ghi tên loại và số lượng (ví dụ "6 cái"), bên phải là số theo tình trạng kèm icon: còn hạn, sắp đến hạn, quá hạn, không đạt, hư hỏng, chưa thí nghiệm. Rê chuột vào từng số để xem tên tình trạng.
 - Mỗi dụng cụ có hình theo loại, thẻ mã hiệu, đèn màu tình trạng theo bảng màu ở mục 2 (xanh: đang sử dụng; vàng: đến hạn trong 30 ngày; cam: quá hạn; đỏ: không đạt; đỏ sẫm: hư hỏng; xám: chưa thí nghiệm) và nhãn biên bản **BBTN** hoặc **BBKĐ** (chưa có biên bản thì ghi "Chưa có BB").
 - Các ô thống kê, ô tìm kiếm và bộ lọc phía trên áp dụng cho cả tủ.
 - Bấm một dụng cụ để mở chi tiết: hình dụng cụ, hạn thí nghiệm tiếp (số ngày còn lại hoặc quá hạn, theo chu kỳ của loại), thông số, các biên bản và giấy chứng nhận. Đóng khung chi tiết bằng nút **X** ở góc phải hoặc phím Esc.
