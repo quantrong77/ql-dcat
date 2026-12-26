@@ -5,7 +5,7 @@ import { getBienBanList, getDanhMuc } from '../shared.js';
 import { currentPeriod, rackData, rackMarkup } from '../report/rack.js';
 import { fmtDate } from './thietbi.js';
 import { countBands, daysText } from './kehoach.js';
-import { STATUS, CAUSES, computeStats, yearsOf } from '../report/stats.js';
+import { STATUS, CAUSES, computeStats, periodProgress, progressPeriods, yearsOf } from '../report/stats.js';
 import { bars, columns, dataTable, figure, fmtNum, fmtPct, legend, stackedBars } from '../report/charts.js';
 import { xlsxBytes, XLSX_MIME } from '../report/xlsx.js';
 import { pickSaveTarget } from '../docgen/index.js';
@@ -74,8 +74,35 @@ function crossTable(tab, rowLabel, colLabel, firstHead) {
     ['Tổng', ...tab.cols.map((c) => tab.colTot[c]), tab.total]);
 }
 
+const PROG_SERIES = [
+  { key: 'dat', label: 'Đạt', color: STATUS[0].color },
+  { key: 'khong_dat', label: 'Không đạt', color: STATUS[1].color },
+  { key: 'con_lai', label: 'Chưa thí nghiệm', color: STATUS[3].color }
+];
+const cycleText = (m) => (!m ? '' : m % 12 ? `${m} tháng` : `${m / 12} năm`);
+export const PROG_HEAD = ['Loại', 'Chu kỳ', 'Phải thí nghiệm', 'Đã thí nghiệm', 'Đạt', 'Không đạt', 'Chưa thí nghiệm', 'Lượt thí nghiệm', 'Hoàn thành'];
+
+/** Tiến độ thí nghiệm theo đợt hoặc theo năm: chọn kỳ ngay trong khung. */
+export function progressMarkup(prog, periods, key, dm = {}) {
+  if (!periods?.list?.length) return '';
+  const p = periods.list.find((x) => x.key === key) || periods.list[0];
+  const loai = (ma) => loaiName(dm, ma);
+  const opts = (dot) => periods.list.filter((x) => x.dot === dot)
+    .map((x) => `<option value="${esc(x.key)}"${x.key === p.key ? ' selected' : ''}>${esc(x.label)}</option>`).join('');
+  const dots = opts(true);
+  const select = `<label class="prog-pick">Kỳ<select name="kyTn">${dots ? `<optgroup label="Theo đợt">${dots}</optgroup>` : ''}<optgroup label="Theo năm">${opts(false)}</optgroup></select></label>`;
+  const t = prog.total;
+  const sub = `${fmtDate(p.tu)} – ${fmtDate(p.den)}. Đã thí nghiệm ${fmtNum(t.da)}/${fmtNum(t.phai)} dụng cụ phải thí nghiệm (${fmtPct(t.ty_le, 0)}), ${fmtNum(t.luot)} lượt. Mỗi dụng cụ tính một lần; dụng cụ chu kỳ 6 tháng thí nghiệm 2 lần trong năm thì cột Lượt ghi 2.`;
+  return `<section class="viz-card viz-wide" data-fig="tien-do"><div class="prog-head"><h2>Tiến độ thí nghiệm theo đợt, năm</h2>${select}</div>
+    <p class="viz-sub">${esc(sub)}</p>${legend(PROG_SERIES)}
+    ${stackedBars(prog.rows.map((r) => ({ label: `${loai(r.loai)}${r.chu_ky ? ` (${cycleText(r.chu_ky)})` : ''}`, parts: r, total: r.phai })), PROG_SERIES)}
+    <details class="viz-details"><summary>Xem bảng số liệu</summary>${dataTable(PROG_HEAD,
+      prog.rows.map((r) => [loai(r.loai), cycleText(r.chu_ky), r.phai, r.da, r.dat, r.khong_dat, r.con_lai, r.luot, fmtPct(r.ty_le, 0)]),
+      ['Tổng', '', t.phai, t.da, t.dat, t.khong_dat, t.con_lai, t.luot, fmtPct(t.ty_le, 0)])}</details></section>`;
+}
+
 /** Toàn bộ phần biểu đồ, theo số liệu đã tính. */
-export function statsMarkup(st, dm = {}, ky = 'gan_nhat') {
+export function statsMarkup(st, dm = {}, ky = 'gan_nhat', progHtml = '') {
   const unit = (ma) => shortUnit(dm, ma);
   const loai = (ma) => loaiName(dm, ma);
   const o = st.overview;
@@ -112,7 +139,7 @@ export function statsMarkup(st, dm = {}, ky = 'gan_nhat') {
       st.failList.map((r) => [r.ma_hieu, unit(r.don_vi_ql), loai(r.loai), STATUS_TEXT[r.trang_thai] || r.trang_thai, fmtDate(r.ngay), r.nguyen_nhan || CAUSE_TEXT[r.nhom] || '']))}</details>` : ''}</section>`;
   const matrix = `<section class="viz-card viz-wide" data-fig="loai-don-vi"><h2>Số lượng dụng cụ theo loại và đơn vị</h2>
     ${st.unitType.total ? crossTable(st.unitType, (r) => unitFull(dm, r), loai, 'Đơn vị') : '<p class="muted">Không có dụng cụ.</p>'}</section>`;
-  return `${kpiMarkup(o)}<div class="viz-grid">${byUnit}${byType}${causes}${months}${fail}${matrix}</div>`;
+  return `${kpiMarkup(o)}<div class="viz-grid">${progHtml}${byUnit}${byType}${causes}${months}${fail}${matrix}</div>`;
 }
 
 /** Các sheet của file Excel báo cáo. */
@@ -144,6 +171,9 @@ export function reportSheets(st, dm = {}, meta = {}) {
     { name: 'Không đạt theo đơn vị', rows: cross(st.failTab) },
     { name: 'Danh sách không đạt', rows: [['Mã hiệu', 'Đơn vị', 'Loại', 'Tình trạng', 'Ngày', 'Nhóm nguyên nhân', 'Nguyên nhân'],
       ...st.failList.map((r) => [r.ma_hieu, unit(r.don_vi_ql), loai(r.loai), STATUS_TEXT[r.trang_thai] || r.trang_thai, fmtDate(r.ngay), CAUSE_TEXT[r.nhom] || '', r.nguyen_nhan])] },
+    ...(st.progress ? [{ name: 'Tiến độ đợt, năm', rows: [[`Kỳ: ${st.progress.period.label} (${fmtDate(st.progress.period.tu)} – ${fmtDate(st.progress.period.den)})`], PROG_HEAD,
+      ...st.progress.rows.map((r) => [loai(r.loai), cycleText(r.chu_ky), r.phai, r.da, r.dat, r.khong_dat, r.con_lai, r.luot, { pct: r.ty_le }]),
+      ['Tổng', '', st.progress.total.phai, st.progress.total.da, st.progress.total.dat, st.progress.total.khong_dat, st.progress.total.con_lai, st.progress.total.luot, { pct: st.progress.total.ty_le }]] }] : []),
     { name: 'Theo tháng', rows: [['Tháng', 'Đạt', 'Không đạt', 'Hư hỏng'], ...st.monthly.map((m) => [monthLabel(m.thang), m.dat, m.khong_dat, m.hu_hong])] }
   ];
 }
@@ -218,18 +248,32 @@ export function render(el, params, { user, call }) {
     <div class="dash-stats" data-stats>${skeleton(['tiles:4', 'chart'], 'Đang tải số liệu thống kê…')}</div>`;
   if (!call) return;
   const box = el.querySelector('[data-stats]');
-  const state = { f: { khoi: '', donVi: '', ky: 'gan_nhat' }, data: null, dm: {}, st: null };
+  const state = { f: { khoi: '', donVi: '', ky: 'gan_nhat' }, data: null, dm: {}, st: null, dots: [], kyTn: '' };
 
   const draw = () => {
     state.st = computeStats(state.data, state.f, state.dm.donViQl || []);
-    box.innerHTML = filtersMarkup(state.dm, yearsOf(state.data.results, state.data.events), state.f) +
-      `<div data-viz aria-live="polite">${statsMarkup(state.st, state.dm, state.f.ky)}</div>`;
-    if (isCompact()) foldFigures(box);
+    const years = yearsOf(state.data.results, state.data.events);
+    const periods = progressPeriods(state.dots, years, state.data.today || '');
+    if (!periods.list.some((p) => p.key === state.kyTn)) state.kyTn = periods.def;
+    const period = periods.list.find((p) => p.key === state.kyTn);
+    const ids = new Set(state.st.tools.map((t) => t.id));
+    const cycles = Object.fromEntries((state.dm.loaiDc || []).map((l) => [l.ma, l.chu_ky_thang]));
+    const prog = periodProgress(state.st.tools, (state.data.results || []).filter((r) => ids.has(r.dung_cu_id)),
+      (state.data.events || []).filter((e) => ids.has(e.dung_cu_id)), cycles, period);
+    state.st.progress = period ? { ...prog, period } : null;
+    const open = new Set([...box.querySelectorAll('details.viz-fold[open] [data-fig]')].map((c) => c.dataset.fig));
+    box.innerHTML = filtersMarkup(state.dm, years, state.f) +
+      `<div data-viz aria-live="polite">${statsMarkup(state.st, state.dm, state.f.ky, progressMarkup(prog, periods, state.kyTn, state.dm))}</div>`;
+    if (isCompact()) {
+      foldFigures(box);
+      open.forEach((id) => { const c = box.querySelector(`[data-fig="${id}"]`); if (c) c.closest('details').open = true; });
+    }
   };
   box.addEventListener('mf-clear', () => { state.f = { khoi: '', donVi: '', ky: 'gan_nhat' }; draw(); });
   onCompactChange(el, () => { if (state.data) draw(); });
   box.addEventListener('change', (e) => {
     const name = e.target.name;
+    if (name === 'kyTn') { state.kyTn = e.target.value; draw(); box.querySelector('[name="kyTn"]')?.focus(); return; }
     if (!['khoi', 'donVi', 'ky'].includes(name)) return;
     state.f[name] = e.target.value;
     if (name === 'khoi') state.f.donVi = '';
@@ -264,6 +308,8 @@ export function render(el, params, { user, call }) {
       period: currentPeriod(dots || [], today), shortName: (u) => shortUnit(dm, u.ma)
     });
     rackBox.innerHTML = rackMarkup(rack);
+    state.dots = dots || [];
+    if (state.data && state.dots.length) draw();
   }).catch((e) => {
     rackBox.innerHTML = `<p role="alert">${esc(e?.message || 'Không tải được tiến độ thí nghiệm.')}</p>`;
   });

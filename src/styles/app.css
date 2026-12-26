@@ -1109,3 +1109,10 @@ body:has(.bb-actions) .btt { bottom: calc(96px + var(--foot-h)); }
 .catalog-ma-note:empty { display: none; }
 .catalog-ma-dup { color: var(--fail); font-weight: 600; }
 [data-form="catalog"] input[aria-invalid="true"] { border-color: var(--fail); box-shadow: 0 0 0 3px var(--st-bad-bg); }
+
+/* 1.22.0 — Tiến độ theo đợt, năm */
+.prog-head { margin-bottom: 6px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.prog-head h2 { margin: 0; }
+.prog-pick { display: inline-flex; align-items: center; gap: 8px; font-size: .875rem; color: var(--ink-2, inherit); }
+.prog-pick select { min-width: 0; max-width: 100%; }
+@media (max-width: 760px) { .prog-pick { width: 100%; } .prog-pick select { flex: 1; } }

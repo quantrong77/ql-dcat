@@ -101,6 +101,17 @@ Tiếp theo là cảnh báo dụng cụ quá hạn hoặc sắp đến hạn: b�
 
 ![Trang Tổng quan](img/02-tong-quan.png)
 
+Biểu đồ đầu tiên là **Tiến độ thí nghiệm theo đợt, năm**. Chọn kỳ ở ô **Kỳ** ngay trong khung: từng đợt thí nghiệm (Đợt 1, Đợt 2… lập ở Kế hoạch → Đợt thí nghiệm) hoặc từng năm. Mặc định là đợt đang diễn ra; chưa lập đợt thì là năm nay. Sang năm mới hoặc có đợt mới, ô Kỳ tự thêm lựa chọn, không cần làm gì.
+
+Mỗi loại dụng cụ một dòng, kèm chu kỳ của loại (găng, ủng, bút, dây, khóa 6 tháng; sào 1 năm; thảm 2 năm; ghế 3 năm):
+
+- **Phải thí nghiệm**: dụng cụ đến hạn trong kỳ (lần thí nghiệm trước kỳ + chu kỳ ≤ ngày cuối kỳ), chưa từng thí nghiệm, hoặc đã thí nghiệm trong kỳ. Dụng cụ đã ghi hư hỏng trước kỳ không tính.
+- **Đã thí nghiệm / Đạt / Không đạt**: theo biên bản đã ban hành có ngày thí nghiệm trong kỳ, lấy kết quả lần cuối trong kỳ.
+- **Chưa thí nghiệm** = Phải thí nghiệm − Đã thí nghiệm. **Hoàn thành** = Đã / Phải.
+- Mỗi dụng cụ chỉ đếm một lần. Cột **Lượt thí nghiệm** đếm số lần: găng thí nghiệm 2 lần trong năm thì ghi 2 lượt. Thảm, ghế chỉ hiện trong năm (hoặc đợt) chúng đến hạn.
+
+![Tiến độ thí nghiệm theo đợt, năm](img/32-tong-quan-tien-do.png)
+
 Bên dưới là các biểu đồ: tình trạng theo đơn vị và theo loại dụng cụ, nguyên nhân không đạt, kết quả theo tháng, các bảng loại × đơn vị và danh sách không đạt. Rê chuột (hoặc chạm) vào thanh để xem số liệu; bấm **Xem bảng số liệu** dưới mỗi biểu đồ để xem dạng bảng.
 
 ![Biểu đồ trên trang Tổng quan](img/03-tong-quan-bieu-do.png)
@@ -111,7 +122,7 @@ Cách dùng bộ lọc:
 - **Đơn vị**: một đơn vị quản lý.
 - **Kỳ**: "Lần thí nghiệm gần nhất" (kết quả mới nhất của từng dụng cụ), "Mọi lần thí nghiệm" hoặc một năm.
 
-Bấm **Xuất Excel** để lưu báo cáo gồm 8 sheet theo bộ lọc đang chọn. Trình duyệt mở hộp thoại để chọn thư mục lưu (Chrome, Edge); trình duyệt khác tải về thư mục Tải xuống.
+Bấm **Xuất Excel** để lưu báo cáo gồm 9 sheet theo bộ lọc đang chọn (sheet **Tiến độ đợt, năm** theo kỳ đang chọn trong khung tiến độ). Trình duyệt mở hộp thoại để chọn thư mục lưu (Chrome, Edge); trình duyệt khác tải về thư mục Tải xuống.
 
 Tỷ lệ đạt = số dụng cụ đạt / tổng số dụng cụ, giống cách tính trong file Excel thống kê cũ.
 
@@ -343,6 +354,8 @@ Công tắc **Gửi email nhắc hạn** bật hoặc tắt toàn bộ email. M�
 Dùng khi chuyển dữ liệu từ file Excel cũ. Chọn file JSON do công cụ chuyển đổi tạo ra, xem tóm tắt số dòng từng bảng rồi bấm **Nạp lên hệ thống**. Có thể gắn file PDF có sẵn trên Google Drive vào biên bản đã nạp.
 
 ## 10. Câu hỏi thường gặp
+
+**Người dùng mới đăng ký thế nào?** Phần mềm không có trang tự đăng ký. Người mới gửi email Google (Gmail hoặc Google Workspace) cho Quản trị. Quản trị vào Quản trị → Người dùng → Thêm, nhập email, họ tên, vai trò và đơn vị (mục 9.1); với người thí nghiệm thì kiểm tra thêm Phân công (mục 9.2). Sau đó người mới mở phần mềm, bấm **Đăng nhập bằng Google** và chọn đúng email đó. Đăng nhập trước khi được thêm thì phần mềm báo "Tài khoản … chưa được cấp quyền".
 
 **Không thấy dụng cụ của đơn vị?** Kiểm tra vai trò, đơn vị (người quản lý DCAT) hoặc phân công thí nghiệm (người thí nghiệm) trong Quản trị.
 

@@ -163,7 +163,7 @@ function createSim({ adminEmail = 'admin@example.com', today } = {}) {
   if (today) {
     // Cố định "hôm nay" để kế hoạch, nhắc hạn ổn định.
     const fixed = new RealDate(`${today}T03:00:00Z`).getTime();
-    ctx.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : [fixed])); } static now() { return fixed; } };
+    ctx.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : [fixed])); } static now() { return fixed; } static [Symbol.hasInstance](x) { return x instanceof RealDate; } };
   }
   vm.createContext(ctx);
   const files = fs.readdirSync(BACKEND).filter((f) => f.endsWith('.js') && !/^Local/.test(f)).sort();

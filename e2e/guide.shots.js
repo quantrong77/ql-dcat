@@ -54,6 +54,11 @@ test('ảnh hướng dẫn', async ({ browser }) => {
   await shot(admin, '02-tong-quan');
   await admin.locator('[data-fig="nguyen-nhan"]').scrollIntoViewIfNeeded();
   await admin.screenshot({ path: `${OUT}/03-tong-quan-bieu-do.png`, clip: { x: 0, y: 0, width: 1360, height: 860 } });
+  const prog = admin.locator('[data-fig="tien-do"]');
+  await prog.locator('select[name="kyTn"]').selectOption({ label: `Năm ${new Date().getFullYear()}` });
+  await admin.locator('[data-fig="tien-do"] details summary').click();
+  await admin.locator('[data-fig="tien-do"]').evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  await admin.locator('[data-fig="tien-do"]').screenshot({ path: `${OUT}/32-tong-quan-tien-do.png` });
 
   await admin.goto('/#/thiet-bi');
   await expect(admin.getByRole('cell', { name: 'G26.5-LH-01' })).toBeVisible();

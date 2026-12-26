@@ -170,3 +170,84 @@ export function computeStats(data = {}, f = {}, units = []) {
     resultCount: results.length
   };
 }
+
+/* ---------- Tiến độ theo đợt / theo năm ---------- */
+
+/** Cộng n tháng vào ngày 'yyyy-mm-dd'; ngày 31 sang tháng ngắn thì lùi về cuối tháng. */
+export function addMonths(iso, n) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
+  if (!m) return '';
+  const total = Number(m[1]) * 12 + Number(m[2]) - 1 + Number(n || 0);
+  const y = Math.floor(total / 12); const mo = total % 12 + 1;
+  const last = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+  const p = (v) => String(v).padStart(2, '0');
+  return `${y}-${p(mo)}-${p(Math.min(Number(m[3]), last))}`;
+}
+
+/**
+ * Các kỳ để xem tiến độ: từng đợt thí nghiệm (mới trước) rồi từng năm (mới trước).
+ * Kỳ mặc định: đợt đang diễn ra, không có thì đợt gần nhất đã bắt đầu, không có đợt nào thì năm nay.
+ */
+export function progressPeriods(dots = [], years = [], today = '') {
+  const fmt = (d) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d || ''); return m ? `${m[3]}/${m[2]}/${m[1]}` : ''; };
+  const list = dots.filter((d) => d.tu_ngay && d.den_ngay)
+    .sort((a, b) => b.tu_ngay.localeCompare(a.tu_ngay))
+    .map((d) => ({ key: `dot:${d.id}`, ten: d.ten || 'Đợt thí nghiệm', tu: d.tu_ngay.slice(0, 10), den: d.den_ngay.slice(0, 10), dot: true,
+      label: `${d.ten || 'Đợt thí nghiệm'} (${fmt(d.tu_ngay)} – ${fmt(d.den_ngay)})` }));
+  const ys = [...new Set([String(today).slice(0, 4), ...years].filter((y) => /^\d{4}$/.test(y)))].sort().reverse();
+  ys.forEach((y) => list.push({ key: `nam:${y}`, ten: `Năm ${y}`, tu: `${y}-01-01`, den: `${y}-12-31`, dot: false, label: `Năm ${y}` }));
+  const now = list.find((p) => p.dot && p.tu <= today && today <= p.den)
+    || list.find((p) => p.dot && p.tu <= today)
+    || list.find((p) => p.key === `nam:${String(today).slice(0, 4)}`) || list[0] || null;
+  return { list, def: now ? now.key : '' };
+}
+
+/**
+ * Tiến độ trong kỳ [tu, den], theo loại dụng cụ. Mỗi dụng cụ đếm một lần.
+ * - Phải thí nghiệm: đã thí nghiệm trong kỳ, hoặc đến hạn trước ngày cuối kỳ
+ *   (lần thí nghiệm trước kỳ + chu kỳ của loại), hoặc chưa từng thí nghiệm trước kỳ.
+ *   Bỏ dụng cụ đã ghi hư hỏng trước kỳ mà không thí nghiệm lại.
+ * - Đạt / Không đạt: theo lần thí nghiệm cuối cùng trong kỳ. Lượt: số lần thí nghiệm trong kỳ.
+ * cycles: { loai: số tháng }.
+ */
+export function periodProgress(tools = [], results = [], events = [], cycles = {}, period = null) {
+  const empty = { rows: [], total: { phai: 0, da: 0, dat: 0, khong_dat: 0, con_lai: 0, luot: 0, ty_le: 0 } };
+  if (!period) return empty;
+  const { tu, den } = period;
+  const byTool = new Map();
+  [...results].sort(byTime).forEach((r) => {
+    if (!byTool.has(r.dung_cu_id)) byTool.set(r.dung_cu_id, []);
+    byTool.get(r.dung_cu_id).push(r);
+  });
+  const broken = new Map();
+  events.forEach((e) => { if (e.ngay && e.ngay < tu && (!broken.has(e.dung_cu_id) || e.ngay > broken.get(e.dung_cu_id))) broken.set(e.dung_cu_id, e.ngay); });
+  const rows = new Map();
+  const row = (loai) => {
+    if (!rows.has(loai)) rows.set(loai, { loai, chu_ky: Number(cycles[loai]) || 0, phai: 0, da: 0, dat: 0, khong_dat: 0, con_lai: 0, luot: 0 });
+    return rows.get(loai);
+  };
+  tools.forEach((t) => {
+    const list = byTool.get(t.id) || [];
+    const inP = list.filter((r) => r.ngay >= tu && r.ngay <= den);
+    const before = list.filter((r) => r.ngay && r.ngay < tu);
+    const prev = before[before.length - 1];
+    const cycle = Number(cycles[t.loai]) || 12;
+    const brokenAt = broken.get(t.id);
+    let phai = inP.length > 0;
+    if (!phai && !(brokenAt && (!prev || brokenAt >= prev.ngay))) phai = !prev || addMonths(prev.ngay, cycle) <= den;
+    if (!phai) return;
+    const r = row(t.loai);
+    r.phai += 1;
+    if (inP.length) {
+      r.da += 1;
+      r.luot += inP.length;
+      r[inP[inP.length - 1].ket_qua === 'dat' ? 'dat' : 'khong_dat'] += 1;
+    } else r.con_lai += 1;
+  });
+  const out = [...rows.values()].sort((a, b) => b.phai - a.phai || a.loai.localeCompare(b.loai));
+  out.forEach((r) => { r.ty_le = r.phai ? r.da / r.phai : 0; });
+  const total = out.reduce((s, r) => { ['phai', 'da', 'dat', 'khong_dat', 'con_lai', 'luot'].forEach((k) => { s[k] += r[k]; }); return s; },
+    { phai: 0, da: 0, dat: 0, khong_dat: 0, con_lai: 0, luot: 0 });
+  total.ty_le = total.phai ? total.da / total.phai : 0;
+  return { rows: out, total };
+}
