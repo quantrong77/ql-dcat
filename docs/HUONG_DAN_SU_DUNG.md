@@ -303,6 +303,8 @@ Phân công là một bảng: mỗi dòng là một đơn vị quản lý (có *
 ### 9.3. Danh mục
 
 - **Đơn vị quản lý**: mã, tên, khối trực thuộc, **Email nhận cảnh báo** (nhiều email cách nhau bằng dấu phẩy hoặc xuống dòng).
+  - **Đổi mã đơn vị**: bấm **Sửa**, gõ mã mới vào ô Mã rồi **Lưu**. Phần mềm cập nhật mã mới cho mọi dụng cụ, biên bản, đăng ký, biến động, phân công và người dùng của đơn vị đó, rồi báo số dòng đã cập nhật. Nếu lỗi mạng giữa chừng, mở lại đơn vị (vẫn mã cũ) và lưu lần nữa để phần mềm làm tiếp.
+  - **Mã trùng**: khi thêm mới hoặc đổi mã, nếu mã đã có ở đơn vị khác (không phân biệt chữ hoa, chữ thường), ô Mã báo đỏ *Mã … đã có (tên đơn vị). Chọn mã khác.* và nút Lưu bị khóa. Máy chủ cũng từ chối mã trùng.
 - **Đơn vị thí nghiệm**.
 - **Loại dụng cụ**: chu kỳ thí nghiệm (tháng) và mẫu biên bản áp dụng.
 

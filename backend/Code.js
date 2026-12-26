@@ -1,4 +1,4 @@
-var API_VERSION = '1.18.2';
+var API_VERSION = '1.21.0';
 
 /**
  * Bảng định tuyến. auth:false = không cần đăng nhập; perm = quyền tối thiểu (Permissions.js).

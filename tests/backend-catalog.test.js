@@ -153,3 +153,18 @@ describe('tool codes can change', () => {
     expect(r.record.ghi_chu).toBe('Đổi mã G-02 → G-15. Bổ sung');
   });
 });
+
+describe('đổi mã đơn vị quản lý', () => {
+  it('mã trùng không phân biệt hoa thường, bỏ qua mã cũ của chính đơn vị', () => {
+    const units = [{ ma: 'ĐZLH', ten: 'Lâm Hà' }, { ma: 'ĐZKN', ten: 'Krông Nô' }];
+    expect(C.unitCodeTaken(units, 'đzkn', 'ĐZLH').ten).toBe('Krông Nô');
+    expect(C.unitCodeTaken(units, 'đzlh', 'ĐZLH')).toBeNull();
+    expect(C.unitCodeTaken(units, 'MOI', '')).toBeNull();
+  });
+  it('chỉ sửa dòng có mã cũ, cả cột nơi đi và nơi đến', () => {
+    const ref = C.UNIT_REFS.find((r) => r.sheet === 'BienDong');
+    const rows = [{ id: 'B1', tu_don_vi: 'A', den_don_vi: 'B' }, { id: 'B2', tu_don_vi: 'B', den_don_vi: 'B' }, { id: 'B3', tu_don_vi: 'C', den_don_vi: '' }];
+    expect(C.unitRenamePatches(rows, ref, 'B', 'B2')).toEqual([{ id: 'B1', den_don_vi: 'B2' }, { id: 'B2', tu_don_vi: 'B2', den_don_vi: 'B2' }]);
+    expect(C.UNIT_REFS.map((r) => r.sheet)).toEqual(['DungCu', 'BienBan', 'DangKy', 'BienDong', 'Users']);
+  });
+});

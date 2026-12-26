@@ -284,12 +284,86 @@ function saveCatalog_(sheet, payload, user, validate, build) {
   return isNew;
 }
 
+/** Mã đơn vị đã dùng (không phân biệt hoa thường, bỏ qua mã `except`): trả dòng trùng hoặc null. */
+function unitCodeTaken(units, ma, except) {
+  var k = str_(ma).toUpperCase();
+  var ex = str_(except).toUpperCase();
+  return (units || []).filter(function (u) { var m = str_(u.ma).toUpperCase(); return m === k && m !== ex; })[0] || null;
+}
+
+/** Các bảng và cột lưu mã đơn vị quản lý (đổi mã thì cập nhật theo). Khóa dòng: id/email. */
+var UNIT_REFS = [
+  { sheet: 'DungCu', key: 'id', cols: ['don_vi_ql'] },
+  { sheet: 'BienBan', key: 'id', cols: ['don_vi_ql'] },
+  { sheet: 'DangKy', key: 'id', cols: ['don_vi_ql'] },
+  { sheet: 'BienDong', key: 'id', cols: ['tu_don_vi', 'den_don_vi'] },
+  { sheet: 'Users', key: 'email', cols: ['don_vi_ql'] }
+];
+
+/** Hàm thuần: các dòng cần sửa khi đổi mã cũ sang mã mới. rows: chỉ khóa + cột đổi. */
+function unitRenamePatches(rows, ref, oldMa, newMa) {
+  var out = [];
+  (rows || []).forEach(function (r) {
+    var patch = null;
+    ref.cols.forEach(function (c) { if (str_(r[c]) === oldMa) { patch = patch || {}; patch[c] = newMa; } });
+    if (patch) { patch[ref.key] = r[ref.key]; out.push(patch); }
+  });
+  return out;
+}
+
+/**
+ * Đổi mã đơn vị quản lý. Sửa các bảng tham chiếu trước, danh mục sau cùng:
+ * lỗi giữa chừng thì lưu lại lần nữa (vẫn mã cũ → mã mới) để làm tiếp phần còn lại.
+ */
+function renameDonViQL_(oldMa, newMa, user) {
+  var n = 0;
+  UNIT_REFS.forEach(function (ref) {
+    var patches = unitRenamePatches(dbAll(ref.sheet), ref, oldMa, newMa);
+    if (patches.length) { dbUpsertMany(ref.sheet, ref.key, patches, cell_); n += patches.length; }
+  });
+  var pc = dbAll('PhanCong');
+  var moved = pc.filter(function (r) { return str_(r.don_vi_ql) === oldMa; });
+  if (moved.length) {
+    dbReplaceWhere('PhanCong', function (r) { return str_(r.don_vi_ql) === oldMa; },
+      moved.map(function (r) { return { don_vi_tn: cell_('don_vi_tn', str_(r.don_vi_tn)), don_vi_ql: cell_('don_vi_ql', newMa) }; }));
+    n += moved.length;
+  }
+  var units = dbAll('DonViQL').map(function (r) {
+    var o = {};
+    SCHEMA.DonViQL.forEach(function (h) { o[h] = cell_(h, str_(r.ma) === oldMa && h === 'ma' ? newMa : str_(r.ma) === oldMa && h === 'ten_viet_tat' ? newMa : r[h]); });
+    return o;
+  });
+  dbReplaceWhere('DonViQL', function () { return true; }, units);
+  logAction_(user, 'DonViQL.rename', oldMa, oldMa + ' → ' + newMa + ' (' + n + ' dòng tham chiếu)');
+  return n;
+}
+
 function handleDonViQLSave(payload, user) {
+  payload = payload || {};
+  var ma = str_(payload.ma);
+  var cu = str_(payload.ma_cu);
+  var units = dbAll('DonViQL');
+  var renamed = 0;
+  if (cu && cu !== ma) {
+    if (!units.some(function (u) { return str_(u.ma) === cu; })) throw vError_(['Không tìm thấy đơn vị mã ' + cu + '.']);
+    if (!MA_RE.test(ma)) throw vError_(['Mã đơn vị 2–20 ký tự, không dấu cách.']);
+    var taken = unitCodeTaken(units, ma, cu);
+    if (taken) throw vError_(['Mã ' + ma + ' đã có (' + str_(taken.ten) + '). Chọn mã khác.']);
+    var errors = validateDonViQL(payload, false);
+    if (errors.length) throw vError_(errors);
+    renamed = renameDonViQL_(cu, ma, user);
+    payload.isNew = false;
+  } else if (payload.isNew === true) {
+    var dup = unitCodeTaken(units, ma, '');
+    if (dup) throw vError_(['Mã ' + ma + ' đã có (' + str_(dup.ten) + '). Chọn mã khác.']);
+  }
   var isNew = saveCatalog_('DonViQL', payload, user, validateDonViQL, function (p) {
     return { ten: str_(p.ten), ten_viet_tat: str_(p.ma), truc_thuoc: str_(p.truc_thuoc), emails: parseEmails(p.emails).ok.join(', ') };
   });
   if (isNew) seedDefaultPhanCong_();
-  return handleDanhMucAll();
+  var out = handleDanhMucAll();
+  if (cu && cu !== ma) out.doi_ma = { tu: cu, den: ma, so_dong: renamed };
+  return out;
 }
 
 function handleDonViTNSave(payload, user) {
@@ -339,6 +413,7 @@ if (typeof module !== 'undefined') {
   module.exports = {
     vnDate_: vnDate_, plainRow_: plainRow_, validateDungCu: validateDungCu, applyBienDong: applyBienDong, codeInUse: codeInUse,
     validateDonViQL: validateDonViQL, validateDonViTN: validateDonViTN, validateLoaiDC: validateLoaiDC, parseEmails: parseEmails,
-    TRANG_THAI: TRANG_THAI, BIEN_DONG: BIEN_DONG, recomputeDue: recomputeDue
+    TRANG_THAI: TRANG_THAI, BIEN_DONG: BIEN_DONG, recomputeDue: recomputeDue,
+    unitCodeTaken: unitCodeTaken, unitRenamePatches: unitRenamePatches, UNIT_REFS: UNIT_REFS
   };
 }

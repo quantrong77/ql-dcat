@@ -108,3 +108,35 @@ test('Tổng quan lọc theo đơn vị và xuất Excel', async ({ page }) => {
   expect(wb).toContain('Danh sách không đạt');
   expect(zip.file('xl/worksheets/sheet1.xml').asText()).toContain('Đội QLVH ĐZ Krông Nô');
 });
+
+test('đổi mã đơn vị quản lý: trùng thì chặn, đổi được thì cập nhật mọi dữ liệu liên quan', async ({ page }) => {
+  const sim = seededSim();
+  await openAs(page, sim, 'admin', '#/quan-tri');
+  await page.getByRole('tab', { name: 'Danh mục' }).click();
+  const row = page.locator('.catalog-table tr', { has: page.getByRole('cell', { name: 'ĐZLH', exact: true }) });
+  await row.getByRole('button', { name: 'Sửa' }).click();
+  const form = page.locator('[data-form="catalog"]');
+  const ma = form.getByLabel('Mã', { exact: true });
+  await expect(ma).toBeEditable();
+  // Trùng mã đơn vị khác (không phân biệt hoa thường): cảnh báo, không cho lưu.
+  await ma.fill('đzkn');
+  await expect(form.locator('[data-ma-note]')).toContainText('Mã ĐZKN đã có');
+  await expect(form.getByRole('button', { name: 'Lưu' })).toBeDisabled();
+  await ma.fill('LH01');
+  await expect(form.locator('[data-ma-note]')).toContainText('Sẽ đổi mã ĐZLH thành LH01');
+  await form.getByRole('button', { name: 'Lưu' }).click();
+  await expect(page.locator('.catalog-notice')).toContainText('Đã đổi mã đơn vị ĐZLH thành LH01');
+  expect(sim.rows('DonViQL').map((u) => u.ma)).toContain('LH01');
+  expect(sim.rows('DonViQL').map((u) => u.ma)).not.toContain('ĐZLH');
+  expect(sim.rows('DungCu').filter((d) => d.don_vi_ql === 'LH01')).toHaveLength(4);
+  expect(sim.rows('DungCu').some((d) => d.don_vi_ql === 'ĐZLH')).toBe(false);
+  expect(sim.rows('PhanCong').some((r) => r.don_vi_ql === 'LH01')).toBe(true);
+  expect(sim.rows('Users').find((u) => u.email === 'ql@example.com').don_vi_ql).toBe('LH01');
+  // Thêm mới trùng mã: chặn ngay khi gõ, máy chủ cũng từ chối.
+  await page.getByRole('button', { name: 'Thêm đơn vị quản lý' }).click();
+  await form.getByLabel('Mã', { exact: true }).fill('lh01');
+  await expect(form.getByRole('button', { name: 'Lưu' })).toBeDisabled();
+  const r = JSON.parse(sim.post(JSON.stringify({ action: 'donviql.save', idToken: (await page.evaluate(() => sessionStorage.getItem('qldcat.idToken'))), payload: { ma: 'lh01', ten: 'Trùng', truc_thuoc: 'TTĐLĐ', isNew: true } })));
+  expect(r.ok).toBe(false);
+  expect(r.error.message).toContain('đã có');
+});
