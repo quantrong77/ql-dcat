@@ -106,8 +106,8 @@ export function renderTopbar(route, user = {}) {
     <div class="tb-tools">
       <button type="button" class="tb-btn tb-drafts" data-tb="drafts" aria-expanded="false" aria-controls="tb-pop-drafts">${ICON_CLIP}<span>Đang nhập</span><span class="tb-count" data-tb-count hidden></span></button>
       <button type="button" class="tb-btn tb-help" data-tb="help" aria-expanded="false" aria-controls="tb-pop-help" aria-label="Hướng dẫn sử dụng" title="Hướng dẫn sử dụng">${ICON_HELP}</button>
-      <button type="button" class="tb-user" data-tb="user" aria-expanded="false" aria-controls="tb-pop-user" aria-label="Tài khoản: ${esc(name)}">
-        <span class="tb-avatar">${esc(initials(user.ho_ten || user.email))}<span class="tb-online" data-tb-online></span></span>
+      <button type="button" class="tb-user" data-tb="user" aria-expanded="false" aria-controls="tb-pop-user">
+        <span class="sr-only">Tài khoản: </span><span class="tb-avatar" aria-hidden="true">${esc(initials(user.ho_ten || user.email))}<span class="tb-online" data-tb-online></span></span>
         <span class="tb-who"><span class="tb-name">${esc(name)}</span><span class="tb-role">${esc(roleText(user.roles))}</span></span>${ICON_CARET}
       </button>
     </div>

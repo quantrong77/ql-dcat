@@ -19,5 +19,5 @@ export function renderNav(active, user = null) {
     .filter(([, , , perm]) => !perm || perms.includes(perm))
     .map(([name, href, label]) => `<a href="${href}"${active === name ? ' aria-current="page"' : ''}>${navIcon(name, 24)}<span>${label}</span></a>`)
     .join('');
-  return `<aside class="sidebar"><a class="brand" href="#/" aria-label="QL DCAT, Tổng quan">${LOGO}<span>Quản lý dụng cụ<br>an toàn</span></a><nav class="nav" aria-label="Điều hướng chính">${links}</nav></aside>`;
+  return `<aside class="sidebar"><a class="brand" href="#/">${LOGO}<span>Quản lý dụng cụ<br>an toàn</span></a><nav class="nav" aria-label="Điều hướng chính">${links}</nav></aside>`;
 }

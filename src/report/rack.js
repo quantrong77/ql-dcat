@@ -102,9 +102,9 @@ export function rackMarkup(rack) {
       <div class="rack-bus-head"><span>${esc(g.name)}</span><span class="rack-sum">${g.done}/${g.units.length} đã ban hành</span></div>
       <div class="rack-scroll"><div class="rack-inner">
         <div class="rack-bar" aria-hidden="true"><span></span><span></span><span></span></div>
-        <ul class="rack-units">${g.units.map((u) => `<li><a class="rack-unit" href="#/thiet-bi/${encodeURIComponent(u.ma)}" aria-label="${esc(unitText(u))}" data-tip="${esc(unitText(u))}">
+        <ul class="rack-units">${g.units.map((u) => `<li><a class="rack-unit" href="#/thiet-bi/${encodeURIComponent(u.ma)}" data-tip="${esc(unitText(u))}"><span class="sr-only">${esc(unitText(u))}</span>
           ${HOOK}${helmet(u.state, u.late > 0)}
-          ${u.kind ? `<span class="rack-kind">${esc(u.kind)}</span>` : ''}<span class="rack-place">${esc(u.place)}</span><span class="rack-n">${u.n} DC</span></a></li>`).join('')}</ul>
+          ${u.kind ? `<span class="rack-kind" aria-hidden="true">${esc(u.kind)}</span>` : ''}<span class="rack-place" aria-hidden="true">${esc(u.place)}</span><span class="rack-n" aria-hidden="true">${u.n} DC</span></a></li>`).join('')}</ul>
       </div></div></div>`;
   const table = dataTable(['Đơn vị', 'Số dụng cụ', 'Tình trạng', 'Biên bản đã ban hành', 'Biên bản nháp', 'Dụng cụ quá hạn'],
     groups.flatMap((g) => g.units.map((u) => [u.ten, u.n, RACK_STATES[u.state], u.bbDone, u.bbDraft, u.late])));

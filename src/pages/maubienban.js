@@ -1,6 +1,7 @@
 // Quản trị → Mẫu biên bản: nạp mẫu .docx có trường {{...}}, người ký mặc định, sinh thử để so với bản đã ban hành.
 import { escapeHtml } from '../util/html.js';
 import { base64ToBytes, bytesToBase64, DOCX_MIME, downloadBytes, generateBienBanDocx } from '../docgen/index.js';
+import { skeleton } from '../components/skeleton.js';
 
 const e = escapeHtml;
 
@@ -75,7 +76,7 @@ export function bindTemplates(el, call) {
   const state = { list: null, cauHinh: null, bienBan: [], chon: '', status: '', error: '' };
   const paint = () => { el.innerHTML = renderTemplates(state); };
   const load = async () => {
-    el.innerHTML = '<p class="status" role="status">Đang tải mẫu biên bản…</p>';
+    el.innerHTML = skeleton('table', 'Đang tải mẫu biên bản…', 5);
     try {
       const [list, cauHinh, bienBan] = await Promise.all([call('template.list'), call('cauhinh.get'), call('bienban.list')]);
       Object.assign(state, { list, cauHinh, bienBan: bienBan || [] });

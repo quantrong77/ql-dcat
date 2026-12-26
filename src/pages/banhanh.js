@@ -8,6 +8,7 @@ import { addReason, COMPACT_QUERY, entryMarkup, isCompact, missingReason, nextTo
 import {
   base64ToBytes, bytesToBase64, certValidUntil, DOCX_MIME, generateBienBanDocx, generateGiayCnDocx, giayCnName, pickSaveTarget, docName, polesNeedingCert, qrDataUrl, zipFiles
 } from '../docgen/index.js';
+import { skeleton } from '../components/skeleton.js';
 
 export const BB_TYPES = {
   BBTN_GUB: 'BBTN găng, ủng, bút', BBTN_THAM: 'BBTN thảm', BBTN_GHE: 'BBTN ghế',
@@ -183,7 +184,7 @@ function itemsMarkup(state, editable) {
 
 function pickerMarkup(state) {
   if (!state.picker) return '<button class="btn btn-secondary" type="button" data-act="picker">Thêm dụng cụ</button>';
-  if (!state.tools) return '<p role="status">Đang tải danh sách dụng cụ…</p>';
+  if (!state.tools) return skeleton('cards', 'Đang tải danh sách dụng cụ…', 3);
   const bb = state.bb.bienBan;
   const q = normalizeText(state.pickQ);
   const list = candidates(state.tools, state.danhMuc.loaiDc, bb.loai_bb, bb.don_vi_ql, state.draft.items.map((i) => i.dung_cu_id))
@@ -437,7 +438,7 @@ export function render(el, params = {}, { user = {}, call } = {}, opts = {}) {
   };
 
   const loadList = async () => {
-    page(`<h1>${esc(options.title)}</h1><p role="status">Đang tải…</p>`);
+    page(`<h1>${esc(options.title)}</h1>${skeleton(options.onlyDraft ? 'cards' : 'table', 'Đang tải danh sách biên bản…', 5)}`);
     try {
       const [d, l] = await Promise.all([call('danhmuc.get'), call('bienban.list')]);
       state.danhMuc = d || {};
@@ -665,6 +666,9 @@ export function render(el, params = {}, { user = {}, call } = {}, opts = {}) {
   });
 
   el.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && state.sheet) { state.sheet = false; paint(); el.querySelector('[data-act="sheet"]')?.focus(); return; }
+    const menu = e.target.closest?.('.ent-menu[open]');
+    if (e.key === 'Escape' && menu) { menu.open = false; menu.querySelector('summary')?.focus(); return; }
     const row = e.target.closest?.('[data-open]');
     if (row && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); location.hash = `#/ban-hanh/${encodeURIComponent(row.dataset.open)}`; }
   });

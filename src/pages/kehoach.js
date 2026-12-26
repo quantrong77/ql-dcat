@@ -2,6 +2,7 @@
 import { escapeHtml as esc } from '../util/html.js';
 import { fmtDate, normalizeText } from './thietbi.js';
 import { statusIcon } from '../components/icons3d.js';
+import { skeleton } from '../components/skeleton.js';
 
 /** Màu và icon thống nhất theo mức hạn: quá hạn cam, gấp vàng, còn thời gian xanh. */
 const MUC_ICON = { qua_han: 'over', gap: 'soon', con: 'ok', chua_co: 'new' };
@@ -91,7 +92,7 @@ export function nextDotName(dots = [], tuNgay = '') {
 
 function dueMarkup(state) {
   const { due, dm } = state;
-  if (!due) return '<p role="status">Đang tải…</p>';
+  if (!due) return skeleton('table', 'Đang tải dụng cụ đến hạn…', 6);
   const f = state.filters;
   const base = filterDue(due.rows, { ...f, muc: '' }, dm);
   const c = countBands(base);
@@ -128,7 +129,7 @@ function dotFormMarkup(state) {
 }
 
 function dotsMarkup(state, user) {
-  if (!state.dots) return '<p role="status">Đang tải…</p>';
+  if (!state.dots) return skeleton('table', 'Đang tải đợt thí nghiệm…', 4);
   if (state.dk) return dangKyMarkup(state, user);
   const canPlan = has(user, 'bbtn.write');
   const rows = state.dots.map((d) => `<tr><td data-label="Đợt"><strong>${esc(d.ten)}</strong></td><td data-label="Thời gian">${fmtDate(d.tu_ngay)} – ${fmtDate(d.den_ngay)}</td><td data-label="Hạn đăng ký">${fmtDate(d.han_dang_ky)}</td><td data-label="Trạng thái">${esc(DOT_STATE[d.trang_thai] || d.trang_thai)}</td><td data-label="Đã đăng ký">${d.so_don_vi_dk} đơn vị</td>

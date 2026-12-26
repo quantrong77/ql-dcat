@@ -9,6 +9,7 @@ import { STATUS, CAUSES, computeStats, yearsOf } from '../report/stats.js';
 import { bars, columns, dataTable, figure, fmtNum, fmtPct, legend, stackedBars } from '../report/charts.js';
 import { xlsxBytes, XLSX_MIME } from '../report/xlsx.js';
 import { pickSaveTarget } from '../docgen/index.js';
+import { skeleton } from '../components/skeleton.js';
 
 const esc = escapeHtml;
 
@@ -198,9 +199,9 @@ export function render(el, params, { user, call }) {
   // Tổng quan nhiều biểu đồ, thanh giá dài: dùng bề rộng lớn hơn các trang khác, lề hai bên hẹp hơn.
   el.closest('.content')?.classList.add('content-wide');
   el.innerHTML = `<h1 class="sr-only">Tổng quan</h1>
-    <div data-rack><p role="status" class="muted">Đang tải tiến độ thí nghiệm theo đơn vị…</p></div>
-    <div data-alert><p role="status" class="muted">Đang kiểm tra hạn thí nghiệm…</p></div>
-    <div class="dash-stats" data-stats><p role="status" class="muted">Đang tải số liệu thống kê…</p></div>`;
+    <div data-rack>${skeleton('chart', 'Đang tải tiến độ thí nghiệm theo đơn vị…')}</div>
+    <div data-alert>${skeleton('lines', 'Đang kiểm tra hạn thí nghiệm…', 2)}</div>
+    <div class="dash-stats" data-stats>${skeleton(['tiles:4', 'chart'], 'Đang tải số liệu thống kê…')}</div>`;
   if (!call) return;
   const box = el.querySelector('[data-stats]');
   const state = { f: { khoi: '', donVi: '', ky: 'gan_nhat' }, data: null, dm: {}, st: null };

@@ -47,7 +47,7 @@ test('quản trị thêm người dùng mới qua giao diện', async ({ page })
   await form.getByLabel('Người quản lý DCAT').check();
   await form.getByLabel('Đơn vị quản lý').selectOption('ĐZKN');
   await form.locator('[type="submit"]').click();
-  await expect(page.getByRole('cell', { name: 'moi@example.com' })).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'moi@example.com', exact: true })).toBeVisible();
   const u = sim.rows('Users').find((x) => x.email === 'moi@example.com');
   expect(u).toMatchObject({ roles: 'QLDCAT', don_vi_ql: 'ĐZKN' });
   expect(sim.rows('NhatKy').some((x) => x.hanh_dong === 'users.create')).toBe(true);

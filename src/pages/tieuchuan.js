@@ -2,6 +2,7 @@
 import { escapeHtml as esc } from '../util/html.js';
 import { fmtDate } from './thietbi.js';
 import { base64ToBytes, bytesToBase64 } from '../docgen/index.js';
+import { pageSkeleton } from '../components/skeleton.js';
 
 const PDF = 'application/pdf';
 const MAX_BYTES = 15 * 1024 * 1024;
@@ -111,7 +112,7 @@ export function render(el, params = {}, { user = {}, call } = {}) {
   const setNotice = (t) => { state.notice = t; const n = el.querySelector('[data-notice]'); if (n) n.textContent = t; };
 
   const load = async () => {
-    el.innerHTML = '<section class="page"><h1>Tra cứu tiêu chuẩn</h1><p role="status">Đang tải…</p></section>';
+    el.innerHTML = pageSkeleton('Tra cứu tiêu chuẩn', 'cards', 'Đang tải tiêu chuẩn…', 5);
     try {
       const [dm, list] = await Promise.all([call('danhmuc.get'), call('tieuchuan.list')]);
       state.dm = dm || {};

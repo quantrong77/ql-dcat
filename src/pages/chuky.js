@@ -1,6 +1,7 @@
 // Quản trị → Chu kỳ thí nghiệm: đổi chu kỳ (tháng) của từng loại dụng cụ, có thể tính lại hạn TN tiếp
 // cho dụng cụ đang có (lần TN gần nhất + chu kỳ mới).
 import { escapeHtml as esc } from '../util/html.js';
+import { skeleton } from '../components/skeleton.js';
 
 export function cycleMarkup(loaiDc = [], notice = '') {
   return `<section class="ck-section">
@@ -24,7 +25,7 @@ export function bindCycles(el, call) {
   let data = null;
   const paint = (notice = '') => { el.innerHTML = cycleMarkup(data.loaiDc, notice); };
   const load = async () => {
-    el.innerHTML = '<p class="status" role="status">Đang tải chu kỳ thí nghiệm…</p>';
+    el.innerHTML = skeleton('table', 'Đang tải chu kỳ thí nghiệm…', 5);
     try { data = await call('danhmuc.all'); paint(); } catch (err) {
       el.innerHTML = `<p role="alert">${esc(err?.message || 'Không tải được danh mục.')}</p><button class="btn btn-primary" type="button" data-ck-retry>Thử lại</button>`;
     }

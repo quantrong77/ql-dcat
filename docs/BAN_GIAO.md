@@ -148,7 +148,8 @@ Các nhóm kiểm thử chính:
 | `e2e/access.spec.js` | Đăng nhập, tài khoản chưa đăng ký, token giả sai `aud`, phạm vi đơn vị |
 | `e2e/bienban.spec.js` | Luồng biên bản đầy đủ: mẫu, nháp, kết quả, đề xuất, hoàn tất, nạp PDF đã ký, thống kê |
 | `e2e/quanly.spec.js` | Thêm dụng cụ, hư hỏng, đợt và đăng ký, lọc và xuất Excel |
-| `e2e/mobile.spec.js` | Trang Hiện trường trên điện thoại, không tràn ngang |
+| `e2e/mobile.spec.js` | Trang Hiện trường trên điện thoại (màn nhập dạng thẻ), không tràn ngang |
+| `e2e/a11y.spec.js` | Rà trợ năng tự động bằng axe-core (WCAG 2.1 AA): các trang chính, màn đăng nhập, màn nhập thẻ trên điện thoại; lỗi mức nghiêm trọng làm test hỏng. Nút Google đăng nhập do Google vẽ nên được loại trừ |
 | `e2e/security.spec.js` | Chèn công thức, XSS, quyền API, dữ liệu sai dạng, lộ thông tin lỗi |
 
 ## 8. Bảo mật

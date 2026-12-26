@@ -1,9 +1,12 @@
 import { escapeHtml } from '../util/html.js';
+import { normalizeText } from './thietbi.js';
+import { statusChip } from '../components/icons3d.js';
 import { bindImportPanel, renderImportPanel } from './napdulieu.js';
 import { bindCatalog } from './danhmuc.js';
 import { bindCycles } from './chuky.js';
 import { bindTemplates } from './maubienban.js';
 import { bindReminders } from './nhachan.js';
+import { pageSkeleton } from '../components/skeleton.js';
 
 export const perm = 'admin';
 
@@ -15,25 +18,53 @@ const GROUP_NAMES = {
   TTĐKH: 'Truyền tải điện Khánh Hòa'
 };
 
-export function renderUsersTable(users = [], danhMuc = {}) {
+/** Lọc người dùng theo ô tìm (email, họ tên, không phân biệt dấu), vai trò và trạng thái. Giữ chỉ số gốc. */
+export function filterUsers(users = [], f = {}) {
+  const q = normalizeText(f.q || '').trim();
+  return users.map((user, index) => ({ user, index })).filter(({ user }) => {
+    if (q && !normalizeText(`${user.email} ${user.ho_ten}`).includes(q)) return false;
+    if (f.role && !(user.roles || []).includes(f.role)) return false;
+    if (f.status === 'active' && !user.active) return false;
+    if (f.status === 'locked' && user.active) return false;
+    return true;
+  });
+}
+
+const ROLE_KEYS = ['ADMIN', 'KDV', 'NTN', 'QLDCAT'];
+
+export function renderUsersTable(users = [], danhMuc = {}, f = {}) {
   const roleNames = Object.fromEntries((danhMuc.roles || []).map((role) => [role.ma, role.ten]));
   const tnNames = Object.fromEntries((danhMuc.donViTn || []).map((unit) => [unit.ma, unit.ten]));
   const qlNames = Object.fromEntries((danhMuc.donViQl || []).map((unit) => [unit.ma, unit.ten]));
-  const rows = users.map((user, index) => {
+  const shown = filterUsers(users, f);
+  const rows = shown.map(({ user, index }) => {
     const email = escapeHtml(user.email);
-    const roles = (user.roles || []).map((role) => escapeHtml(roleNames[role] || ROLE_NAMES[role] || role)).join(', ');
+    const roles = (user.roles || []).map((role) => `<span class="role-chip role-${ROLE_KEYS.includes(role) ? role.toLowerCase() : 'other'}">${escapeHtml(roleNames[role] || ROLE_NAMES[role] || role)}</span>`).join('');
+    const st = user.active ? ['ok', 'Hoạt động'] : ['off', 'Đã khóa'];
     return `<tr>
-      <td>${email}</td><td>${escapeHtml(user.ho_ten)}</td><td>${roles}</td>
+      <td>${email}</td><td>${escapeHtml(user.ho_ten)}</td><td><span class="role-list">${roles}</span></td>
       <td>${escapeHtml(tnNames[user.don_vi_tn] || user.don_vi_tn || '')}</td>
       <td>${escapeHtml(qlNames[user.don_vi_ql] || user.don_vi_ql || '')}</td>
-      <td>${user.active ? 'Hoạt động' : 'Đã khóa'}</td>
-      <td><button class="btn btn-secondary" type="button" data-action="edit-user" data-index="${index}">Sửa</button></td>
+      <td>${statusChip(st[0], st[1])}</td>
+      <td><button class="btn btn-secondary" type="button" data-action="edit-user" data-index="${index}" aria-label="Sửa người dùng ${email}">Sửa</button></td>
     </tr>`;
   }).join('');
-  return `<div class="admin-table-wrap"><table class="admin-table">
-    <thead><tr><th>Email</th><th>Họ tên</th><th>Vai trò</th><th>Đơn vị TN</th><th>Đơn vị QL</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
-    <tbody>${rows || '<tr><td colspan="7">Chưa có người dùng.</td></tr>'}</tbody>
+  const empty = users.length ? 'Không có người dùng nào khớp bộ lọc.' : 'Chưa có người dùng.';
+  return `<p class="muted admin-count" data-user-count>Hiển thị ${shown.length}/${users.length} người dùng</p>
+  <div class="admin-table-wrap"><table class="admin-table">
+    <caption class="sr-only">Danh sách người dùng</caption>
+    <thead><tr><th scope="col">Email</th><th scope="col">Họ tên</th><th scope="col">Vai trò</th><th scope="col">Đơn vị TN</th><th scope="col">Đơn vị QL</th><th scope="col">Trạng thái</th><th scope="col">Thao tác</th></tr></thead>
+    <tbody>${rows || `<tr><td colspan="7">${empty}</td></tr>`}</tbody>
   </table></div>`;
+}
+
+function userFilterMarkup(danhMuc = {}, f = {}) {
+  const roles = (danhMuc.roles?.length ? danhMuc.roles : Object.entries(ROLE_NAMES).map(([ma, ten]) => ({ ma, ten })));
+  return `<div class="admin-filters" role="search">
+    <label>Tìm<input type="search" data-user-filter="q" value="${escapeHtml(f.q || '')}" placeholder="Email hoặc họ tên" autocomplete="off"></label>
+    <label>Vai trò<select data-user-filter="role"><option value="">Tất cả</option>${roles.map((r) => `<option value="${escapeHtml(r.ma)}"${f.role === r.ma ? ' selected' : ''}>${escapeHtml(r.ten)}</option>`).join('')}</select></label>
+    <label>Trạng thái<select data-user-filter="status"><option value="">Tất cả</option><option value="active"${f.status === 'active' ? ' selected' : ''}>Hoạt động</option><option value="locked"${f.status === 'locked' ? ' selected' : ''}>Đã khóa</option></select></label>
+  </div>`;
 }
 
 export function groupUnits(donViQl = []) {
@@ -142,17 +173,18 @@ function renderApp(el, state) {
   el.innerHTML = `<section class="page admin-page">
     <h1>Quản trị</h1>
     <div class="admin-tabs" role="tablist" aria-label="Quản trị">
-      <button class="admin-tab" type="button" role="tab" id="admin-tab-users" aria-controls="admin-panel-users" aria-selected="${activeTab === 'users'}" data-tab="users">Người dùng</button>
-      <button class="admin-tab" type="button" role="tab" id="admin-tab-assignments" aria-controls="admin-panel-assignments" aria-selected="${activeTab === 'assignments'}" data-tab="assignments">Phân công thí nghiệm</button>
-      <button class="admin-tab" type="button" role="tab" id="admin-tab-import" aria-controls="admin-panel-import" aria-selected="${activeTab === 'import'}" data-tab="import">Nạp dữ liệu</button>
-      <button class="admin-tab" type="button" role="tab" id="admin-tab-catalog" aria-controls="admin-panel-catalog" aria-selected="${activeTab === 'catalog'}" data-tab="catalog">Danh mục</button>
-      <button class="admin-tab" type="button" role="tab" id="admin-tab-cycle" aria-controls="admin-panel-cycle" aria-selected="${activeTab === 'cycle'}" data-tab="cycle">Chu kỳ thí nghiệm</button>
-      <button class="admin-tab" type="button" role="tab" id="admin-tab-templates" aria-controls="admin-panel-templates" aria-selected="${activeTab === 'templates'}" data-tab="templates">Mẫu biên bản</button>
-      <button class="admin-tab" type="button" role="tab" id="admin-tab-remind" aria-controls="admin-panel-remind" aria-selected="${activeTab === 'remind'}" data-tab="remind">Nhắc hạn</button>
+      <button class="admin-tab" type="button" role="tab" id="admin-tab-users" aria-controls="admin-panel-users" aria-selected="${activeTab === 'users'}" tabindex="${activeTab === 'users' ? 0 : -1}" data-tab="users">Người dùng</button>
+      <button class="admin-tab" type="button" role="tab" id="admin-tab-assignments" aria-controls="admin-panel-assignments" aria-selected="${activeTab === 'assignments'}" tabindex="${activeTab === 'assignments' ? 0 : -1}" data-tab="assignments">Phân công thí nghiệm</button>
+      <button class="admin-tab" type="button" role="tab" id="admin-tab-import" aria-controls="admin-panel-import" aria-selected="${activeTab === 'import'}" tabindex="${activeTab === 'import' ? 0 : -1}" data-tab="import">Nạp dữ liệu</button>
+      <button class="admin-tab" type="button" role="tab" id="admin-tab-catalog" aria-controls="admin-panel-catalog" aria-selected="${activeTab === 'catalog'}" tabindex="${activeTab === 'catalog' ? 0 : -1}" data-tab="catalog">Danh mục</button>
+      <button class="admin-tab" type="button" role="tab" id="admin-tab-cycle" aria-controls="admin-panel-cycle" aria-selected="${activeTab === 'cycle'}" tabindex="${activeTab === 'cycle' ? 0 : -1}" data-tab="cycle">Chu kỳ thí nghiệm</button>
+      <button class="admin-tab" type="button" role="tab" id="admin-tab-templates" aria-controls="admin-panel-templates" aria-selected="${activeTab === 'templates'}" tabindex="${activeTab === 'templates' ? 0 : -1}" data-tab="templates">Mẫu biên bản</button>
+      <button class="admin-tab" type="button" role="tab" id="admin-tab-remind" aria-controls="admin-panel-remind" aria-selected="${activeTab === 'remind'}" tabindex="${activeTab === 'remind' ? 0 : -1}" data-tab="remind">Nhắc hạn</button>
     </div>
     <section role="tabpanel" id="admin-panel-users" aria-labelledby="admin-tab-users"${activeTab !== 'users' ? ' hidden' : ''}>
       <div class="admin-section-heading"><h2>Người dùng</h2><button class="btn btn-primary" type="button" data-action="add-user">Thêm người dùng</button></div>
-      <div data-user-form></div><div data-users-table>${renderUsersTable(state.users, state.danhMuc)}</div>
+      ${userFilterMarkup(state.danhMuc, state.userFilter)}
+      <div data-user-form></div><div data-users-table>${renderUsersTable(state.users, state.danhMuc, state.userFilter)}</div>
       <p class="admin-notice" role="status" aria-live="polite">${escapeHtml(state.notice)}</p>
     </section>
     <section role="tabpanel" id="admin-panel-assignments" aria-labelledby="admin-tab-assignments"${activeTab !== 'assignments' ? ' hidden' : ''}>
@@ -186,9 +218,9 @@ function renderApp(el, state) {
 }
 
 export function render(el, params = {}, { call } = {}) {
-  const state = { users: [], danhMuc: { donViQl: [], donViTn: [], roles: [] }, phanCong: [], tab: 'users', notice: '', importState: {}, call };
+  const state = { users: [], danhMuc: { donViQl: [], donViTn: [], roles: [] }, phanCong: [], tab: 'users', notice: '', importState: {}, call, userFilter: { q: '', role: '', status: '' } };
   let loading = true;
-  const showLoading = () => { el.innerHTML = '<section class="page"><h1>Quản trị</h1><p class="status" role="status">Đang tải…</p></section>'; };
+  const showLoading = () => { el.innerHTML = pageSkeleton('Quản trị', 'table', 'Đang tải dữ liệu quản trị…', 6); };
   const showLoadError = (message) => {
     el.innerHTML = `<section class="page"><h1>Quản trị</h1><p class="admin-error" role="alert">${escapeHtml(message)}</p><button class="btn btn-primary" type="button" data-action="retry">Thử lại</button></section>`;
   };
@@ -208,7 +240,7 @@ export function render(el, params = {}, { call } = {}) {
   };
   const refreshTable = () => {
     const container = el.querySelector('[data-users-table]');
-    if (container) container.innerHTML = renderUsersTable(state.users, state.danhMuc);
+    if (container) container.innerHTML = renderUsersTable(state.users, state.danhMuc, state.userFilter);
   };
   el.addEventListener('click', async (event) => {
     const tab = event.target.closest('[data-tab]');
@@ -227,7 +259,28 @@ export function render(el, params = {}, { call } = {}) {
       finally { button.disabled = false; }
     }
   });
+  const applyUserFilter = (input) => {
+    state.userFilter[input.dataset.userFilter] = input.value;
+    refreshTable();
+  };
+  el.addEventListener('input', (event) => {
+    if (event.target.matches?.('input[data-user-filter]')) applyUserFilter(event.target);
+  });
+  /** Thanh tab: mũi tên trái/phải, Home, End chuyển tab (mẫu tablist của WAI-ARIA). */
+  el.addEventListener('keydown', (event) => {
+    const tab = event.target.closest?.('[role="tab"]');
+    if (!tab) return;
+    const tabs = [...el.querySelectorAll('[role="tab"]')];
+    const i = tabs.indexOf(tab);
+    const k = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[event.key];
+    if (k === undefined) return;
+    event.preventDefault();
+    const next = tabs[(k + tabs.length) % tabs.length];
+    state.tab = next.dataset.tab; renderApp(el, state);
+    el.querySelector(`[data-tab="${state.tab}"]`)?.focus();
+  });
   el.addEventListener('change', (event) => {
+    if (event.target.matches?.('select[data-user-filter]')) { applyUserFilter(event.target); return; }
     const form = event.target.closest('[data-form="assignment"]');
     const tn = event.target.dataset?.tn;
     if (!form || !tn) return;

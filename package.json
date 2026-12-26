@@ -1,6 +1,6 @@
 {
   "name": "ql-dcat-webapp",
-  "version": "1.17.0",
+  "version": "1.18.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -12,6 +12,7 @@
     "shots": "playwright test --project=shots"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@google/clasp": "^3.4.1",
     "@playwright/test": "^1.66.1",
     "jsdom": "^25.0.1",

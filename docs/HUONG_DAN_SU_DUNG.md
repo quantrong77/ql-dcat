@@ -27,6 +27,8 @@ Màn đăng nhập có hình công nhân điện mặc đủ bảo hộ lao đ�
 
 Phần mềm không có trang tự đăng ký: gửi email Google của bạn cho Quản trị để được thêm vào hệ thống.
 
+Khi trang đang tải dữ liệu, phần mềm hiện khung xám giữ chỗ đúng hình bảng, ô số liệu hoặc biểu đồ sắp hiện, thay cho dòng chữ "Đang tải…".
+
 Cuối mỗi trang có chân trang ghi **Công ty Truyền tải điện 3**, liên kết **Giới thiệu** và số phiên bản. Trang Giới thiệu tóm tắt các tính năng chính (bấm vào từng mục để mở trang đó), các vai trò người dùng và cách phần mềm lưu dữ liệu.
 
 ![Trang Giới thiệu](img/27-gioi-thieu.png)
@@ -267,6 +269,8 @@ Trang **Quản trị** chỉ dành cho Quản trị, gồm các tab.
 ### 9.1. Người dùng
 
 Thêm người dùng bằng email Google, họ tên, vai trò và đơn vị.
+
+Phía trên bảng có ô **Tìm** (email hoặc họ tên, gõ không dấu cũng được) và hai ô lọc **Vai trò**, **Trạng thái**; dòng "Hiển thị x/y người dùng" cho biết đang lọc bao nhiêu. Vai trò hiện thành chip màu (Quản trị tím, Kiểm định viên xanh dương, Người thí nghiệm xanh ngọc, Người quản lý DCAT cam); trạng thái là chip **Hoạt động** (xanh) hoặc **Đã khóa** (xám). Trên thanh tab Quản trị, dùng phím mũi tên trái/phải để chuyển tab.
 
 - Người quản lý DCAT cần gán đơn vị quản lý.
 - Người thí nghiệm và kiểm định viên cần gán đơn vị thí nghiệm.

@@ -93,6 +93,9 @@ describe('màn nhập thẻ trên điện thoại', () => {
     el.querySelector('[data-act="filter"][data-v="all"]').click();
     // Điền nhanh + đánh dấu Đạt
     el.querySelector('[data-act="sheet"]').click();
+    el.querySelector('.ent-sheet input').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(el.querySelector('.ent-sheet')).toBeNull();
+    el.querySelector('[data-act="sheet"]').click();
     expect(el.querySelector('.ent-sheet h2').textContent).toBe('Điền nhanh cho 1 dụng cụ chưa nhập');
     el.querySelector('[data-quick="dien_ap_thoi_gian"]').value = '9 kV / 1 phút';
     el.querySelector('[data-quick-pass]').checked = true;

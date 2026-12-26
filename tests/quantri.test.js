@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { assignmentsMarkup, formToPayload, groupUnits, render, renderUsersTable, syncSummary } from '../src/pages/quantri.js';
+import { assignmentsMarkup, filterUsers, formToPayload, groupUnits, render, renderUsersTable, syncSummary } from '../src/pages/quantri.js';
 
 const danhMuc = {
   roles: [
@@ -138,5 +138,50 @@ describe('phân công thí nghiệm dạng bảng', () => {
     const saves = call.mock.calls.filter(([a]) => a === 'phancong.save');
     expect(saves).toEqual([['phancong.save', { don_vi_tn: 'TN1', don_vi_ql: ['QL2'] }]]);
     expect(form.querySelector('[role="status"]').textContent).toBe('Đã lưu phân công.');
+  });
+});
+
+describe('tìm người dùng, chip vai trò, phím tab', () => {
+  const users = [
+    { email: 'an@example.vn', ho_ten: 'Nguyễn Văn An', roles: ['KDV', 'NTN'], active: true },
+    { email: 'binh@example.vn', ho_ten: 'Trần Bình', roles: ['QLDCAT'], active: false },
+    { email: 'chi@example.vn', ho_ten: 'Lê Chi', roles: ['ADMIN'], active: true }
+  ];
+  it('lọc theo tên không dấu, vai trò, trạng thái; giữ chỉ số gốc', () => {
+    expect(filterUsers(users, { q: 'nguyen' }).map((x) => x.index)).toEqual([0]);
+    expect(filterUsers(users, { q: 'BINH@' }).map((x) => x.index)).toEqual([1]);
+    expect(filterUsers(users, { role: 'NTN' }).map((x) => x.index)).toEqual([0]);
+    expect(filterUsers(users, { status: 'locked' }).map((x) => x.index)).toEqual([1]);
+    expect(filterUsers(users, { status: 'active', role: 'ADMIN' }).map((x) => x.index)).toEqual([2]);
+  });
+  it('bảng có chip vai trò, chip trạng thái, nút Sửa có tên, đếm và sửa đúng người khi đang lọc', async () => {
+    const call = vi.fn(async (action) => {
+      if (action === 'danhmuc.get') return danhMuc;
+      if (action === 'users.list') return users;
+      if (action === 'phancong.list') return [];
+      throw new Error(action);
+    });
+    const el = document.createElement('div'); document.body.append(el);
+    render(el, {}, { user: {}, call }); await settle();
+    expect(el.querySelectorAll('[data-users-table] .role-chip')).toHaveLength(4);
+    expect(el.querySelector('[data-users-table] .role-kdv').textContent).toBe('Kiểm định viên');
+    expect(el.querySelector('[data-users-table] .st-chip.st-off').textContent).toBe('Đã khóa');
+    const q = el.querySelector('[data-user-filter="q"]');
+    q.value = 'tran'; q.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(el.querySelector('[data-user-count]').textContent).toBe('Hiển thị 1/3 người dùng');
+    const edit = el.querySelector('[data-action="edit-user"]');
+    expect(edit.getAttribute('aria-label')).toBe('Sửa người dùng binh@example.vn');
+    edit.click();
+    expect(el.querySelector('[data-form="user"] [name="email"]').value).toBe('binh@example.vn');
+    q.value = 'không có ai'; q.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(el.textContent).toContain('Không có người dùng nào khớp bộ lọc.');
+    // Phím mũi tên trên thanh tab
+    const tab = el.querySelector('[data-tab="users"]');
+    expect(tab.getAttribute('tabindex')).toBe('0');
+    tab.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    expect(document.activeElement.dataset.tab).toBe('assignments');
+    expect(el.querySelector('[data-tab="users"]').getAttribute('tabindex')).toBe('-1');
+    document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
+    expect(document.activeElement.dataset.tab).toBe('remind');
   });
 });
