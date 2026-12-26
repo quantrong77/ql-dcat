@@ -29,7 +29,21 @@ Phần mềm không có trang tự đăng ký: gửi email Google của bạn ch
 
 Nếu báo "Tài khoản … chưa được cấp quyền", liên hệ Quản trị để được thêm vào danh sách người dùng. Khi phiên đăng nhập Google hết hạn, phần mềm yêu cầu đăng nhập lại.
 
-Thanh menu gồm: Tổng quan, Thiết bị, Kế hoạch, Ban hành, Hiện trường và Quản trị (chỉ Quản trị thấy). Trên điện thoại, menu nằm ở cuối màn hình.
+Thanh menu gồm: Tổng quan, Thiết bị, Kế hoạch, Ban hành, Hiện trường, Tiêu chuẩn và Quản trị (chỉ Quản trị thấy). Mỗi mục có icon riêng. Trên điện thoại, menu nằm ở cuối màn hình, icon ở trên chữ.
+
+**Màu tình trạng dụng cụ** dùng giống nhau ở mọi trang (ô thống kê, bảng, tủ dụng cụ, chi tiết, Kế hoạch, Tổng quan). Mỗi màu luôn có icon và chữ đi kèm:
+
+| Màu | Tình trạng | Khi nào |
+|---|---|---|
+| Xanh lá | Đang sử dụng | Đạt, còn hạn thí nghiệm trên 30 ngày |
+| Vàng | Sắp đến hạn | Còn 0–30 ngày tới ngày thí nghiệm tiếp theo |
+| Cam | Quá hạn thí nghiệm | Đã qua ngày thí nghiệm tiếp theo |
+| Đỏ | Không đạt | Kết quả thí nghiệm lần gần nhất không đạt |
+| Đỏ sẫm | Hư hỏng | Đã ghi nhận hư hỏng |
+| Xám xanh | Chưa thí nghiệm | Chưa có ngày thí nghiệm |
+| Xám | Đã hủy | Đã hủy khỏi danh sách |
+
+Một dụng cụ chỉ có một màu, xét theo thứ tự: đã hủy, hư hỏng, không đạt, chưa thí nghiệm, quá hạn, sắp đến hạn, còn hạn. Ví dụ: dụng cụ không đạt mà cũng quá hạn vẫn hiện đỏ.
 
 ### 2.1. Thanh header
 

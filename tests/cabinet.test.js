@@ -14,7 +14,7 @@ const tool = (x) => ({ id: 'DC-1', ma_hieu: 'G-01', loai: 'GANG', cap_kv: '26.5'
 describe('toolState', () => {
   it.each([
     [{}, 'ok'], [{ ngay_tn_tiep: '2027-01-10' }, 'soon'], [{ ngay_tn_tiep: '2026-12-01' }, 'over'],
-    [{ trang_thai: 'khong_dat' }, 'bad'], [{ trang_thai: 'hu_hong' }, 'bad'], [{ trang_thai: 'chua_tn', ngay_tn_tiep: '' }, 'new'], [{ trang_thai: 'da_huy' }, 'off']
+    [{ trang_thai: 'khong_dat' }, 'bad'], [{ trang_thai: 'hu_hong' }, 'broken'], [{ trang_thai: 'chua_tn', ngay_tn_tiep: '' }, 'new'], [{ trang_thai: 'da_huy' }, 'off']
   ])('%j → %s', (x, key) => expect(toolState(tool(x), today).key).toBe(key));
   it('counts days to the due date', () => expect(toolState(tool({ ngay_tn_tiep: '2026-12-20' }), today).days).toBe(-6));
 });

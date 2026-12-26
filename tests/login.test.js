@@ -4,7 +4,6 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('../src/auth.js', () => ({ renderSignInButton: vi.fn(() => Promise.resolve()) }));
 const { frame, GEAR, renderForbidden, renderLogin } = await import('../src/pages/login.js');
 const { SLOGAN, sloganBar } = await import('../src/components/slogan.js');
-const { workerSvg } = await import('../src/components/worker.js');
 const { renderTopbar } = await import('../src/components/topbar.js');
 
 describe('câu khẩu hiệu chạy', () => {
@@ -29,15 +28,9 @@ describe('màn đăng nhập', () => {
     el.innerHTML = frame('<p>x</p>');
     expect(el.querySelector('.auth-slogan').textContent).toBe(SLOGAN);
     expect(el.querySelectorAll('.auth-gear li')).toHaveLength(GEAR.length);
-    expect(el.querySelector('.auth-worker svg').getAttribute('role')).toBe('img');
+    expect(el.querySelector('.auth-worker img').getAttribute('alt')).toContain('Công nhân điện');
     expect(el.querySelector('.auth-head [data-slogan]')).not.toBeNull();
     expect(el.querySelector('h1').textContent).toBe('Quản lý dụng cụ an toàn');
-  });
-  it('mỗi hình công nhân có mã gradient riêng', () => {
-    const ids = (s) => [...s.matchAll(/id="([^"]+)"/g)].map((m) => m[1]);
-    const a = ids(workerSvg()); const b = ids(workerSvg());
-    expect(a.length).toBeGreaterThan(5);
-    expect(a.some((id) => b.includes(id))).toBe(false);
   });
   it('hướng dẫn người chưa có tài khoản', () => {
     const el = document.createElement('div');

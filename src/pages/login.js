@@ -1,6 +1,6 @@
 import { renderSignInButton } from '../auth.js';
 import { escapeHtml } from '../util/html.js';
-import { workerSvg } from '../components/worker.js';
+import workerPhoto from '../assets/cong-nhan.jpg';
 import { SLOGAN, sloganBar } from '../components/slogan.js';
 
 const LOGO = '<svg width="56" height="56" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="8" fill="#f29200"/><path d="M8 23a10 10 0 0 1 20 0z" fill="#fff"/><path d="M16 13.5h4v9.5h-4z" fill="#fff1dc"/><rect x="5" y="23" width="26" height="4" rx="2" fill="#fff"/></svg>';
@@ -18,7 +18,7 @@ export function frame(inner) {
       <div class="auth-hero-text"><h2 class="auth-slogan">${SLOGAN}</h2>
         <p>Trước mỗi lần thao tác, kiểm tra đủ trang bị và dụng cụ còn hạn thí nghiệm:</p>
         <ul class="auth-gear">${GEAR.map((g) => `<li>${CHECK}${g}</li>`).join('')}</ul></div>
-      <div class="auth-worker">${workerSvg()}</div>
+      <div class="auth-worker"><img src="${workerPhoto}" width="720" height="1046" alt="Công nhân điện mặc đủ bảo hộ lao động: nón trắng cài quai, đồng phục cam, dây an toàn toàn thân, găng cách điện, ủng cách điện, tay cầm sào thử điện, đứng trên thảm cách điện trong trạm biến áp"></div>
     </section>
     <section class="auth-card">${LOGO}<h1>Quản lý dụng cụ an toàn</h1>${inner}</section>
   </main></div>`;

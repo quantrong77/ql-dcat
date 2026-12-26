@@ -1,3 +1,5 @@
+import { navIcon } from './icons3d.js';
+
 const ITEMS = [
   ['dashboard', '#/', 'Tổng quan'],
   ['thietbi', '#/thiet-bi', 'Thiết bị'],
@@ -15,7 +17,7 @@ export function renderNav(active, user = null) {
   const perms = user?.perms || [];
   const links = ITEMS
     .filter(([, , , perm]) => !perm || perms.includes(perm))
-    .map(([name, href, label]) => `<a href="${href}"${active === name ? ' aria-current="page"' : ''}>${label}</a>`)
+    .map(([name, href, label]) => `<a href="${href}"${active === name ? ' aria-current="page"' : ''}>${navIcon(name, 24)}<span>${label}</span></a>`)
     .join('');
   return `<aside class="sidebar"><a class="brand" href="#/" aria-label="QL DCAT, Tổng quan">${LOGO}<span>Quản lý dụng cụ<br>an toàn</span></a><nav class="nav" aria-label="Điều hướng chính">${links}</nav></aside>`;
 }

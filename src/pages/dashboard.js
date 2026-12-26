@@ -1,5 +1,6 @@
 // Tổng quan: số liệu dụng cụ, tình trạng theo đơn vị/loại, nguyên nhân không đạt, kết quả theo tháng, xuất Excel.
 import { escapeHtml } from '../util/html.js';
+import { statusIcon } from '../components/icons3d.js';
 import { getBienBanList, getDanhMuc } from '../shared.js';
 import { currentPeriod, rackData, rackMarkup } from '../report/rack.js';
 import { fmtDate } from './thietbi.js';
@@ -19,7 +20,7 @@ export function alertMarkup(due, dm = {}) {
   const unit = (ma) => (dm.donViQl || []).find((u) => u.ma === ma)?.ten || ma;
   const top = due.rows.filter((r) => r.muc === 'qua_han' || r.muc === 'gap').slice(0, 5);
   return `<section class="dash-alert"><h2>Hạn thí nghiệm</h2>
-    <p><strong class="dash-fail">${c.qua_han} dụng cụ quá hạn</strong>, <strong class="dash-warn">${c.gap} dụng cụ đến hạn trong ${due.canh_bao_ngay} ngày</strong>.</p>
+    <p><strong class="dash-fail">${statusIcon('over', 18)}${c.qua_han} dụng cụ quá hạn</strong>, <strong class="dash-warn">${statusIcon('soon', 18)}${c.gap} dụng cụ đến hạn trong ${due.canh_bao_ngay} ngày</strong>.</p>
     <ul>${top.map((r) => `<li>${esc(r.ma_hieu)} · ${esc(unit(r.don_vi_ql))} · hạn ${fmtDate(r.ngay_tn_tiep)} (${esc(daysText(r.con_ngay))})</li>`).join('')}</ul>
     <p><a class="btn btn-primary" href="#/ke-hoach">Xem kế hoạch thí nghiệm</a></p></section>`;
 }
@@ -47,8 +48,10 @@ export function kyText(ky) {
   return `các lần thí nghiệm năm ${ky}`;
 }
 
+const KPI_ICON = { pass: 'ok', fail: 'bad', broken: 'broken', none: 'new' };
+
 function kpiMarkup(o) {
-  const tile = (label, value, cls = '', note = '') => `<div class="kpi${cls ? ` kpi-${cls}` : ''}"><span class="kpi-label">${esc(label)}</span><strong class="kpi-value">${value}</strong>${note ? `<span class="kpi-note">${esc(note)}</span>` : ''}</div>`;
+  const tile = (label, value, cls = '', note = '') => `<div class="kpi${cls ? ` kpi-${cls}` : ''}"><span class="kpi-label">${KPI_ICON[cls] ? statusIcon(KPI_ICON[cls], 18) : ''}${esc(label)}</span><strong class="kpi-value">${value}</strong>${note ? `<span class="kpi-note">${esc(note)}</span>` : ''}</div>`;
   return `<div class="kpi-row">
     ${tile('Tổng dụng cụ', fmtNum(o.tong), 'total', `${fmtNum(o.don_vi)} đơn vị quản lý`)}
     ${tile('Đạt', fmtNum(o.dang_dung), 'pass')}

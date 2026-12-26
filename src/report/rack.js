@@ -75,7 +75,7 @@ const SVG = {
   draft: '<path d="M5 20a12 12 0 0 1 24 0z" fill="#fff" stroke="#c98a00" stroke-width="2" stroke-linejoin="round"/><path d="M15 8.6v11.4M19 8.6v11.4" stroke="#c98a00" stroke-width="1.5"/><rect x="2" y="20" width="30" height="4.5" rx="2.25" fill="#fff" stroke="#c98a00" stroke-width="2"/>',
   none: '<path d="M5 20a12 12 0 0 1 24 0z" fill="#f3f6fa" stroke="#8a99aa" stroke-width="1.5" stroke-dasharray="3 2" stroke-linejoin="round"/><rect x="2" y="20" width="30" height="4.5" rx="2.25" fill="#f3f6fa" stroke="#8a99aa" stroke-width="1.5" stroke-dasharray="3 2"/>'
 };
-const BADGE = '<circle cx="28" cy="7" r="6" fill="#b8261c" stroke="#fff" stroke-width="1.5"/><path d="M28 3.8v3.8M28 9.6v.4" stroke="#fff" stroke-width="2" stroke-linecap="round"/>';
+const BADGE = '<circle cx="28" cy="7" r="6" fill="#ea6a0a" stroke="#fff" stroke-width="1.5"/><path d="M28 3.8v3.8M28 9.6v.4" stroke="#fff" stroke-width="2" stroke-linecap="round"/>';
 
 export function helmet(state, late = false, w = 34, h = 28) {
   return `<svg class="rack-helmet" width="${w}" height="${h}" viewBox="0 0 34 28" aria-hidden="true">${SVG[state] || SVG.none}${late ? BADGE : ''}</svg>`;

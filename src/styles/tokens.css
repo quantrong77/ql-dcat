@@ -3,5 +3,13 @@
   --spark:#f29200; --spark-strong:#d97e00; --spark-bg:#fff1dc; --ink:#10243d; --ink-2:#2c3f55; --muted:#4f6072;
   --bg:#f3f6fa; --panel:#fff; --line:#d3dce6; --line-soft:#e5ebf2; --line-strong:#b8c4d1;
   --pass:#17773f; --pass-bg:#e2f3e9; --fail:#b8261c; --fail-bg:#fde6e3; --warn:#8f5d00; --warn-bg:#fcf0d2; --warn-fill:#e8a317;
+  /* Màu tình trạng thống nhất: nền đậm (st-x), nền nhạt (-bg), chữ (-ink) */
+  --st-ok:#17773f; --st-ok-bg:#e2f3e9; --st-ok-ink:#17773f;
+  --st-soon:#f5c400; --st-soon-bg:#fdf1c7; --st-soon-ink:#6b4e00;
+  --st-over:#ea6a0a; --st-over-bg:#ffe6d2; --st-over-ink:#a63c00;
+  --st-bad:#b8261c; --st-bad-bg:#fde6e3; --st-bad-ink:#b8261c;
+  --st-broken:#7f1d1d; --st-broken-bg:#f3dedb; --st-broken-ink:#7f1d1d;
+  --st-new:#8796a8; --st-new-bg:#eef2f6; --st-new-ink:#4f6072;
+  --st-off:#b8c2cd; --st-off-bg:#f3f6fa; --st-off-ink:#4f6072;
   --font-ui:'Be Vietnam Pro',sans-serif; --font-code:'Barlow Condensed',sans-serif;
 }

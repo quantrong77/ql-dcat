@@ -3,10 +3,10 @@
 
 /** Tình trạng dụng cụ, theo thứ tự hiển thị. "Đạt" = đang sử dụng (lần thí nghiệm gần nhất đạt). */
 export const STATUS = [
-  { key: 'dang_dung', label: 'Đạt', color: '#2a9d5c' },
+  { key: 'dang_dung', label: 'Đạt', color: '#17773f' },
   { key: 'khong_dat', label: 'Không đạt', color: '#b8261c' },
-  { key: 'hu_hong', label: 'Hư hỏng', color: '#e8a317' },
-  { key: 'chua_tn', label: 'Chưa thí nghiệm', color: '#b3bdc8' }
+  { key: 'hu_hong', label: 'Hư hỏng', color: '#7f1d1d' },
+  { key: 'chua_tn', label: 'Chưa thí nghiệm', color: '#8796a8' }
 ];
 
 /** Nhóm nguyên nhân không đạt, giống bảng "Thống kê nguyên nhân không đạt" trong Excel. */

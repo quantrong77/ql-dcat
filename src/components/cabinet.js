@@ -1,21 +1,25 @@
 // Tủ dụng cụ an toàn của một đơn vị (trang Thiết bị, kiểu xem "Tủ dụng cụ").
 import { escapeHtml as esc } from '../util/html.js';
 import { iconKind, isTall, toolIcon } from './toolicons.js';
+import { statusIcon } from './icons3d.js';
 
 const DAY = 86400000;
 const days = (iso, today) => (iso ? Math.round((Date.parse(`${String(iso).slice(0, 10)}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / DAY) : null);
 
-/** Tình trạng hiển thị: ok (còn hạn), soon (≤ 30 ngày), over (quá hạn), bad (không đạt, hư hỏng), new (chưa TN), off (đã hủy). */
+/** Tình trạng hiển thị, xét theo thứ tự: off (đã hủy), broken (hư hỏng), bad (không đạt), new (chưa TN),
+ *  over (quá hạn thí nghiệm), soon (còn 0–30 ngày), ok (đang sử dụng, còn hạn trên 30 ngày). */
 export function toolState(t = {}, today) {
   if (t.trang_thai === 'da_huy') return { key: 'off', label: 'Đã hủy', days: null };
+  if (t.trang_thai === 'hu_hong') return { key: 'broken', label: 'Hư hỏng', days: null };
   if (t.trang_thai === 'khong_dat') return { key: 'bad', label: 'Không đạt', days: null };
-  if (t.trang_thai === 'hu_hong') return { key: 'bad', label: 'Hư hỏng', days: null };
   const d = days(t.ngay_tn_tiep, today);
   if (t.trang_thai === 'chua_tn' || d === null) return { key: 'new', label: 'Chưa thí nghiệm', days: null };
-  if (d < 0) return { key: 'over', label: 'Quá hạn', days: d };
+  if (d < 0) return { key: 'over', label: 'Quá hạn thí nghiệm', days: d };
   if (d <= 30) return { key: 'soon', label: 'Sắp đến hạn', days: d };
-  return { key: 'ok', label: 'Còn hạn', days: d };
+  return { key: 'ok', label: 'Đang sử dụng', days: d };
 }
+
+const LEGEND = [['ok', 'Đang sử dụng'], ['soon', 'Sắp đến hạn (≤ 30 ngày)'], ['over', 'Quá hạn thí nghiệm'], ['bad', 'Không đạt'], ['broken', 'Hư hỏng'], ['new', 'Chưa thí nghiệm']];
 
 /** Loại biên bản của dụng cụ: BBKĐ cho sào (mẫu BBKD_*), còn lại BBTN; chưa có lần TN thì ''. */
 export function docKind(t = {}, loai = {}) {
@@ -50,7 +54,7 @@ function itemMarkup({ t, kind }, ctx, tall) {
   const doc = docKind(t, loai);
   const label = `${t.ma_hieu}, ${loai.ten || t.loai}, ${st.label}`;
   return `<button type="button" class="cab-tool${tall ? ' cab-tall' : ''} cab-${st.key}" data-tool-id="${esc(t.id)}" aria-label="${esc(label)}"${ctx.selected === t.id ? ' aria-current="true"' : ''}>
-    <span class="cab-dot" aria-hidden="true"></span>
+    <span class="cab-dot" aria-hidden="true">${statusIcon(st.key, 16)}</span>
     <span class="cab-ico">${toolIcon(kind)}</span>
     <span class="cab-tag">${esc(t.ma_hieu)}</span>
     <span class="cab-doc cab-doc-${doc === 'BBKĐ' ? 'kd' : doc ? 'tn' : 'none'}">${doc ? `${DOC_SVG}${doc}` : 'Chưa có BB'}</span>
@@ -78,7 +82,7 @@ export function cabinetMarkup(tools = [], danhMuc = {}, { unitName = '', selecte
       ${body}
     </div>
     <div class="cab-feet" aria-hidden="true"><span></span><span></span></div>
-    <p class="cab-legend"><span class="cab-key cab-ok">Còn hạn</span><span class="cab-key cab-soon">Đến hạn trong 30 ngày</span><span class="cab-key cab-over">Quá hạn, không đạt, hư hỏng</span><span class="cab-key cab-new">Chưa thí nghiệm</span></p>
+    <p class="cab-legend">${LEGEND.map(([k, l]) => `<span class="cab-key">${statusIcon(k, 16)}${l}</span>`).join('')}</p>
   </section>`;
 }
 
@@ -93,7 +97,7 @@ export function detailHero(t = {}, loai = {}, today) {
       : st.days < 0 ? `Quá hạn ${-st.days} ngày` : `Còn ${st.days} ngày${cycle ? ` · chu kỳ ${cycle} tháng` : ''}`;
   const [y, m, d] = String(t.ngay_tn_tiep || '').slice(0, 10).split('-');
   return `<div class="cab-hero cab-${st.key}">
-      <span class="cab-hero-type">${esc(loai.ten || t.loai || '')}</span><span class="cab-hero-st">${esc(st.label)}</span>
+      <span class="cab-hero-type">${esc(loai.ten || t.loai || '')}</span><span class="cab-hero-st">${statusIcon(st.key, 16)}${esc(st.label)}</span>
       <div class="cab-stand" aria-hidden="true"></div>
       <div class="cab-hero-ico${isTall(kind) ? ' cab-hero-tall' : ''}">${toolIcon(kind)}</div>
     </div>

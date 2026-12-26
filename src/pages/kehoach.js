@@ -1,6 +1,10 @@
 // Kế hoạch thí nghiệm, kiểm định định kỳ: dụng cụ đến hạn theo đơn vị, đợt thí nghiệm, đăng ký số lượng.
 import { escapeHtml as esc } from '../util/html.js';
 import { fmtDate, normalizeText } from './thietbi.js';
+import { statusIcon } from '../components/icons3d.js';
+
+/** Màu và icon thống nhất theo mức hạn: quá hạn cam, gấp vàng, còn thời gian xanh. */
+const MUC_ICON = { qua_han: 'over', gap: 'soon', con: 'ok', chua_co: 'new' };
 
 export const BAND = {
   qua_han: 'Quá hạn',
@@ -93,7 +97,7 @@ function dueMarkup(state) {
   const c = countBands(base);
   const rows = filterDue(due.rows, f, dm);
   const groups = groupByUnit(rows);
-  const chips = Object.entries(BAND).map(([k, l]) => `<button type="button" class="kh-chip kh-${k}" data-muc="${k}" aria-pressed="${f.muc === k}"><span>${k === 'gap' ? `${l} (dưới ${due.canh_bao_ngay} ngày)` : l}</span><strong>${c[k]}</strong></button>`).join('');
+  const chips = Object.entries(BAND).map(([k, l]) => `<button type="button" class="kh-chip kh-${k}" data-muc="${k}" aria-pressed="${f.muc === k}"><span class="kh-chip-label">${statusIcon(MUC_ICON[k], 20)}${k === 'gap' ? `${l} (dưới ${due.canh_bao_ngay} ngày)` : l}</span><strong>${c[k]}</strong></button>`).join('');
   const filters = `<div class="tool-filters">
     <label>Tìm kiếm<input name="q" type="search" value="${esc(f.q || '')}" placeholder="Mã hiệu, loại, đơn vị"></label>
     <label>Đơn vị<select name="donVi"><option value="">Tất cả đơn vị</option>${(dm.donViQl || []).map((u) => `<option value="${esc(u.ma)}"${f.donVi === u.ma ? ' selected' : ''}>${esc(u.ten)}</option>`).join('')}</select></label>
@@ -103,7 +107,7 @@ function dueMarkup(state) {
       <h3>${esc(unitName(dm, g.don_vi_ql))}</h3>
       <p class="kh-unit-meta">${[g.som_nhat ? `Sớm nhất ${fmtDate(g.som_nhat)} · ${esc(daysText(g.con_ngay))}` : '', g.undated ? `${g.undated} chưa có ngày thí nghiệm` : '', `${g.rows.length} dụng cụ`].filter(Boolean).join(' · ')}</p>
       <div class="admin-table-wrap"><table class="admin-table kh-table"><thead><tr><th>Mã hiệu</th><th>Loại</th><th>Cấp kV</th><th>TN gần nhất</th><th>Hạn TN tiếp</th><th>Chu kỳ</th><th>Tình trạng</th></tr></thead><tbody>
-      ${g.rows.map((r) => `<tr class="kh-row kh-${r.muc}"><td data-label="Mã hiệu"><strong>${esc(r.ma_hieu)}</strong></td><td data-label="Loại">${esc(loaiName(dm, r.loai))}</td><td data-label="Cấp kV">${esc(r.cap_kv)}</td><td data-label="TN gần nhất">${fmtDate(r.ngay_tn_gan_nhat)}</td><td data-label="Hạn TN tiếp">${fmtDate(r.ngay_tn_tiep)}</td><td data-label="Chu kỳ">${r.chu_ky_thang ? `${r.chu_ky_thang} tháng` : ''}</td><td data-label="Tình trạng"><span class="kh-badge kh-${r.muc}">${esc(daysText(r.con_ngay))}</span></td></tr>`).join('')}
+      ${g.rows.map((r) => `<tr class="kh-row kh-${r.muc}"><td data-label="Mã hiệu"><strong>${esc(r.ma_hieu)}</strong></td><td data-label="Loại">${esc(loaiName(dm, r.loai))}</td><td data-label="Cấp kV">${esc(r.cap_kv)}</td><td data-label="TN gần nhất">${fmtDate(r.ngay_tn_gan_nhat)}</td><td data-label="Hạn TN tiếp">${fmtDate(r.ngay_tn_tiep)}</td><td data-label="Chu kỳ">${r.chu_ky_thang ? `${r.chu_ky_thang} tháng` : ''}</td><td data-label="Tình trạng"><span class="kh-badge kh-${r.muc}">${statusIcon(MUC_ICON[r.muc], 14)}${esc(daysText(r.con_ngay))}</span></td></tr>`).join('')}
       </tbody></table></div></section>`).join('');
   return `<p class="muted">Tính đến ${fmtDate(due.today)}. Hạn thí nghiệm tiếp = lần thí nghiệm gần nhất + chu kỳ của loại dụng cụ. Không tính dụng cụ hư hỏng, không đạt, đã hủy.</p>
     <div class="kh-chips">${chips}</div>${filters}
