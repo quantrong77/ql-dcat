@@ -147,7 +147,7 @@ function remindPlan(rows, units, dots, registered, today, opts) {
     });
     if (!hit.length && !(monday && overdue.length) && !dk.length) return;
     var gap = list.length - overdue.length;
-    var subject = '[QL DCAT] ' + str_(u.ten) + ': ' + [overdue.length ? overdue.length + ' dụng cụ quá hạn' : '', gap ? gap + ' dụng cụ đến hạn trong ' + warn + ' ngày' : '', dk.length ? 'nhắc đăng ký đợt thí nghiệm' : ''].filter(Boolean).join(', ');
+    var subject = '[TN định kỳ DCAT] ' + str_(u.ten) + ': ' + [overdue.length ? overdue.length + ' dụng cụ quá hạn' : '', gap ? gap + ' dụng cụ đến hạn trong ' + warn + ' ngày' : '', dk.length ? 'nhắc đăng ký đợt thí nghiệm' : ''].filter(Boolean).join(', ');
     out.push({ don_vi_ql: str_(u.ma), ten: str_(u.ten), to: emails, subject: subject, tools: list, dots: dk });
   });
   return out;
@@ -271,7 +271,7 @@ function reminderHtml_(m, loaiMap, today, appUrl) {
       '<table cellpadding="6" style="border-collapse:collapse" border="1"><tr style="background:#f3f6fa"><th>Mã hiệu</th><th>Loại</th><th>TN gần nhất</th><th>Hạn TN</th><th>Tình trạng</th></tr>' + rows + '</table>' : '') +
     (dk ? '<p>Đơn vị chưa đăng ký số lượng dụng cụ cho đợt thí nghiệm:</p><ul>' + dk + '</ul>' : '') +
     (appUrl ? '<p>Xem chi tiết và đăng ký trên phần mềm: <a href="' + e(appUrl) + '#/ke-hoach">' + e(appUrl) + '</a></p>' : '') +
-    '<p style="color:#5b6b7f">Email tự động từ phần mềm Quản lý dụng cụ an toàn. Đổi danh sách nhận tại Quản trị → Danh mục → Đơn vị quản lý.</p></div>';
+    '<p style="color:#5b6b7f">Email tự động từ phần mềm Quản lý đăng ký thí nghiệm định kỳ DCAT. Đổi danh sách nhận tại Quản trị → Danh mục → Đơn vị quản lý.</p></div>';
 }
 
 function buildReminders_(today) {
@@ -291,7 +291,7 @@ function sendDueReminders() {
   var loai = loaiMap_();
   var sent = 0;
   b.list.forEach(function (m) {
-    MailApp.sendEmail({ to: m.to.join(','), subject: m.subject, htmlBody: reminderHtml_(m, loai, today, b.cfg.app_url), name: 'QL DCAT' });
+    MailApp.sendEmail({ to: m.to.join(','), subject: m.subject, htmlBody: reminderHtml_(m, loai, today, b.cfg.app_url), name: 'Quản lý đăng ký thí nghiệm định kỳ DCAT' });
     sent++;
   });
   logAction_({ email: 'trigger' }, 'remind.send', today, sent + ' email');

@@ -144,7 +144,7 @@ describe('reminder admin', async () => {
     const el = document.createElement('div'); document.body.replaceChildren(el);
     const call = vi.fn(async (a, p) => {
       if (a === 'cauhinh.get') return { gia_tri: { canh_bao_ngay: '30', app_url: '' } };
-      if (a === 'remind.run' && !p.send) return { today: '2026-12-25', quota: 100, list: [{ ten: 'Đội A', to: ['a@example.com'], subject: '[QL DCAT] Đội A: 1 dụng cụ quá hạn' }] };
+      if (a === 'remind.run' && !p.send) return { today: '2026-12-25', quota: 100, list: [{ ten: 'Đội A', to: ['a@example.com'], subject: '[TN định kỳ DCAT] Đội A: 1 dụng cụ quá hạn' }] };
       if (a === 'remind.run') return { sent: 1 };
       throw new Error(a);
     });
@@ -153,7 +153,7 @@ describe('reminder admin', async () => {
     await flush();
     el.querySelector('[data-remind="preview"]').click();
     await flush(); await flush();
-    expect(el.textContent).toContain('[QL DCAT] Đội A: 1 dụng cụ quá hạn');
+    expect(el.textContent).toContain('[TN định kỳ DCAT] Đội A: 1 dụng cụ quá hạn');
     el.querySelector('[data-remind="send"]').click();
     await flush(); await flush();
     expect(call).toHaveBeenCalledWith('remind.run', { send: true });
