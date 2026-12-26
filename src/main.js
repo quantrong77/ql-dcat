@@ -5,6 +5,7 @@ import { getIdToken, signOut } from './auth.js';
 import { parseRoute } from './router.js';
 import { renderNav } from './components/nav.js';
 import { bindTopbar, renderTopbar } from './components/topbar.js';
+import { initBackToTop } from './components/backtotop.js';
 import { clearShared, trackingCall } from './shared.js';
 import { clearUser, getUser, hasPerm, loadUser } from './session.js';
 import { renderForbidden, renderLogin } from './pages/login.js';
@@ -81,3 +82,4 @@ window.addEventListener(AUTH_EXPIRED_EVENT, () => {
   renderRoute('Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.');
 });
 renderRoute();
+initBackToTop();

@@ -187,7 +187,7 @@ Quy tắc khi sửa mã:
 | `src/docgen/` | Điền mẫu DOCX, giấy CN, QR, lưu file |
 | `src/import/` | Đọc biên bản cũ DOCX/PDF |
 | `src/report/` | Thống kê, biểu đồ, thanh giá treo mũ (`rack.js`), xuất Excel |
-| `src/components/` | Menu trái (`nav.js`), thanh header (`topbar.js`): ngữ cảnh trang, trạng thái lưu, biên bản đang nhập, hướng dẫn, tài khoản; tủ dụng cụ trang Thiết bị (`cabinet.js`) và hình vẽ dụng cụ (`toolicons.js`, vẽ mới, không dùng ảnh có bản quyền) |
+| `src/components/` | Menu trái (`nav.js`), nút về đầu trang (`backtotop.js`), thanh header (`topbar.js`): ngữ cảnh trang, trạng thái lưu, biên bản đang nhập, hướng dẫn, tài khoản; tủ dụng cụ trang Thiết bị (`cabinet.js`) và hình vẽ dụng cụ (`toolicons.js`, vẽ mới, không dùng ảnh có bản quyền) |
 | `src/shared.js` | Bản tạm dùng chung (danh sách biên bản, danh mục) trong 60 giây, tự bỏ khi có thao tác ghi biên bản |
 | `backend/Code.js` | Điểm vào, bảng định tuyến `getRoutes_()`, `API_VERSION` |
 | `backend/Auth.js`, `Permissions.js` | Xác thực token, vai trò, phạm vi |

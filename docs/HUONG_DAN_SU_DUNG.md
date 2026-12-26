@@ -40,6 +40,8 @@ Thanh trên cùng của mọi trang:
 
 ![Thanh header: hướng dẫn sử dụng](img/19-header-huong-dan.png)
 
+Khi cuộn xuống ở bất kỳ trang nào, góc dưới bên phải hiện nút tròn **Về đầu trang** (mũi tên lên). Bấm để quay lại đầu trang. Trên điện thoại nút nằm ngay trên thanh menu dưới.
+
 Trên điện thoại, header thu gọn còn tên trang (hoặc đơn vị của biên bản đang mở) kèm trạng thái lưu, nút ? và ảnh tài khoản. Ngay dưới header là dải **n biên bản đang nhập**, chạm để chuyển biên bản. Hướng dẫn và tài khoản mở thành bảng từ dưới màn hình lên.
 
 ![Tài khoản trên điện thoại](img/20-dien-thoai-tai-khoan.png)

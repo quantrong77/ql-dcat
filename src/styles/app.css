@@ -629,3 +629,16 @@ li.tool-doc { align-items: center; padding: 6px 0; list-style: none; }
   .cab-plate strong { white-space: normal; }
 }
 @media (prefers-reduced-motion: reduce) { .cab-tool { transition: none; } .cab-tool:hover { transform: none; } }
+
+/* Nút về đầu trang (components/backtotop.js), giống SiteTest */
+.btt { position: fixed; right: 20px; bottom: 20px; z-index: 4; width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid var(--brand-700); border-radius: 50%; background: var(--brand-700); color: #fff; box-shadow: 0 10px 28px #10243d33; cursor: pointer; }
+.btt[hidden] { display: none; }
+.btt svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2px; stroke-linecap: round; stroke-linejoin: round; }
+.btt:hover { filter: brightness(1.1); }
+.btt:focus-visible { outline: 3px solid var(--spark); outline-offset: 2px; }
+body:has(.bb-actions) .btt { bottom: 96px; }
+@media (max-width: 760px) {
+  .btt { right: 14px; bottom: calc(86px + env(safe-area-inset-bottom)); }
+  body:has(.bb-actions) .btt { bottom: calc(150px + env(safe-area-inset-bottom)); }
+}
+@media print { .btt { display: none !important; } }
