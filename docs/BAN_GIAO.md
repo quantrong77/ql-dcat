@@ -171,7 +171,8 @@ Quy tắc khi sửa mã:
 
 ## 9. Giới hạn đã biết
 
-- Apps Script trả lời chậm hơn máy chủ riêng (thường 1–3 giây mỗi thao tác). Thao tác chuyển PDF có thể tới 10 giây.
+- Apps Script trả lời chậm hơn máy chủ riêng (thường 1–3 giây mỗi yêu cầu). Để bớt chờ, giao diện gộp các lệnh phát ra cùng lúc thành một yêu cầu `batch` (`src/api.js`), máy chủ đọc mỗi sheet một lần mỗi yêu cầu. Thao tác chuyển PDF có thể tới 10 giây.
+- Bản tạm: các sheet Users, PhanCong, DonViQL, DonViTN, LoaiDC, CauHinh, DotTN được giữ 3 phút trong CacheService (`backend/Db.js`). Sửa qua phần mềm thì thấy ngay; **sửa tay trên Google Sheets** thì tối đa 3 phút mới có hiệu lực, hoặc vào Quản trị bấm Đồng bộ danh mục để xóa bản tạm ngay. Trình duyệt giữ danh mục 5 phút và thông tin tài khoản 10 phút (đăng xuất để xóa).
 - Một lần chạy Apps Script tối đa 6 phút. Nạp dữ liệu rất lớn nên chia nhiều file.
 - Đọc số, ngày từ PDF đã ký dựa vào vị trí ô ký của D-Office. Nếu D-Office đổi bố cục, phải nhập tay và cập nhật bộ đọc (`src/import/`).
 - Hộp thoại chọn thư mục lưu chỉ có trên Chrome và Edge. Trình duyệt khác tải về thư mục Tải xuống.
