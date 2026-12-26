@@ -541,3 +541,4 @@ h1 { margin: 0 0 12px; font-size: clamp(1.5rem, 3vw, 2rem); }
 .ck-err { display: block; color: var(--fail); font-size: .85rem; }
 .ck-err:empty { display: none; }
 .tc-page .tool-notice { color: var(--pass); font-weight: 600; }
+.tool-std a { color: var(--brand-700); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }

@@ -198,6 +198,7 @@ Trang **Tiêu chuẩn** chứa các tiêu chuẩn, quy trình thí nghiệm và 
 - Bấm một loại dụng cụ ở hàng nút lọc để chỉ xem tiêu chuẩn của loại đó; **Tất cả loại** nhóm tiêu chuẩn theo từng loại. Số bên cạnh là số tiêu chuẩn.
 - Ô **Tìm theo tên, số hiệu** tìm cả khi gõ không dấu, ví dụ `gang 8084`.
 - **Mở** xem file PDF trong thẻ mới; file DOCX thì **Tải về**.
+- Trong khung chi tiết dụng cụ ở trang Thiết bị, liên kết **Tiêu chuẩn áp dụng cho …** mở thẳng tiêu chuẩn của loại dụng cụ đó.
 
 ![Tra cứu tiêu chuẩn](img/21-tieu-chuan.png)
 
