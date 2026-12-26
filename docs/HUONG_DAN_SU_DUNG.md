@@ -29,7 +29,7 @@ Phần mềm không có trang tự đăng ký: gửi email Google của bạn ch
 
 Khi trang đang tải dữ liệu, phần mềm hiện khung xám giữ chỗ đúng hình bảng, ô số liệu hoặc biểu đồ sắp hiện, thay cho dòng chữ "Đang tải…".
 
-Cuối mỗi trang có chân trang ghi **Công ty Truyền tải điện 3**, liên kết **Giới thiệu** và số phiên bản. Trang Giới thiệu tóm tắt các tính năng chính (bấm vào từng mục để mở trang đó), các vai trò người dùng và cách phần mềm lưu dữ liệu.
+Chân trang ghi **Công ty Truyền tải điện 3**, liên kết **Giới thiệu** và số phiên bản. Header và chân trang luôn cố định khi cuộn trang lên xuống; trên điện thoại chân trang nằm ngay trên thanh menu dưới và ẩn số phiên bản cho gọn. Trang Giới thiệu tóm tắt các tính năng chính (bấm vào từng mục để mở trang đó), các vai trò người dùng và cách phần mềm lưu dữ liệu.
 
 ![Trang Giới thiệu](img/27-gioi-thieu.png)
 
