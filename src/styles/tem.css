@@ -1,0 +1,141 @@
+/* Giao diện "Tem kiểm định": mỗi con số là một tấm tem treo trên dụng cụ.
+   Thẻ trắng viền xanh EVN, lỗ xỏ dây, dải 12 tháng bấm lỗ ở tháng có sự việc.
+   Cam an toàn chỉ dùng cho lỗ bấm và việc quá hạn. Nạp sau app.css. */
+:root {
+  --font-plate: 'Archivo', 'Be Vietnam Pro', sans-serif;
+  --tag-ink: #0b3c7a; --tag-line: #9fb2c8; --tag-month: #5d6f84;
+  --ground: #f2f4f6; --card-line: #dbe3ec;
+  --alert-bg: #fff8ef; --alert-ink: #7a3d00; --punch-ink: #2b1500;
+}
+body { background: var(--ground); }
+::selection { background: #ffd27a; color: var(--ink); }
+
+/* ---------- Tiêu đề: chữ Archivo hẹp như chữ in trên tem ---------- */
+h1, .viz-card h2, .rack h2, .dash-alert h2, .kh-unit h2, .kh-unit h3, .admin-box h2 {
+  font-family: var(--font-plate); font-stretch: 80%; font-weight: 700; letter-spacing: -.01em; text-wrap: balance;
+}
+h1 { font-size: clamp(1.6rem, 2.6vw, 2rem); color: var(--ink); }
+.page-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; margin: 0 0 18px; }
+.page-head h1 { margin: 0; }
+.page-sub { margin: 0; color: var(--ink-2); font-size: .92rem; }
+
+/* ---------- Header xanh liền một dải: logo, tên app, tab, công cụ ---------- */
+.main-col { margin-left: 0; }
+.tb-app { display: none; }
+@media (min-width: 761px) {
+  .topbar {
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: "logo nav tools" "mq mq mq" "ctx ctx ctx";
+    gap: 0; padding: 0; min-height: 0; background: var(--brand-900); border: 0; color: #fff;
+  }
+  .tb-logo { grid-area: logo; display: flex; align-items: center; gap: 10px; height: 64px; padding: 0 22px 0 clamp(16px, 2vw, 28px); color: #fff; }
+  .tb-app { display: block; font-family: var(--font-plate); font-stretch: 82%; font-weight: 700; font-size: .92rem; line-height: 1.15; white-space: nowrap; }
+  .sidebar { grid-area: nav; position: static; inset: auto; width: auto; height: auto; display: block; background: none; border: 0; z-index: auto; min-width: 0; }
+  .nav { height: 64px; display: flex; align-items: center; gap: 2px; padding: 0; overflow-x: auto; scrollbar-width: none; }
+  .nav::-webkit-scrollbar { display: none; }
+  .nav a { flex: 0 0 auto; min-height: 40px; padding: 0 14px; border: 0; border-radius: 6px; color: #d6e2f3; font-weight: 500; white-space: nowrap; }
+  .nav a:hover { background: rgba(255, 255, 255, .1); color: #fff; }
+  .nav a[aria-current="page"] { background: #fff; color: var(--brand-900); font-weight: 700; }
+  .nav a.nav-narrow, .nav .nav-ico { display: none; }
+  .tb-tools { grid-area: tools; gap: 8px; padding: 0 clamp(16px, 2vw, 28px) 0 16px; }
+  .tb-btn { background: transparent; border-color: rgba(255, 255, 255, .35); color: #fff; }
+  .tb-btn:hover { background: rgba(255, 255, 255, .12); }
+  .tb-drafts svg, .tb-help { color: #fff; }
+  .tb-user { background: rgba(255, 255, 255, .1); }
+  .tb-user:hover { background: rgba(255, 255, 255, .18); }
+  .tb-online { border-color: var(--brand-900); }
+  .tb-mq { grid-area: mq; height: 28px; margin: 0; width: auto; font-size: .82rem; }
+  .tb-ctx { grid-area: ctx; padding: 10px clamp(16px, 2vw, 28px); background: var(--panel); color: var(--ink); border-bottom: 1px solid var(--card-line); }
+  .tb-ctx[data-default] { display: none; }
+  .tb-pop { top: 64px; }
+}
+@media (min-width: 761px) and (max-width: 1499px) { .tb-who, .tb-caret { display: none; } .tb-user { width: 44px; padding: 0; justify-content: center; } }
+@media (min-width: 761px) and (max-width: 1299px) { .tb-app { display: none; } .tb-drafts > span:not(.tb-count) { display: none; } }
+
+/* Điện thoại: header gọn, menu dưới dùng icon nét. */
+@media (max-width: 760px) {
+  .topbar { border-bottom: 0; }
+  .sidebar { background: var(--panel); border-top: 1px solid var(--card-line); }
+  .nav a { color: var(--ink-2); gap: 3px; flex-direction: column; }
+  .nav a[aria-current="page"], .nav a.nav-in { color: var(--brand-900); border-bottom-color: var(--spark); font-weight: 700; background: none; }
+  .nav .nav-ico { flex: 0 0 auto; }
+}
+
+/* ---------- Tem số liệu ---------- */
+.kpi-row.tags { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin: 0 0 22px; }
+.kpi.tag { position: relative; gap: 2px; padding: 14px 16px 12px; background: var(--panel); border: 2px solid var(--tag-ink); border-radius: 10px; }
+.tag-hole { position: absolute; top: 12px; right: 14px; width: 13px; height: 13px; border-radius: 50%; background: var(--ground); border: 2px solid var(--tag-ink); }
+.tag .kpi-label { padding-right: 26px; font-size: .84rem; font-weight: 600; color: var(--tag-ink); }
+.tag .kpi-value { font-family: var(--font-plate); font-stretch: 70%; font-weight: 800; font-size: 3.1rem; line-height: 1.02; letter-spacing: -.01em; color: var(--ink); }
+.tag.kpi-pass .kpi-value { color: var(--st-ok-ink); }
+.tag.kpi-fail .kpi-value { color: var(--st-bad-ink); }
+.tag.kpi-broken .kpi-value { color: var(--st-broken-ink); }
+.tag .kpi-note { font-size: .8rem; color: var(--ink-2); }
+.tag.alert { border-color: var(--spark); background: var(--alert-bg); }
+.tag.alert .tag-hole { border-color: var(--spark); }
+.tag.alert .kpi-label, .tag.alert .kpi-value { color: var(--alert-ink); }
+.tag-months { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 2px; margin-top: auto; padding-top: 9px; border-top: 1px dashed var(--tag-line); }
+.tag .kpi-note { margin-bottom: 10px; }
+.tag-months span { display: grid; place-items: center; aspect-ratio: 1; max-height: 22px; border-radius: 50%; font-family: var(--font-plate); font-stretch: 70%; font-weight: 600; font-size: .7rem; color: var(--tag-month); font-variant-numeric: tabular-nums; }
+.tag-months .p { background: var(--spark); color: var(--punch-ink); }
+.tag-months .now { box-shadow: inset 0 0 0 2px var(--tag-ink); color: var(--tag-ink); }
+.tag-months .p.now { box-shadow: inset 0 0 0 2px var(--alert-ink); }
+
+/* Thiết bị, Kế hoạch: ô đếm cũng là tem (không có dải tháng). */
+.tool-summary .st-tile, .kh-chip {
+  position: relative; background: var(--panel); border: 2px solid var(--brand-200); border-radius: 10px; color: var(--ink);
+}
+.tool-summary .st-tile[aria-pressed="true"], .kh-chip[aria-pressed="true"] { border-color: var(--tag-ink); background: var(--brand-50); border-width: 2px; }
+.tool-summary .st-tile strong, .kh-chip strong { font-family: var(--font-plate); font-stretch: 70%; font-weight: 800; font-size: 2rem; line-height: 1.05; }
+.tool-summary .st-tile.st-over, .kh-chip.kh-qua_han { border-color: var(--spark); background: var(--alert-bg); }
+.tool-summary .st-tile.st-over strong, .kh-chip.kh-qua_han strong { color: var(--alert-ink); }
+.tool-summary .st-tile.st-over[aria-pressed="true"], .kh-chip.kh-qua_han[aria-pressed="true"] { border-color: var(--alert-ink); }
+.st-tile-label .i3d, .kh-chip-label .i3d, .kpi-label .i3d { display: none; }
+
+/* Nhãn tình trạng: chấm màu cạnh chữ thay icon 3D. */
+.st-chip .i3d { display: none; }
+.st-chip::before { content: ''; flex: 0 0 auto; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+
+/* ---------- Thẻ nội dung: một viền, bo 10px, không sọc một bên ---------- */
+.viz-card, .rack, .dash-alert, .admin-table-wrap { border: 1px solid var(--card-line); border-radius: 10px; }
+.dash-alert { border-left-width: 1px; border-left-color: var(--card-line); max-width: none; }
+.dash-alert:not(.dash-ok) { border: 2px solid var(--spark); background: var(--alert-bg); }
+.dash-alert.dash-ok { border-color: var(--card-line); }
+.bb-issued { border: 1px solid var(--pass); border-left-width: 1px; }
+.nb-entry, .tc-item { border-left-width: 1px; border-left-color: var(--card-line); }
+.bb-row-todo td:first-child { box-shadow: none; background: var(--warn-bg); }
+.admin-table th { background: var(--brand-50); color: var(--tag-ink); font-weight: 600; }
+
+/* ---------- Điện thoại: tem xếp 2 cột, dải tháng chỉ còn lỗ bấm ---------- */
+@media (max-width: 760px) {
+  .kpi-row.tags { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+  .kpi.tag { padding: 10px 11px 9px; border-top-width: 2px; }
+  .tag-hole { top: 9px; right: 9px; width: 10px; height: 10px; }
+  .tag .kpi-label { font-size: .76rem; padding-right: 16px; }
+  .tag .kpi-value { font-size: 2.1rem; }
+  .tag .kpi-note { font-size: .72rem; margin-bottom: 7px; }
+  .tag-months { gap: 2px; padding-top: 7px; }
+  .tag-months span { font-size: 0; aspect-ratio: auto; height: 8px; border-radius: 4px; background: #e3e9f0; }
+  .tag-months .p { background: var(--spark); }
+  .page-head { margin-bottom: 12px; }
+  .tool-summary .st-tile strong, .kh-chip strong { font-size: 1.35rem; }
+}
+
+@media (prefers-reduced-motion: reduce) { .mq-track { animation: none; padding-left: 0; } }
+
+/* Menu trái cũ đã bỏ: footer và thanh thao tác chạy hết bề ngang. */
+@media (min-width: 761px) {
+  .main-col > .app-foot { left: 0; }
+  .ent-actions { left: 0; }
+}
+
+/* Gỡ viền màu trên/trái cũ của ô đếm (độ ưu tiên cao hơn các luật trong app.css). */
+.tool-summary .st-tile.st-tile, .kh-chip.kh-chip { border: 2px solid var(--brand-200); }
+.tool-summary .st-tile.st-tile[aria-pressed="true"], .kh-chip.kh-chip[aria-pressed="true"] { border-color: var(--tag-ink); }
+.tool-summary .st-tile.st-tile.st-over, .kh-chip.kh-chip.kh-qua_han { border-color: var(--spark); }
+.tool-summary .st-tile.st-tile.st-over[aria-pressed="true"], .kh-chip.kh-chip.kh-qua_han[aria-pressed="true"] { border-color: var(--alert-ink); }
+
+/* Điện thoại: tên trang đã có trên header, tiêu đề trong trang chỉ để trình đọc màn hình. */
+@media (max-width: 760px) {
+  .page-head { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; }
+}

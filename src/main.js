@@ -1,4 +1,5 @@
 import './styles/app.css';
+import './styles/tem.css';
 import { API_URL } from './config.js';
 import { AUTH_EXPIRED_EVENT, call } from './api.js';
 import { getIdToken, signOut } from './auth.js';
@@ -72,7 +73,7 @@ async function renderRoute(notice = '') {
   let page = PAGES[route.name] || notfound;
   const allowed = !page.perm || hasPerm(page.perm);
   const user = getUser();
-  app.innerHTML = `<div class="shell">${renderNav(route.name === 'napbienban' ? 'banhanh' : route.name, user)}<div class="main-col">${renderTopbar(route.name, user)}<main class="content"><section class="page" id="page-content"></section></main>${renderFooter()}</div></div>`;
+  app.innerHTML = `<div class="shell"><div class="main-col">${renderTopbar(route.name, user, renderNav(route.name === 'napbienban' ? 'banhanh' : route.name, user))}<main class="content"><section class="page" id="page-content"></section></main>${renderFooter()}</div></div>`;
   bindTopbar(app, { route: route.name, user, call: pageCall });
   const target = app.querySelector('#page-content');
   if (!allowed) {

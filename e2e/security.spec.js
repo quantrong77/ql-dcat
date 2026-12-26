@@ -38,7 +38,7 @@ test('mã HTML trong dữ liệu không chạy trên các trang', async ({ page 
   }
   const p2 = await page.context().newPage();
   await openAs(p2, sim, 'x@example.com', '#/');
-  await expect(p2.getByText(XSS).first()).toBeVisible(); // hiện như chữ thường
+  await expect(p2.locator('.tb-name')).toHaveText(XSS); // hiện như chữ thường (header gọn có thể ẩn tên)
   expect(await p2.evaluate(() => window.__xss)).toBeUndefined();
 });
 

@@ -97,12 +97,13 @@ const SAVE = {
   error: () => ['dirty', 'Chưa lưu được']
 };
 
-export function renderTopbar(route, user = {}) {
+export function renderTopbar(route, user = {}, nav = '') {
   const help = PAGE_HELP[route];
   const name = user.ho_ten || user.email || '';
   return `<header class="topbar" data-topbar>
-    <a class="tb-logo" href="#/" aria-label="QL DCAT, Tổng quan">${LOGO}</a>
-    <div class="tb-ctx" data-tb-ctx>${defaultContext(route, user)}</div>
+    <a class="tb-logo" href="#/" aria-label="QL DCAT, Tổng quan">${LOGO}<span class="tb-app" aria-hidden="true">Quản lý đăng ký<br>thí nghiệm định kỳ DCAT</span></a>
+    ${nav}
+    <div class="tb-ctx" data-tb-ctx data-default>${defaultContext(route, user)}</div>
     <div class="tb-tools">
       <button type="button" class="tb-btn tb-drafts" data-tb="drafts" aria-expanded="false" aria-controls="tb-pop-drafts">${ICON_CLIP}<span>Đang nhập</span><span class="tb-count" data-tb-count hidden></span></button>
       <button type="button" class="tb-btn tb-help" data-tb="help" aria-expanded="false" aria-controls="tb-pop-help" aria-label="Hướng dẫn sử dụng" title="Hướng dẫn sử dụng">${ICON_HELP}</button>
@@ -153,6 +154,7 @@ export function setTopbarContext(html, openBbId = '') {
   const box = live.root?.querySelector('[data-tb-ctx]');
   if (!box) return;
   box.innerHTML = html ?? defaultContext(live.route, live.user || {});
+  box.toggleAttribute('data-default', html == null);
   paintDrafts();
 }
 
