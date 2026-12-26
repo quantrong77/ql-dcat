@@ -13,7 +13,7 @@ export const GEAR = ['Nón trắng cài quai', 'Đồng phục cam, áo dài tay
 /** Khung chung của màn đăng nhập: header có câu khẩu hiệu chạy, hình công nhân, ô đăng nhập. */
 export function frame(inner) {
   return `<div class="auth-page">
-  <header class="auth-head"><div class="auth-head-in">${LOGO.replace('width="56" height="56"', 'width="36" height="36"')}<span class="auth-app">${APP_NAME}</span><span class="auth-org">Truyền tải điện Lâm Đồng &amp; Khánh Hòa</span></div>${sloganBar()}</header>
+  <header class="auth-head"><div class="auth-head-in">${LOGO.replace('width="56" height="56"', 'width="36" height="36"')}<span class="auth-app">${APP_NAME}</span><span class="auth-org">Trung tâm Sửa chữa, thí nghiệm điện 3</span></div>${sloganBar()}</header>
   <main class="auth-main">
     <section class="auth-hero" aria-label="An toàn lao động">${TOWERS}
       <div class="auth-hero-text"><h2 class="auth-slogan">${SLOGAN}</h2>

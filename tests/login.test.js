@@ -48,3 +48,11 @@ describe('màn đăng nhập', () => {
     expect(el.querySelector('.auth-worker')).not.toBeNull();
   });
 });
+
+describe('tên đơn vị trên màn đăng nhập', () => {
+  it('ghi Trung tâm Sửa chữa, thí nghiệm điện 3', () => {
+    const el = document.createElement('div');
+    el.innerHTML = frame('');
+    expect(el.querySelector('.auth-org').textContent).toBe('Trung tâm Sửa chữa, thí nghiệm điện 3');
+  });
+});
