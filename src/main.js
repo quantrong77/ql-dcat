@@ -13,6 +13,7 @@ import { clearUser, getUser, hasPerm, loadUser } from './session.js';
 import { renderLogin } from './pages/login.js';
 import { renderRegister } from './pages/dangky.js';
 import { escapeHtml } from './util/html.js';
+import { applyTheme, getTheme, THEME_EVENT } from './theme.js';
 import * as dashboard from './pages/dashboard.js';
 import * as thietbi from './pages/thietbi.js';
 import * as kehoach from './pages/kehoach.js';
@@ -69,6 +70,7 @@ async function renderRoute(notice = '') {
     if (seq !== renderSeq) return;
   }
 
+  applyTheme(getUser()?.giao_dien);
   const route = parseRoute(location.hash);
   let page = PAGES[route.name] || notfound;
   const allowed = !page.perm || hasPerm(page.perm);
@@ -86,11 +88,13 @@ async function renderRoute(notice = '') {
 // Nút Đăng xuất ở menu tài khoản và trang Thêm (điện thoại).
 app.addEventListener('click', (e) => { if (e.target.closest('[data-signout]')) handleSignOut(); });
 window.addEventListener('hashchange', () => renderRoute());
+window.addEventListener(THEME_EVENT, () => renderRoute());
 window.addEventListener(AUTH_EXPIRED_EVENT, () => {
   clearUser();
   clearShared();
   renderRoute('Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.');
 });
+applyTheme(getTheme());
 renderRoute();
 ensureIconDefs();
 initBackToTop();

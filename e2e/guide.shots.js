@@ -233,4 +233,18 @@ test('ảnh hướng dẫn', async ({ browser }) => {
   await shot(kdv, '18-header-dang-nhap');
   await kdv.getByRole('button', { name: 'Hướng dẫn sử dụng' }).click();
   await shot(kdv, '19-header-huong-dan');
+
+  // Quản trị → Giao diện; chọn Tem kiểm định rồi chụp Tổng quan theo giao diện này (chụp cuối để các ảnh trên giữ giao diện Cổ điển).
+  const gd = await ctx.newPage();
+  await openAs(gd, sim, 'admin', '#/quan-tri');
+  await gd.getByRole('tab', { name: 'Giao diện' }).click();
+  await expect(gd.locator('.gd-opt').first()).toBeVisible();
+  await gd.locator('[data-theme-panel]').screenshot({ path: `${OUT}/36-quan-tri-giao-dien.png` });
+  await gd.getByText('Tem kiểm định', { exact: true }).click();
+  await gd.getByRole('button', { name: 'Lưu giao diện' }).click();
+  await expect(gd.locator('html')).toHaveAttribute('data-theme', 'tem');
+  await gd.goto('/#/');
+  await expect(gd.locator('.kpi-row.tags')).toBeVisible();
+  await gd.waitForTimeout(300);
+  await shot(gd, '37-tong-quan-tem-kiem-dinh');
 });

@@ -32,6 +32,13 @@ export async function loadUser() {
   return current;
 }
 
+/** Sửa vài trường của người dùng hiện tại (vd. giao diện admin vừa đổi) và bản lưu tạm. */
+export function patchUser(patch = {}) {
+  if (!current) return;
+  current = { ...current, ...patch };
+  try { sessionStorage.setItem(ME_KEY, JSON.stringify({ tag: tokenTag(getIdToken()), at: Date.now(), user: current })); } catch { /* không lưu được thì thôi */ }
+}
+
 export function clearUser() {
   current = null;
   try { sessionStorage.removeItem(ME_KEY); } catch { /* không có sessionStorage */ }

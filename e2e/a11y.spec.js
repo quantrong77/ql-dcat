@@ -19,18 +19,22 @@ const scan = (page) => new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', '
 const report = (r) => r.violations.filter((v) => ['serious', 'critical'].includes(v.impact))
   .map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`);
 
-test('các trang chính không có lỗi trợ năng nghiêm trọng', async ({ page }) => {
-  const sim = seededSim();
-  const found = [];
-  let who = '';
-  for (const [user, hash, name] of PAGES) {
-    if (user !== who) { await openAs(page, sim, user, hash); who = user; } else { await page.goto('/' + hash); }
-    await expect(page.locator('#page-content')).not.toContainText('Đang tải', { timeout: 10_000 });
-    await page.waitForTimeout(300);
-    found.push(...report(await scan(page)).map((x) => `${name}: ${x}`));
-  }
-  expect(found).toEqual([]);
-});
+for (const theme of ['co_dien', 'tem']) {
+  test(`các trang chính không có lỗi trợ năng nghiêm trọng (giao diện ${theme})`, async ({ page }) => {
+    const sim = seededSim();
+    sim.call('cauhinh.save', { gia_tri: { giao_dien: theme } });
+    const found = [];
+    let who = '';
+    for (const [user, hash, name] of PAGES) {
+      if (user !== who) { await openAs(page, sim, user, hash); who = user; } else { await page.goto('/' + hash); }
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+      await expect(page.locator('#page-content')).not.toContainText('Đang tải', { timeout: 10_000 });
+      await page.waitForTimeout(300);
+      found.push(...report(await scan(page)).map((x) => `${name}: ${x}`));
+    }
+    expect(found).toEqual([]);
+  });
+}
 
 test('màn đăng nhập không có lỗi trợ năng nghiêm trọng', async ({ page }) => {
   await page.goto('/');

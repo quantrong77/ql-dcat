@@ -99,9 +99,9 @@ Khi màn hình rộng từ 760 px trở xuống (điện thoại, máy tính b�
 
 ## 3. Tổng quan và thống kê
 
-Trang **Tổng quan** mở đầu bằng **số liệu tổng hợp**, trình bày như những tấm tem kiểm định: tổng dụng cụ, đạt (kèm tỷ lệ đạt trên tổng số), không đạt, hư hỏng, chưa thí nghiệm và quá hạn thí nghiệm. Ô **Đạt** tính theo kết quả thí nghiệm. Dưới mỗi tem là dải 12 tháng của năm nay: tháng tô cam là tháng có sự việc (có thí nghiệm, có kết quả không đạt, ghi nhận hư hỏng, hoặc hết hạn với tem quá hạn); tháng hiện tại có viền xanh. Tem quá hạn viền cam khi còn dụng cụ quá hạn. Bộ lọc khối, đơn vị, kỳ tính kết quả nằm ngay trên các tem.
+Trang **Tổng quan** (giao diện Cổ điển) mở đầu bằng thanh giá treo mũ, rồi đến cảnh báo hạn và các ô số liệu. Ở giao diện **Tem kiểm định** (Quản trị chọn, xem 9.8), trang mở đầu bằng **số liệu tổng hợp**, trình bày như những tấm tem kiểm định: tổng dụng cụ, đạt (kèm tỷ lệ đạt trên tổng số), không đạt, hư hỏng, chưa thí nghiệm và quá hạn thí nghiệm. Ô **Đạt** tính theo kết quả thí nghiệm. Dưới mỗi tem là dải 12 tháng của năm nay: tháng tô cam là tháng có sự việc (có thí nghiệm, có kết quả không đạt, ghi nhận hư hỏng, hoặc hết hạn với tem quá hạn); tháng hiện tại có viền xanh. Tem quá hạn viền cam khi còn dụng cụ quá hạn. Bộ lọc khối, đơn vị, kỳ tính kết quả nằm ngay trên các tem.
 
-Dưới các tem là **thanh giá treo mũ**: tiến độ của đợt thí nghiệm đang diễn ra theo từng đơn vị. Mỗi khối (Truyền tải điện Lâm Đồng, Khánh Hòa) là một thanh giá; mỗi đơn vị có dụng cụ là một chiếc mũ treo trên đó:
+**Thanh giá treo mũ** cho biết tiến độ của đợt thí nghiệm đang diễn ra theo từng đơn vị. Mỗi khối (Truyền tải điện Lâm Đồng, Khánh Hòa) là một thanh giá; mỗi đơn vị có dụng cụ là một chiếc mũ treo trên đó:
 
 - **Mũ vàng**: đơn vị đã có biên bản ban hành trong đợt.
 - **Mũ trắng viền vàng**: đơn vị đang có biên bản nháp.
@@ -110,7 +110,7 @@ Dưới các tem là **thanh giá treo mũ**: tiến độ của đợt thí ngh
 
 Dưới mũ là loại đơn vị (ĐZ, TBA 500, TTLĐ…), địa danh và số dụng cụ. Rê chuột vào mũ để xem chi tiết; bấm vào mũ để mở danh sách thiết bị của đơn vị. Không có đợt nào đang diễn ra thì thanh giá hiện đợt gần nhất; chưa lập đợt nào thì tính theo cả năm.
 
-Tiếp theo là cảnh báo dụng cụ quá hạn hoặc sắp đến hạn: bấm mã hiệu một dụng cụ trong danh sách để mở thẳng chi tiết dụng cụ đó ở trang Thiết bị. Sau đó là các biểu đồ.
+Tiếp theo là cảnh báo dụng cụ quá hạn hoặc sắp đến hạn: bấm mã hiệu một dụng cụ trong danh sách để mở thẳng chi tiết dụng cụ đó ở trang Thiết bị. Sau đó là các biểu đồ. Ở giao diện Cổ điển, các ô số liệu gồm tổng dụng cụ, đạt, không đạt, hư hỏng, chưa thí nghiệm và tỷ lệ đạt.
 
 ![Trang Tổng quan](img/02-tong-quan.png)
 
@@ -373,6 +373,19 @@ Công tắc **Gửi email nhắc hạn** bật hoặc tắt toàn bộ email. M�
 ### 9.7. Nạp dữ liệu
 
 Dùng khi chuyển dữ liệu từ file Excel cũ. Chọn file JSON do công cụ chuyển đổi tạo ra, xem tóm tắt số dòng từng bảng rồi bấm **Nạp lên hệ thống**. Có thể gắn file PDF có sẵn trên Google Drive vào biên bản đã nạp.
+
+### 9.8. Giao diện
+
+Quản trị chọn một trong hai giao diện, áp dụng cho mọi người dùng:
+
+- **Cổ điển** (mặc định): menu bên trái, ô số liệu có icon, thanh giá treo mũ đứng đầu Tổng quan.
+- **Tem kiểm định**: header xanh có các tab ngang, số liệu tổng hợp lên đầu Tổng quan dạng tem kiểm định (mỗi tem có dải 12 tháng, tháng tô cam là tháng có sự việc), icon tình trạng tròn phẳng. Thanh giá treo mũ vẫn giữ, nằm ngay dưới các tem.
+
+Chọn rồi bấm **Lưu giao diện**: máy của Quản trị đổi ngay. Người đang mở phần mềm thấy giao diện mới khi tải lại trang hoặc đăng nhập lại (chậm nhất khoảng 10 phút). Màn đăng nhập giống nhau ở cả hai giao diện; dữ liệu, quyền và chức năng không đổi.
+
+![Quản trị → Giao diện](img/36-quan-tri-giao-dien.png)
+
+![Tổng quan theo giao diện Tem kiểm định](img/37-tong-quan-tem-kiem-dinh.png)
 
 ## 10. Câu hỏi thường gặp
 

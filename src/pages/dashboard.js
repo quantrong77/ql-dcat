@@ -10,6 +10,7 @@ import { bars, columns, dataTable, figure, fmtNum, fmtPct, legend, stackedBars }
 import { xlsxBytes, XLSX_MIME } from '../report/xlsx.js';
 import { pickSaveTarget } from '../docgen/index.js';
 import { skeleton } from '../components/skeleton.js';
+import { isTem } from '../theme.js';
 import { activeCount, filterButton, filterSheet, isCompact, onCompactChange } from '../components/mobile.js';
 
 const esc = escapeHtml;
@@ -50,6 +51,21 @@ export function kyText(ky) {
   return `các lần thí nghiệm năm ${ky}`;
 }
 
+const KPI_ICON = { pass: 'ok', fail: 'bad', broken: 'broken', none: 'new' };
+
+/** Ô số liệu giao diện Cổ điển. */
+function kpiClassic(o) {
+  const tile = (label, value, cls = '', note = '') => `<div class="kpi${cls ? ` kpi-${cls}` : ''}"><span class="kpi-label">${KPI_ICON[cls] ? statusIcon(KPI_ICON[cls], 18) : ''}${esc(label)}</span><strong class="kpi-value">${value}</strong>${note ? `<span class="kpi-note">${esc(note)}</span>` : ''}</div>`;
+  return `<div class="kpi-row">
+    ${tile('Tổng dụng cụ', fmtNum(o.tong), 'total', `${fmtNum(o.don_vi)} đơn vị quản lý`)}
+    ${tile('Đạt', fmtNum(o.dang_dung), 'pass', 'theo kết quả thí nghiệm')}
+    ${tile('Không đạt', fmtNum(o.khong_dat), 'fail')}
+    ${tile('Hư hỏng', fmtNum(o.hu_hong), 'broken')}
+    ${tile('Chưa thí nghiệm', fmtNum(o.chua_tn), 'none')}
+    ${tile('Tỷ lệ đạt', fmtPct(o.ty_le_dat), 'rate', `${fmtPct(o.ty_le_dat_tren_tn)} trên số đã thí nghiệm`)}
+  </div>`;
+}
+
 /** Tháng (1-12) của năm y có ít nhất một bản ghi theo hàm chọn. */
 function monthsOf(monthly, y, pick) {
   return new Set(monthly.filter((m) => m.thang.startsWith(`${y}-`) && pick(m)).map((m) => Number(m.thang.slice(5, 7))));
@@ -69,7 +85,8 @@ function monthStrip(punched, now, label) {
  * Số liệu tổng hợp dạng tem kiểm định. Mỗi tem: tên, số, ghi chú, dải 12 tháng của năm hiện tại.
  * Giữ lớp kpi-* để các trang và bài kiểm thử cũ vẫn tìm được số.
  */
-export function kpiMarkup(o, monthly = [], today = '', due = null) {
+export function kpiMarkup(o, monthly = [], today = '', due = null, tem = isTem()) {
+  if (!tem) return kpiClassic(o);
   const y = Number(String(today).slice(0, 4)) || new Date().getFullYear();
   const now = Number(String(today).slice(5, 7)) || 0;
   const tag = (cls, label, value, note, strip) => `<article class="kpi kpi-${cls} tag">
@@ -270,11 +287,15 @@ export function render(el, params, { user, call }) {
   const scope = user.scope === '*' ? 'Tất cả đơn vị' : `${user.scope.length} đơn vị quản lý`;
   // Tổng quan nhiều biểu đồ, thanh giá dài: dùng bề rộng lớn hơn các trang khác, lề hai bên hẹp hơn.
   el.closest('.content')?.classList.add('content-wide');
-  el.innerHTML = `<header class="page-head"><h1>Tổng quan</h1><p class="page-sub">${esc(scope)}</p></header>
+  const rackSlot = `<div data-rack>${skeleton('chart', 'Đang tải tiến độ thí nghiệm theo đơn vị…')}</div>`;
+  const alertSlot = `<div data-alert>${skeleton('lines', 'Đang kiểm tra hạn thí nghiệm…', 2)}</div>`;
+  // Tem kiểm định: số liệu tổng hợp lên đầu. Cổ điển: giá treo mũ đứng đầu như trước.
+  el.innerHTML = isTem()
+    ? `<header class="page-head"><h1>Tổng quan</h1><p class="page-sub">${esc(scope)}</p></header>
     <div class="dash-stats" data-stats>${skeleton(['tiles:4'], 'Đang tải số liệu tổng hợp…')}</div>
-    <div data-rack>${skeleton('chart', 'Đang tải tiến độ thí nghiệm theo đơn vị…')}</div>
-    <div data-alert>${skeleton('lines', 'Đang kiểm tra hạn thí nghiệm…', 2)}</div>
-    <div class="dash-viz" data-viz-box></div>`;
+    ${rackSlot}${alertSlot}<div class="dash-viz" data-viz-box></div>`
+    : `<h1 class="sr-only">Tổng quan</h1>${rackSlot}${alertSlot}
+    <div class="dash-stats" data-stats>${skeleton(['tiles:4', 'chart'], 'Đang tải số liệu thống kê…')}</div><div class="dash-viz" data-viz-box></div>`;
   if (!call) return;
   const box = el.querySelector('[data-stats]');
   const vizBox = el.querySelector('[data-viz-box]');

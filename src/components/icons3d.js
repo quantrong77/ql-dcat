@@ -1,3 +1,5 @@
+import { isTem } from '../theme.js';
+
 // Icon 3D (vẽ mới) cho menu và tình trạng dụng cụ. Gradient dùng chung trong một <defs> gắn vào trang một lần.
 const lg = (id, stops, v = true) => `<linearGradient id="${id}" x1="0" y1="0" x2="${v ? 0 : 1}" y2="${v ? 1 : 0}">${stops.map(([o, c]) => `<stop offset="${o}" stop-color="${c}"></stop>`).join('')}</linearGradient>`;
 const rg = (id, light, base) => `<radialGradient id="${id}" cx="0.35" cy="0.3" r="0.8"><stop offset="0" stop-color="${light}"></stop><stop offset="1" stop-color="${base}"></stop></radialGradient>`;
@@ -105,14 +107,16 @@ const GLYPH = {
   new: ['#ffffff', '<circle cx="12" cy="12" r="4.4" stroke-dasharray="2.2 2"></circle>'],
   off: ['#5b6b7d', '<path d="m8 8 8 8"></path>']
 };
-// Màu phẳng của nút tình trạng (giao diện tem: không bóng, không gradient).
+// Viền đáy (Cổ điển, nổi 3D) và màu phẳng (Tem kiểm định: không bóng, không gradient) của nút tình trạng.
+const RIM = { ok: '#0d4d28', soon: '#a37a00', over: '#9a4000', bad: '#781209', broken: '#480c0c', new: '#5b6b7d', off: '#8796a8' };
 const BASE = { ok: '#17773f', soon: '#efb300', over: '#e8640a', bad: '#b8261c', broken: '#7f1d1d', new: '#8796a8', off: '#b8c2cd' };
 
-/** Nút tình trạng (tròn phẳng): ok, soon, over, bad, broken, new, off. */
+/** Nút tình trạng (Cổ điển: nổi 3D; Tem kiểm định: tròn phẳng): ok, soon, over, bad, broken, new, off. */
 export const statusIcon = (k, size = 16) => {
   if (!GLYPH[k]) return '';
   const [c, g] = GLYPH[k];
-  return `<svg class="i3d st-ico" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10.4" fill="${BASE[k]}"></circle><g fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${g}</g></svg>`;
+  if (isTem()) return `<svg class="i3d st-ico" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10.4" fill="${BASE[k]}"></circle><g fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${g}</g></svg>`;
+  return `<svg class="i3d" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12.9" r="10.4" fill="${RIM[k]}"></circle><circle cx="12" cy="12" r="10.4" fill="url(#s-${k})"></circle><ellipse cx="11" cy="6.6" rx="6.4" ry="3" fill="#ffffff" opacity="0.38"></ellipse><g fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${g}</g></svg>`;
 };
 export const NAV_KEYS = Object.keys(NAV);
 export const STATUS_KEYS = Object.keys(GLYPH);

@@ -4,7 +4,8 @@ function handleMe(payload, user) {
   return {
     email: user.email, ho_ten: user.ho_ten, roles: user.roles,
     don_vi_tn: user.don_vi_tn, don_vi_ql: user.don_vi_ql,
-    scope: user.scope, perms: permsOf(user)
+    scope: user.scope, perms: permsOf(user),
+    giao_dien: giaoDien_()
   };
 }
 

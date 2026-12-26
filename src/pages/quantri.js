@@ -6,6 +6,7 @@ import { bindCatalog } from './danhmuc.js';
 import { bindCycles } from './chuky.js';
 import { bindTemplates } from './maubienban.js';
 import { bindReminders } from './nhachan.js';
+import { bindTheme } from './giaodien.js';
 import { pageSkeleton } from '../components/skeleton.js';
 import { isCompact, onCompactChange } from '../components/mobile.js';
 
@@ -221,6 +222,7 @@ function renderApp(el, state) {
       <button class="admin-tab" type="button" role="tab" id="admin-tab-cycle" aria-controls="admin-panel-cycle" aria-selected="${activeTab === 'cycle'}" tabindex="${activeTab === 'cycle' ? 0 : -1}" data-tab="cycle">Chu kỳ thí nghiệm</button>
       <button class="admin-tab" type="button" role="tab" id="admin-tab-templates" aria-controls="admin-panel-templates" aria-selected="${activeTab === 'templates'}" tabindex="${activeTab === 'templates' ? 0 : -1}" data-tab="templates">Mẫu biên bản</button>
       <button class="admin-tab" type="button" role="tab" id="admin-tab-remind" aria-controls="admin-panel-remind" aria-selected="${activeTab === 'remind'}" tabindex="${activeTab === 'remind' ? 0 : -1}" data-tab="remind">Nhắc hạn</button>
+      <button class="admin-tab" type="button" role="tab" id="admin-tab-theme" aria-controls="admin-panel-theme" aria-selected="${activeTab === 'theme'}" tabindex="${activeTab === 'theme' ? 0 : -1}" data-tab="theme">Giao diện</button>
     </div>
     <section role="tabpanel" id="admin-panel-users" aria-labelledby="admin-tab-users"${activeTab !== 'users' ? ' hidden' : ''}>
       <div class="admin-section-heading"><h2>Người dùng</h2><button class="btn btn-primary" type="button" data-action="add-user">Thêm người dùng</button></div>
@@ -250,6 +252,9 @@ function renderApp(el, state) {
     <section role="tabpanel" id="admin-panel-remind" aria-labelledby="admin-tab-remind"${activeTab !== 'remind' ? ' hidden' : ''}>
       <div data-remind></div>
     </section>
+    <section role="tabpanel" id="admin-panel-theme" aria-labelledby="admin-tab-theme"${activeTab !== 'theme' ? ' hidden' : ''}>
+      <div data-theme-panel></div>
+    </section>
   </section>`;
   const panel = el.querySelector('#admin-panel-import');
   if (panel) { state.importState.danhMuc = state.danhMuc; bindImportPanel(panel, state.importState, state.call, () => renderApp(el, state)); }
@@ -257,10 +262,16 @@ function renderApp(el, state) {
   if (activeTab === 'cycle') bindCycles(el.querySelector('[data-cycle]'), state.call);
   if (activeTab === 'templates') bindTemplates(el.querySelector('[data-templates]'), state.call);
   if (activeTab === 'remind') bindReminders(el.querySelector('[data-remind]'), state.call);
+  if (activeTab === 'theme') bindTheme(el.querySelector('[data-theme-panel]'), state.call);
+}
+
+/** Tab cần mở lại sau khi admin đổi giao diện (app vẽ lại từ đầu). */
+function takeAdminTab() {
+  try { const t = sessionStorage.getItem('qldcat.adminTab'); sessionStorage.removeItem('qldcat.adminTab'); return t || 'users'; } catch { return 'users'; }
 }
 
 export function render(el, params = {}, { call } = {}) {
-  const state = { users: [], danhMuc: { donViQl: [], donViTn: [], roles: [] }, phanCong: [], tab: 'users', notice: '', importState: {}, call, userFilter: { q: '', role: '', status: '' }, requests: [], showAllReq: false };
+  const state = { users: [], danhMuc: { donViQl: [], donViTn: [], roles: [] }, phanCong: [], tab: takeAdminTab(), notice: '', importState: {}, call, userFilter: { q: '', role: '', status: '' }, requests: [], showAllReq: false };
   let loading = true;
   onCompactChange(el, () => { const c = el.querySelector('[data-users-table]'); if (c) c.innerHTML = renderUsersTable(state.users, state.danhMuc, state.userFilter); });
   const showLoading = () => { el.innerHTML = pageSkeleton('Quản trị', 'table', 'Đang tải dữ liệu quản trị…', 6); };

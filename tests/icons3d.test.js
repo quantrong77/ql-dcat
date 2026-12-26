@@ -8,7 +8,7 @@ import { renderToolRows } from '../src/pages/thietbi.js';
 describe('icon 3D', () => {
   it('có icon cho mọi mục menu và mọi tình trạng', () => {
     NAV_KEYS.forEach((k) => expect(navIcon(k)).toContain('viewBox="0 0 48 48"'));
-    STATUS_KEYS.forEach((k) => expect(statusIcon(k)).toContain('st-ico'));
+    STATUS_KEYS.forEach((k) => expect(statusIcon(k)).toContain(`url(#s-${k})`));
     expect(navIcon('khong-co')).toBe('');
     expect(statusIcon('khong-co')).toBe('');
   });
@@ -22,7 +22,7 @@ describe('icon 3D', () => {
     el.innerHTML = renderNav('thietbi', { perms: ['admin'] });
     const links = el.querySelectorAll('.nav a');
     expect(links).toHaveLength(8);
-    links.forEach((a) => expect(a.querySelector('svg.nav-ico')).not.toBeNull());
+    links.forEach((a) => expect(a.querySelector('svg.i3d')).not.toBeNull());
     expect(el.querySelector('[aria-current="page"]').textContent).toBe('Thiết bị');
   });
   it('nhãn tình trạng mang lớp màu theo khóa', () => {

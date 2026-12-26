@@ -182,6 +182,6 @@ describe('tìm người dùng, chip vai trò, phím tab', () => {
     expect(document.activeElement.dataset.tab).toBe('assignments');
     expect(el.querySelector('[data-tab="users"]').getAttribute('tabindex')).toBe('-1');
     document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
-    expect(document.activeElement.dataset.tab).toBe('remind');
+    expect(document.activeElement.dataset.tab).toBe('theme');
   });
 });

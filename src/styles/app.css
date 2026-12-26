@@ -1145,3 +1145,28 @@ body:has(.bb-actions) .btt { bottom: calc(96px + var(--foot-h)); }
 .req-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .req-tu_choi, .req-da_duyet { opacity: .85; }
 .reg-form [hidden] { display: none; }
+
+/* Quản trị → Giao diện (1.24.0): hai lựa chọn có hình thu nhỏ vẽ bằng khối. */
+.gd-options { margin: 0; padding: 0; border: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.gd-opt { display: grid; grid-template-columns: 132px 1fr; gap: 14px; align-items: start; padding: 14px; background: var(--panel); border: 2px solid var(--line); border-radius: 10px; cursor: pointer; }
+.gd-opt:has(input:checked) { border-color: var(--brand-900); background: var(--brand-50); }
+.gd-opt input { position: absolute; opacity: 0; pointer-events: none; }
+.gd-opt:has(input:focus-visible) { outline: 3px solid var(--spark); outline-offset: 2px; }
+.gd-text { display: grid; gap: 4px; }
+.gd-text strong { font-size: 1rem; color: var(--brand-900); }
+.gd-text em { margin-left: 6px; padding: 1px 7px; border-radius: 4px; background: var(--pass-bg); color: var(--pass); font-size: .74rem; font-style: normal; font-weight: 700; }
+.gd-text > span { font-size: .86rem; color: var(--ink-2); line-height: 1.45; }
+.gd-pv { position: relative; display: block; width: 132px; height: 84px; border-radius: 6px; background: var(--bg); border: 1px solid var(--line); overflow: hidden; }
+.gd-pv i, .gd-pv b { position: absolute; display: block; }
+.gd-pv-co .gd-side { inset: 0 auto 0 0; width: 26px; background: #fff; border-right: 1px solid var(--line); }
+.gd-pv-co .gd-top { left: 26px; right: 0; top: 0; height: 12px; background: #fff; border-bottom: 1px solid var(--line); }
+.gd-pv-co .gd-rack { left: 32px; right: 6px; top: 18px; height: 22px; background: #fff; border: 1px solid var(--line); border-radius: 3px; }
+.gd-pv-co .gd-tiles { left: 32px; right: 6px; top: 46px; height: 18px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; }
+.gd-pv-co .gd-tiles b { position: static; background: #fff; border: 1px solid var(--line); border-top: 3px solid var(--brand-700); border-radius: 2px; }
+.gd-pv-tem .gd-head { inset: 0 0 auto 0; height: 14px; background: var(--brand-900); }
+.gd-pv-tem .gd-tags { left: 6px; right: 6px; top: 20px; height: 26px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.gd-pv-tem .gd-tags b { position: static; background: #fff; border: 2px solid var(--brand-900); border-radius: 4px; }
+.gd-pv-tem .gd-tags b.o { border-color: var(--spark); }
+.gd-pv-tem .gd-rack { left: 6px; right: 6px; top: 52px; height: 24px; background: #fff; border: 1px solid var(--line); border-radius: 3px; }
+@media (max-width: 760px) { .gd-opt { grid-template-columns: 96px 1fr; } .gd-pv { width: 96px; height: 64px; } }
+.admin-form .gd-options { border: 0; padding: 0; background: none; }
