@@ -62,12 +62,10 @@ export async function renderSignInButton(el, onSignedIn) {
         onSignedIn();
       }
     },
-    auto_select: true,
-    cancel_on_tap_outside: false,
-    use_fedcm_for_prompt: true
+    // Không tự đăng nhập, không hiện hộp One Tap: người dùng tự bấm nút.
+    auto_select: false
   });
   window.google.accounts.id.renderButton(el, { theme: 'outline', size: 'large', text: 'signin_with', shape: 'rectangular', locale: 'vi', width: 280 });
-  window.google.accounts.id.prompt();
 }
 
 export function signOut() {

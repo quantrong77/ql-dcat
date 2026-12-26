@@ -37,3 +37,18 @@ describe('call() on expired session', () => {
     await expect(call('ping')).rejects.toMatchObject({ code: 'NETWORK' });
   });
 });
+
+describe('nút đăng nhập Google', () => {
+  it('không tự đăng nhập, không bật hộp One Tap — chờ người dùng bấm', async () => {
+    vi.resetModules();
+    vi.stubEnv('VITE_GOOGLE_CLIENT_ID', 'test-client.apps.example.com');
+    const id = { initialize: vi.fn(), renderButton: vi.fn(), prompt: vi.fn() };
+    vi.stubGlobal('google', { accounts: { id } });
+    const { renderSignInButton } = await import('../src/auth.js');
+    await renderSignInButton(document.createElement('div'), () => {});
+    expect(id.initialize).toHaveBeenCalledWith(expect.objectContaining({ auto_select: false }));
+    expect(id.renderButton).toHaveBeenCalledTimes(1);
+    expect(id.prompt).not.toHaveBeenCalled();
+    vi.unstubAllEnvs();
+  });
+});
