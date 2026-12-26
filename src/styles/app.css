@@ -1099,3 +1099,9 @@ body:has(.bb-actions) .btt { bottom: calc(96px + var(--foot-h)); }
   .rack-bus-head span:first-child { white-space: normal; min-width: 0; }
   .rack .table-wrap, .viz-card .table-wrap { max-width: 100%; overflow-x: auto; }
 }
+/* Lập biên bản mới: ô tìm đơn vị quản lý ngay trên danh sách chọn */
+.bb-unit-pick { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 6px 12px; align-items: end; }
+.bb-unit-pick input[type="search"] { width: 100%; min-height: 44px; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: 5px; font: inherit; box-sizing: border-box; }
+.bb-unit-count { grid-column: 1 / -1; margin: 0; font-size: .82rem; }
+@media (max-width: 760px) { .bb-unit-pick { grid-template-columns: 1fr; } .bb-unit-pick input[type="search"] { font-size: 16px; } }
+.bb-unit-pick > label { display: grid; gap: 6px; font-weight: 600; }

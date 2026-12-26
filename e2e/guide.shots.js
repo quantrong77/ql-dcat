@@ -135,7 +135,7 @@ test('ảnh hướng dẫn', async ({ browser }) => {
   await openAs(ntn, sim, 'ntn', '#/ban-hanh');
   await expect(ntn.getByRole('button', { name: 'Lập biên bản mới' })).toBeVisible();
   await ntn.getByRole('button', { name: 'Lập biên bản mới' }).click();
-  await ntn.locator('[data-form="new"]').getByLabel('Đơn vị quản lý').selectOption('ĐZLH');
+  await ntn.locator('[data-form="new"]').getByLabel('Tìm đơn vị').fill('lam ha');
   await shot(ntn, '11-ban-hanh-lap-moi');
   await ntn.getByRole('button', { name: 'Tạo bản nháp' }).click();
   await expect(ntn.locator('[data-tally]')).toBeVisible();

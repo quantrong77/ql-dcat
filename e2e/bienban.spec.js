@@ -21,7 +21,12 @@ test('lập, ban hành biên bản găng ủng bút từ đầu đến cuối', 
   await ntn.getByRole('button', { name: 'Lập biên bản mới' }).click();
   const nf = ntn.locator('[data-form="new"]');
   await nf.getByLabel('Loại biên bản').selectOption('BBTN_GUB');
-  await nf.getByLabel('Đơn vị quản lý').selectOption('ĐZLH');
+  // Tìm đơn vị quản lý: gõ không dấu, danh sách lọc còn một đơn vị thì chọn sẵn.
+  await nf.getByLabel('Tìm đơn vị').fill('lam ha');
+  await expect(nf.getByRole('status')).toHaveText('1/2 đơn vị khớp');
+  await expect(nf.getByLabel('Đơn vị quản lý')).toHaveValue('ĐZLH');
+  await nf.getByLabel('Tìm đơn vị').press('Enter');
+  await expect(nf.getByLabel('Đơn vị quản lý')).toBeFocused();
   await nf.getByRole('button', { name: 'Tạo bản nháp' }).click();
   await expect(ntn.getByText('4 dụng cụ · 0 đạt · 0 không đạt · 4 chưa nhập')).toBeVisible();
   const bbId = decodeURIComponent(new URL(ntn.url()).hash.split('/').pop());

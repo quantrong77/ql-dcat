@@ -133,3 +133,24 @@ describe('Ban hành trên điện thoại', async () => {
     expect(mobileList({ visible: 50, danhMuc: DM }, [])).toContain('Không có biên bản phù hợp.');
   });
 });
+
+describe('Lập biên bản mới: tìm đơn vị quản lý', async () => {
+  const { filterUnits, unitOptions } = await import('../src/pages/banhanh.js');
+  const units = [{ ma: 'ĐZLH', ten: 'Đội QLVH ĐZ Lâm Hà', truc_thuoc: 'TTĐ Lâm Đồng' }, { ma: 'ĐZKN', ten: 'Đội QLVH ĐZ Krông Nô', truc_thuoc: 'TTĐ Lâm Đồng' }, { ma: 'TBA1', ten: 'Tổ TBA 220kV Nha Trang', truc_thuoc: 'TTĐ Khánh Hòa' }];
+  it('tìm không dấu theo tên, mã, khối', () => {
+    expect(filterUnits(units, 'lam ha').map((u) => u.ma)).toEqual(['ĐZLH']);
+    expect(filterUnits(units, 'khanh hoa').map((u) => u.ma)).toEqual(['TBA1']);
+    expect(filterUnits(units, 'dz')).toHaveLength(2);
+    expect(filterUnits(units, '')).toHaveLength(3);
+  });
+  it('một đơn vị khớp thì chọn sẵn; giữ lựa chọn còn khớp; báo khi không khớp', () => {
+    const el = document.createElement('select');
+    el.innerHTML = unitOptions(units, 'krong');
+    expect(el.value).toBe('ĐZKN');
+    el.innerHTML = unitOptions(units, 'đz', 'ĐZLH');
+    expect(el.value).toBe('ĐZLH');
+    expect(el.options).toHaveLength(3);
+    el.innerHTML = unitOptions(units, 'xyz');
+    expect(el.options[0].textContent).toBe('Không có đơn vị khớp');
+  });
+});
