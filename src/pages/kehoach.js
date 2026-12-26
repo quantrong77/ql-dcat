@@ -3,9 +3,11 @@ import { escapeHtml as esc } from '../util/html.js';
 import { fmtDate, normalizeText } from './thietbi.js';
 import { statusIcon } from '../components/icons3d.js';
 import { skeleton } from '../components/skeleton.js';
+import { activeCount, compactRow, filterButton, filterSheet, isCompact, onCompactChange } from '../components/mobile.js';
 
 /** Màu và icon thống nhất theo mức hạn: quá hạn cam, gấp vàng, còn thời gian xanh. */
 const MUC_ICON = { qua_han: 'over', gap: 'soon', con: 'ok', chua_co: 'new' };
+const MUC_SHORT = { qua_han: 'Quá hạn', gap: 'Gấp', con: 'Còn thời gian', chua_co: 'Chưa có ngày' };
 
 export const BAND = {
   qua_han: 'Quá hạn',
@@ -98,19 +100,23 @@ function dueMarkup(state) {
   const c = countBands(base);
   const rows = filterDue(due.rows, f, dm);
   const groups = groupByUnit(rows);
-  const chips = Object.entries(BAND).map(([k, l]) => `<button type="button" class="kh-chip kh-${k}" data-muc="${k}" aria-pressed="${f.muc === k}"><span class="kh-chip-label">${statusIcon(MUC_ICON[k], 20)}${k === 'gap' ? `${l} (dưới ${due.canh_bao_ngay} ngày)` : l}</span><strong>${c[k]}</strong></button>`).join('');
+  const chips = Object.entries(BAND).map(([k, l]) => `<button type="button" class="kh-chip kh-${k}" data-muc="${k}" aria-pressed="${f.muc === k}"><span class="kh-chip-label">${statusIcon(MUC_ICON[k], 20)}<span class="st-l-full">${k === 'gap' ? `${l} (dưới ${due.canh_bao_ngay} ngày)` : l}</span><span class="st-l-short">${k === 'gap' ? `Gấp &lt; ${due.canh_bao_ngay} ngày` : MUC_SHORT[k]}</span></span><strong>${c[k]}</strong></button>`).join('');
   const filters = `<div class="tool-filters">
-    <label>Tìm kiếm<input name="q" type="search" value="${esc(f.q || '')}" placeholder="Mã hiệu, loại, đơn vị"></label>
+    <label class="tool-q">Tìm kiếm<input name="q" type="search" value="${esc(f.q || '')}" placeholder="Mã hiệu, loại, đơn vị"></label>${filterButton(activeCount(f, ['donVi', 'loai', 'truoc']))}${filterSheet(`
     <label>Đơn vị<select name="donVi"><option value="">Tất cả đơn vị</option>${(dm.donViQl || []).map((u) => `<option value="${esc(u.ma)}"${f.donVi === u.ma ? ' selected' : ''}>${esc(u.ten)}</option>`).join('')}</select></label>
     <label>Loại<select name="loai"><option value="">Tất cả loại</option>${(dm.loaiDc || []).map((l) => `<option value="${esc(l.ma)}"${f.loai === l.ma ? ' selected' : ''}>${esc(l.ten)}</option>`).join('')}</select></label>
-    <label>Hạn đến ngày<input name="truoc" type="date" value="${esc(f.truoc || '')}"></label></div>`;
-  const body = groups.map((g) => `<section class="kh-unit">
+    <label>Hạn đến ngày<input name="truoc" type="date" value="${esc(f.truoc || '')}"></label>`, { title: 'Lọc dụng cụ đến hạn', result: `Xem ${rows.length} dụng cụ` })}</div>`;
+  const compact = isCompact();
+  const mRow = (r) => compactRow({ tag: 'a', attrs: `href="#/thiet-bi/${encodeURIComponent(r.don_vi_ql)}/${encodeURIComponent(r.id || '')}"`, state: MUC_ICON[r.muc] || 'new', title: r.ma_hieu,
+    sub: [loaiName(dm, r.loai), r.chu_ky_thang ? `${r.chu_ky_thang} tháng` : '', r.ngay_tn_gan_nhat ? `TN ${fmtDate(r.ngay_tn_gan_nhat)}` : ''].filter(Boolean).join(' · '),
+    top: r.ngay_tn_tiep ? daysText(r.con_ngay) : 'Chưa có ngày', bottom: r.ngay_tn_tiep ? `Hạn ${fmtDate(r.ngay_tn_tiep)}` : `${String(r.cap_kv).replace(".", ",")} kV` });
+  const body = compact ? groups.map((g) => `<section class="m-group"><h3 class="m-group-h">${esc(unitName(dm, g.don_vi_ql))}<span>${g.rows.length} dụng cụ</span></h3><div class="m-list">${g.rows.map(mRow).join('')}</div></section>`).join('') : groups.map((g) => `<section class="kh-unit">
       <h3>${esc(unitName(dm, g.don_vi_ql))}</h3>
       <p class="kh-unit-meta">${[g.som_nhat ? `Sớm nhất ${fmtDate(g.som_nhat)} · ${esc(daysText(g.con_ngay))}` : '', g.undated ? `${g.undated} chưa có ngày thí nghiệm` : '', `${g.rows.length} dụng cụ`].filter(Boolean).join(' · ')}</p>
       <div class="admin-table-wrap"><table class="admin-table kh-table"><thead><tr><th>Mã hiệu</th><th>Loại</th><th>Cấp kV</th><th>TN gần nhất</th><th>Hạn TN tiếp</th><th>Chu kỳ</th><th>Tình trạng</th></tr></thead><tbody>
       ${g.rows.map((r) => `<tr class="kh-row kh-${r.muc}"><td data-label="Mã hiệu"><strong>${esc(r.ma_hieu)}</strong></td><td data-label="Loại">${esc(loaiName(dm, r.loai))}</td><td data-label="Cấp kV">${esc(r.cap_kv)}</td><td data-label="TN gần nhất">${fmtDate(r.ngay_tn_gan_nhat)}</td><td data-label="Hạn TN tiếp">${fmtDate(r.ngay_tn_tiep)}</td><td data-label="Chu kỳ">${r.chu_ky_thang ? `${r.chu_ky_thang} tháng` : ''}</td><td data-label="Tình trạng"><span class="kh-badge kh-${r.muc}">${statusIcon(MUC_ICON[r.muc], 14)}${esc(daysText(r.con_ngay))}</span></td></tr>`).join('')}
       </tbody></table></div></section>`).join('');
-  return `<p class="muted">Tính đến ${fmtDate(due.today)}. Hạn thí nghiệm tiếp = lần thí nghiệm gần nhất + chu kỳ của loại dụng cụ. Không tính dụng cụ hư hỏng, không đạt, đã hủy.</p>
+  return `<p class="muted kh-lead">Tính đến ${fmtDate(due.today)}.<span class="m-hide"> Hạn thí nghiệm tiếp = lần thí nghiệm gần nhất + chu kỳ của loại dụng cụ. Không tính dụng cụ hư hỏng, không đạt, đã hủy.</span></p>
     <div class="kh-chips">${chips}</div>${filters}
     <p role="status" class="kh-count">${rows.length} dụng cụ${groups.length ? ` ở ${groups.length} đơn vị` : ''}.</p>
     ${body || '<p>Không có dụng cụ phù hợp.</p>'}`;
@@ -175,7 +181,7 @@ export function render(el, params = {}, { user = {}, call } = {}) {
     el.innerHTML = `<section class="page kh-page"><h1>Kế hoạch thí nghiệm, kiểm định</h1>
       <div class="kh-tabs" role="tablist">
         <button type="button" role="tab" data-tab="due" aria-selected="${state.tab === 'due'}">Dụng cụ đến hạn</button>
-        <button type="button" role="tab" data-tab="dots" aria-selected="${state.tab === 'dots'}">Đợt thí nghiệm và đăng ký</button></div>
+        <button type="button" role="tab" data-tab="dots" aria-selected="${state.tab === 'dots'}"><span class="st-l-full">Đợt thí nghiệm và đăng ký</span><span class="st-l-short">Đợt &amp; đăng ký</span></button></div>
       <p role="status" class="tool-notice" data-notice>${esc(state.notice)}</p>
       <div role="tabpanel">${state.tab === 'due' ? dueMarkup(state) : dotsMarkup(state, user)}</div></section>`;
   };
@@ -206,6 +212,9 @@ export function render(el, params = {}, { user = {}, call } = {}) {
     if (act === 'dk-open') { run(t, async () => { state.dk = await call('dangky.get', { dot_id: t.dataset.id }); state.notice = ''; paint(); }); return; }
     if (act === 'dk-close') { e.preventDefault(); state.dk = null; paint(); run(null, async () => { await loadDots(); paint(); }); }
   });
+
+  el.addEventListener('mf-clear', () => { state.filters = { q: state.filters.q, muc: state.filters.muc }; paint(); });
+  onCompactChange(el, () => paint());
 
   el.addEventListener('input', (e) => {
     const t = e.target;

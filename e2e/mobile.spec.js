@@ -47,3 +47,49 @@ test('nhập kết quả hiện trường (điện thoại và màn hình rộng
   expect(kq).toHaveLength(1);
   expect(kq[0]).toMatchObject({ dung_cu_id: 'DC-E2E-05', ket_qua: 'dat', r_truoc: '6,2' });
 });
+
+test('điện thoại: thanh dưới 5 mục, trang Thêm, bảng lọc dụng cụ', async ({ page }) => {
+  const sim = seededSim('2026-12-20');
+  await openAs(page, sim, 'admin', '#/thiet-bi');
+  const phone = page.viewportSize().width <= 760;
+  const nav = page.getByRole('navigation', { name: 'Điều hướng chính' });
+  if (!phone) {
+    // Màn hình rộng: menu trái đủ 7 mục, không có mục Thêm, không có nút Lọc.
+    await expect(nav.getByRole('link', { name: 'Ban hành' })).toBeVisible();
+    await expect(nav.getByRole('link', { name: 'Thêm' })).toBeHidden();
+    await expect(page.locator('.mf-btn')).toBeHidden();
+    await expect(page.getByRole('columnheader', { name: /Mã hiệu/ })).toBeVisible();
+    return;
+  }
+  await expect(nav.getByRole('link')).toHaveCount(5);
+  await expect(page.locator('.tb-mq')).toBeHidden();
+  await expect(page.locator('.app-foot')).toBeHidden();
+  // Danh sách dòng gọn thay cho bảng; chip "Quá hạn" lọc ngay.
+  await expect(page.locator('table.tool-table')).toHaveCount(0);
+  await expect(page.locator('[data-tool-id]')).toHaveCount(6);
+  await page.getByRole('button', { name: /^Quá hạn/ }).click();
+  await expect(page.locator('[data-tool-id]')).toHaveCount(3);
+  await page.getByRole('button', { name: /^Quá hạn/ }).click();
+  // Bảng lọc trượt từ dưới lên.
+  await page.getByRole('button', { name: /^Lọc/ }).click();
+  const sheet = page.getByRole('group', { name: 'Lọc dụng cụ' });
+  await expect(sheet).toBeVisible();
+  await sheet.getByLabel('Đơn vị').selectOption('ĐZKN');
+  await expect(sheet.getByRole('button', { name: 'Xem 2 dụng cụ' })).toBeVisible();
+  await sheet.getByRole('button', { name: 'Xem 2 dụng cụ' }).click();
+  await expect(sheet).toBeHidden();
+  await expect(page.locator('.mf-badge')).toHaveText('1');
+  await page.getByRole('button', { name: 'Danh sách' }).click();
+  await expect(page.locator('[data-tool-id]')).toHaveCount(2);
+  await page.locator('[data-tool-id]').first().click();
+  await expect(page.locator('[data-detail]')).toBeVisible();
+  await page.getByRole('button', { name: 'Đóng chi tiết' }).click();
+  // Mục Thêm: các trang còn lại, đăng xuất.
+  await nav.getByRole('link', { name: 'Thêm' }).click();
+  await expect(page.getByRole('link', { name: /Ban hành biên bản/ })).toBeVisible();
+  await expect(page.locator('.more-foot')).toContainText('Công ty Truyền tải điện 3');
+  await page.getByRole('link', { name: /Tiêu chuẩn/ }).click();
+  await expect(nav.getByRole('link', { name: 'Thêm' })).toHaveClass(/nav-in/);
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(overflow).toBeLessThanOrEqual(1);
+});

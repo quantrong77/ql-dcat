@@ -21,10 +21,12 @@ import * as tracuu from './pages/tracuu.js';
 import * as quantri from './pages/quantri.js';
 import * as tieuchuan from './pages/tieuchuan.js';
 import * as gioithieu from './pages/gioithieu.js';
+import * as them from './pages/them.js';
+import { closeFilterSheet, initFilterSheet } from './components/mobile.js';
 import * as notfound from './pages/notfound.js';
 import { renderFooter } from './components/footer.js';
 
-const PAGES = { dashboard, thietbi, kehoach, banhanh, hientruong, napbienban, tracuu, tieuchuan, quantri, gioithieu, notfound };
+const PAGES = { dashboard, thietbi, kehoach, banhanh, hientruong, napbienban, tracuu, tieuchuan, quantri, gioithieu, them, notfound };
 const app = document.querySelector('#app');
 let renderSeq = 0;
 
@@ -44,6 +46,7 @@ function handleSignOut() {
 async function renderRoute(notice = '') {
   const seq = ++renderSeq;
   document.body.classList.remove('entry-mode');
+  closeFilterSheet();
   if (!API_URL) return renderMessage('Chưa cấu hình máy chủ', 'Thiếu địa chỉ máy chủ (VITE_API_URL). Liên hệ quản trị viên.');
 
   if (!getIdToken()) {
@@ -69,7 +72,6 @@ async function renderRoute(notice = '') {
   const allowed = !page.perm || hasPerm(page.perm);
   const user = getUser();
   app.innerHTML = `<div class="shell">${renderNav(route.name === 'napbienban' ? 'banhanh' : route.name, user)}<div class="main-col">${renderTopbar(route.name, user)}<main class="content"><section class="page" id="page-content"></section></main>${renderFooter()}</div></div>`;
-  app.querySelectorAll('[data-signout]').forEach((b) => b.addEventListener('click', handleSignOut));
   bindTopbar(app, { route: route.name, user, call: pageCall });
   const target = app.querySelector('#page-content');
   if (!allowed) {
@@ -79,6 +81,8 @@ async function renderRoute(notice = '') {
   page.render(target, route.params, { user, call: pageCall });
 }
 
+// Nút Đăng xuất ở menu tài khoản và trang Thêm (điện thoại).
+app.addEventListener('click', (e) => { if (e.target.closest('[data-signout]')) handleSignOut(); });
 window.addEventListener('hashchange', () => renderRoute());
 window.addEventListener(AUTH_EXPIRED_EVENT, () => {
   clearUser();
@@ -88,3 +92,4 @@ window.addEventListener(AUTH_EXPIRED_EVENT, () => {
 renderRoute();
 ensureIconDefs();
 initBackToTop();
+initFilterSheet();

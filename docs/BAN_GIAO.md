@@ -148,8 +148,8 @@ Các nhóm kiểm thử chính:
 | `e2e/access.spec.js` | Đăng nhập, tài khoản chưa đăng ký, token giả sai `aud`, phạm vi đơn vị |
 | `e2e/bienban.spec.js` | Luồng biên bản đầy đủ: mẫu, nháp, kết quả, đề xuất, hoàn tất, nạp PDF đã ký, thống kê |
 | `e2e/quanly.spec.js` | Thêm dụng cụ, hư hỏng, đợt và đăng ký, lọc và xuất Excel |
-| `e2e/mobile.spec.js` | Trang Hiện trường trên điện thoại (màn nhập dạng thẻ), không tràn ngang |
-| `e2e/a11y.spec.js` | Rà trợ năng tự động bằng axe-core (WCAG 2.1 AA): các trang chính, màn đăng nhập, màn nhập thẻ trên điện thoại; lỗi mức nghiêm trọng làm test hỏng. Nút Google đăng nhập do Google vẽ nên được loại trừ |
+| `e2e/mobile.spec.js` | Trang Hiện trường trên điện thoại (màn nhập dạng thẻ); giao diện điện thoại: thanh dưới 5 mục, mục Thêm, chip tình trạng, bảng lọc, danh sách dòng gọn; không tràn ngang |
+| `e2e/a11y.spec.js` | Rà trợ năng tự động bằng axe-core (WCAG 2.1 AA): các trang chính, màn đăng nhập, màn nhập thẻ trên điện thoại, các trang ở giao diện điện thoại (kể cả bảng lọc đang mở); lỗi mức nghiêm trọng làm test hỏng. Nút Google đăng nhập do Google vẽ nên được loại trừ |
 | `e2e/security.spec.js` | Chèn công thức, XSS, quyền API, dữ liệu sai dạng, lộ thông tin lỗi |
 
 ## 8. Bảo mật
@@ -188,7 +188,7 @@ Quy tắc khi sửa mã:
 | `src/docgen/` | Điền mẫu DOCX, giấy CN, QR, lưu file |
 | `src/import/` | Đọc biên bản cũ DOCX/PDF |
 | `src/report/` | Thống kê, biểu đồ, thanh giá treo mũ (`rack.js`), xuất Excel |
-| `src/components/` | Menu trái (`nav.js`), icon 3D cho menu và tình trạng (`icons3d.js`, màu theo biến `--st-*` trong `tokens.css`), nút về đầu trang (`backtotop.js`), thanh header (`topbar.js`): ngữ cảnh trang, trạng thái lưu, biên bản đang nhập, hướng dẫn, tài khoản; tủ dụng cụ trang Thiết bị (`cabinet.js`) và hình vẽ dụng cụ (`toolicons.js`, vẽ mới, không dùng ảnh có bản quyền); câu khẩu hiệu chạy dưới header (`slogan.js`); chân trang Công ty Truyền tải điện 3 và phiên bản (`footer.js`, trang Giới thiệu là `src/pages/gioithieu.js`, route `#/gioi-thieu`); ảnh công nhân điện ở màn đăng nhập là `src/assets/cong-nhan.jpg` (ảnh do đơn vị cung cấp, đã cắt bỏ chữ) |
+| `src/components/` | Menu trái (`nav.js`), icon 3D cho menu và tình trạng (`icons3d.js`, màu theo biến `--st-*` trong `tokens.css`), nút về đầu trang (`backtotop.js`), thanh header (`topbar.js`): ngữ cảnh trang, trạng thái lưu, biên bản đang nhập, hướng dẫn, tài khoản; tủ dụng cụ trang Thiết bị (`cabinet.js`) và hình vẽ dụng cụ (`toolicons.js`, vẽ mới, không dùng ảnh có bản quyền); câu khẩu hiệu chạy dưới header (`slogan.js`); chân trang Công ty Truyền tải điện 3 và phiên bản (`footer.js`, trang Giới thiệu là `src/pages/gioithieu.js`, route `#/gioi-thieu`); giao diện riêng cho điện thoại ≤ 760px (`mobile.js`: bảng lọc trượt từ dưới lên, dòng gọn, vẽ lại khi đổi cỡ màn hình; mục Thêm là `src/pages/them.js`, route `#/them`); ảnh công nhân điện ở màn đăng nhập là `src/assets/cong-nhan.jpg` (ảnh do đơn vị cung cấp, đã cắt bỏ chữ) |
 | `src/shared.js` | Bản tạm dùng chung (danh sách biên bản, danh mục) trong 60 giây, tự bỏ khi có thao tác ghi biên bản |
 | `backend/Code.js` | Điểm vào, bảng định tuyến `getRoutes_()`, `API_VERSION` |
 | `backend/Auth.js`, `Permissions.js` | Xác thực token, vai trò, phạm vi |

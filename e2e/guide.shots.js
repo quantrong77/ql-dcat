@@ -182,6 +182,19 @@ test('ảnh hướng dẫn', async ({ browser }) => {
   await expect(m.getByRole('button', { name: 'Đăng xuất' })).toBeVisible();
   await m.waitForTimeout(200);
   await m.screenshot({ path: `${OUT}/20-dien-thoai-tai-khoan.png` });
+  // Giao diện riêng cho điện thoại: danh sách dụng cụ gọn, bảng lọc, mục Thêm.
+  await m.keyboard.press('Escape');
+  await m.goto('/#/thiet-bi');
+  await expect(m.locator('[data-tool-id]').first()).toBeVisible();
+  await m.waitForTimeout(200);
+  await m.screenshot({ path: `${OUT}/29-dien-thoai-thiet-bi.png` });
+  await m.getByRole('button', { name: /^Lọc/ }).click();
+  await expect(m.getByRole('group', { name: 'Lọc dụng cụ' })).toBeVisible();
+  await m.screenshot({ path: `${OUT}/30-dien-thoai-bo-loc.png` });
+  await m.keyboard.press('Escape');
+  await m.goto('/#/them');
+  await expect(m.locator('.more-list')).toBeVisible();
+  await m.screenshot({ path: `${OUT}/31-dien-thoai-them.png` });
 
   const ql = await ctx.newPage();
   const bb = sim.rows('BienBan').find((b) => b.trang_thai === 'nhap' && b.don_vi_ql === 'ĐZKN');

@@ -54,3 +54,25 @@ test('màn nhập thẻ trên điện thoại không có lỗi trợ năng nghi�
   found.push(...report(await scan(page)));
   expect(found).toEqual([]);
 });
+
+test('giao diện điện thoại không có lỗi trợ năng nghiêm trọng', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const sim = seededSim();
+  const found = [];
+  await openAs(page, sim, 'admin', '#/');
+  for (const [hash, name] of [['#/', 'Tổng quan'], ['#/thiet-bi', 'Thiết bị'], ['#/ke-hoach', 'Kế hoạch'], ['#/ban-hanh', 'Ban hành'], ['#/quan-tri', 'Quản trị'], ['#/them', 'Thêm']]) {
+    await page.goto('/' + hash);
+    await expect(page.locator('#page-content')).not.toContainText('Đang tải', { timeout: 10_000 });
+    await page.waitForTimeout(300);
+    found.push(...report(await scan(page)).map((x) => `${name}: ${x}`));
+    if (await page.locator('.mf-btn').count()) {
+      await page.locator('.mf-btn').click();
+      found.push(...report(await scan(page)).map((x) => `${name} (bảng lọc): ${x}`));
+      await page.keyboard.press('Escape');
+    }
+  }
+  await page.goto('/#/');
+  await page.locator('.viz-fold summary').first().click();
+  found.push(...report(await scan(page)).map((x) => `Tổng quan (mở biểu đồ): ${x}`));
+  expect(found).toEqual([]);
+});

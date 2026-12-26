@@ -23,5 +23,6 @@ export function parseRoute(hash = '') {
   if (match) return { name: 'tieuchuan', params: { loai: safeDecode(match[1]) } };
   if (path === '/quan-tri') return { name: 'quantri', params: {} };
   if (path === '/gioi-thieu') return { name: 'gioithieu', params: {} };
+  if (path === '/them') return { name: 'them', params: {} };
   return { name: 'notfound', params: {} };
 }

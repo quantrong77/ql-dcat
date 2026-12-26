@@ -7,6 +7,7 @@ import { bindCycles } from './chuky.js';
 import { bindTemplates } from './maubienban.js';
 import { bindReminders } from './nhachan.js';
 import { pageSkeleton } from '../components/skeleton.js';
+import { isCompact, onCompactChange } from '../components/mobile.js';
 
 export const perm = 'admin';
 
@@ -32,7 +33,7 @@ export function filterUsers(users = [], f = {}) {
 
 const ROLE_KEYS = ['ADMIN', 'KDV', 'NTN', 'QLDCAT'];
 
-export function renderUsersTable(users = [], danhMuc = {}, f = {}) {
+export function renderUsersTable(users = [], danhMuc = {}, f = {}, compact = isCompact()) {
   const roleNames = Object.fromEntries((danhMuc.roles || []).map((role) => [role.ma, role.ten]));
   const tnNames = Object.fromEntries((danhMuc.donViTn || []).map((unit) => [unit.ma, unit.ten]));
   const qlNames = Object.fromEntries((danhMuc.donViQl || []).map((unit) => [unit.ma, unit.ten]));
@@ -50,6 +51,15 @@ export function renderUsersTable(users = [], danhMuc = {}, f = {}) {
     </tr>`;
   }).join('');
   const empty = users.length ? 'Không có người dùng nào khớp bộ lọc.' : 'Chưa có người dùng.';
+  if (compact) {
+    const items = shown.map(({ user, index }) => {
+      const roles = (user.roles || []).map((role) => `<span class="role-chip role-${ROLE_KEYS.includes(role) ? role.toLowerCase() : 'other'}">${escapeHtml(roleNames[role] || ROLE_NAMES[role] || role)}</span>`).join('');
+      const unit = tnNames[user.don_vi_tn] || qlNames[user.don_vi_ql] || user.don_vi_tn || user.don_vi_ql || '';
+      return `<button type="button" class="m-row u-row" data-action="edit-user" data-index="${index}"><span class="sr-only">Sửa người dùng </span><span class="m-dot st-dot-${user.active ? 'ok' : 'off'}" aria-hidden="true"></span><span class="m-main"><strong class="u-name">${escapeHtml(user.ho_ten || user.email)}</strong><small>${escapeHtml(user.email)}${unit ? ` · ${escapeHtml(unit)}` : ''}</small><span class="role-list">${roles}${user.active ? '' : '<span class="role-chip role-other">Đã khóa</span>'}</span></span><span class="m-chev" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span></button>`;
+    }).join('');
+    return `<p class="muted admin-count" data-user-count>Hiển thị ${shown.length}/${users.length} người dùng</p>
+  ${items ? `<div class="m-list">${items}</div>` : `<p class="m-empty">${empty}</p>`}`;
+  }
   return `<p class="muted admin-count" data-user-count>Hiển thị ${shown.length}/${users.length} người dùng</p>
   <div class="admin-table-wrap"><table class="admin-table">
     <caption class="sr-only">Danh sách người dùng</caption>
@@ -220,6 +230,7 @@ function renderApp(el, state) {
 export function render(el, params = {}, { call } = {}) {
   const state = { users: [], danhMuc: { donViQl: [], donViTn: [], roles: [] }, phanCong: [], tab: 'users', notice: '', importState: {}, call, userFilter: { q: '', role: '', status: '' } };
   let loading = true;
+  onCompactChange(el, () => { const c = el.querySelector('[data-users-table]'); if (c) c.innerHTML = renderUsersTable(state.users, state.danhMuc, state.userFilter); });
   const showLoading = () => { el.innerHTML = pageSkeleton('Quản trị', 'table', 'Đang tải dữ liệu quản trị…', 6); };
   const showLoadError = (message) => {
     el.innerHTML = `<section class="page"><h1>Quản trị</h1><p class="admin-error" role="alert">${escapeHtml(message)}</p><button class="btn btn-primary" type="button" data-action="retry">Thử lại</button></section>`;

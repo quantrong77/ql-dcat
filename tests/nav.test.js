@@ -12,6 +12,23 @@ describe('renderNav', () => {
     expect(html).not.toContain('Người Thử');
     expect(html).not.toContain('data-signout');
   });
+  it('điện thoại: 5 mục ở thanh dưới, các trang còn lại vào mục Thêm', () => {
+    const el = document.createElement('div');
+    el.innerHTML = renderNav('tieuchuan', { perms: ['admin'] });
+    const wide = [...el.querySelectorAll('.nav a.nav-wide')].map((a) => a.textContent);
+    expect(wide).toEqual(['Ban hành', 'Tiêu chuẩn', 'Quản trị']);
+    const narrow = el.querySelector('.nav a.nav-narrow');
+    expect(narrow.getAttribute('href')).toBe('#/them');
+    expect(narrow.classList.contains('nav-in')).toBe(true);
+    expect(el.querySelectorAll('.nav a:not(.nav-wide)')).toHaveLength(5);
+    el.innerHTML = renderNav('them', {});
+    expect(el.querySelector('[aria-current="page"]').textContent).toBe('Thêm');
+    el.innerHTML = renderNav('thietbi', {});
+    expect(el.querySelector('.nav-in')).toBeNull();
+  });
+  it('routes #/them', () => {
+    expect(parseRoute('#/them')).toEqual({ name: 'them', params: {} });
+  });
   it('routes #/quan-tri', () => {
     expect(parseRoute('#/quan-tri')).toEqual({ name: 'quantri', params: {} });
   });

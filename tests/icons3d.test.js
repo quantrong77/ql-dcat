@@ -21,7 +21,7 @@ describe('icon 3D', () => {
     const el = document.createElement('div');
     el.innerHTML = renderNav('thietbi', { perms: ['admin'] });
     const links = el.querySelectorAll('.nav a');
-    expect(links).toHaveLength(7);
+    expect(links).toHaveLength(8);
     links.forEach((a) => expect(a.querySelector('svg.i3d')).not.toBeNull());
     expect(el.querySelector('[aria-current="page"]').textContent).toBe('Thiết bị');
   });

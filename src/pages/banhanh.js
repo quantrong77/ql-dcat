@@ -9,6 +9,7 @@ import {
   base64ToBytes, bytesToBase64, certValidUntil, DOCX_MIME, generateBienBanDocx, generateGiayCnDocx, giayCnName, pickSaveTarget, docName, polesNeedingCert, qrDataUrl, zipFiles
 } from '../docgen/index.js';
 import { skeleton } from '../components/skeleton.js';
+import { activeCount, compactRow, filterButton, filterSheet, onCompactChange } from '../components/mobile.js';
 
 export const BB_TYPES = {
   BBTN_GUB: 'BBTN găng, ủng, bút', BBTN_THAM: 'BBTN thảm', BBTN_GHE: 'BBTN ghế',
@@ -90,6 +91,20 @@ const link = (url, text) => (String(url || '').startsWith('https://') ? `<a href
 
 /* ---------- Danh sách ---------- */
 
+const BB_DOT = { nhap: 'soon', cho_ky: 'new', ban_hanh: 'ok' };
+/** Điện thoại: mỗi biên bản một dòng gọn (loại, đơn vị, số dụng cụ; trạng thái, ngày). */
+export function mobileList(state, rows) {
+  if (!rows.length) return '<p class="m-empty">Không có biên bản phù hợp.</p>';
+  return `<div class="m-list">${rows.slice(0, state.visible).map((b) => {
+    const st = statusOf(b);
+    const n = Number(b.so_dc) || 0;
+    return compactRow({ tag: 'a', attrs: `href="#/ban-hanh/${encodeURIComponent(b.id)}" data-open="${esc(b.id)}"`, state: b.khong_dat ? 'bad' : BB_DOT[st] || 'new',
+      title: b.so_bb || BB_SHORT[b.loai_bb] || BB_TYPES[b.loai_bb] || b.loai_bb,
+      sub: [b.so_bb ? BB_SHORT[b.loai_bb] || BB_TYPES[b.loai_bb] : '', unitName(state.danhMuc, b.don_vi_ql), `${n} dụng cụ${b.khong_dat ? `, ${b.khong_dat} không đạt` : ''}`].filter(Boolean).join(' · '),
+      top: BB_STATE[st] || st, bottom: fmtDate(b.ngay_tn) });
+  }).join('')}</div>`;
+}
+
 function listMarkup(state, user, opts) {
   const rows = filterList(state.list, state.filters);
   const sel = (name, options, label) => `<label>${label}<select name="${name}"><option value="">Tất cả</option>${options.map(([v, t]) => `<option value="${esc(v)}"${state.filters[name] === v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
@@ -109,13 +124,13 @@ function listMarkup(state, user, opts) {
     ${(user.perms || []).includes('bbtn.write') && !opts.onlyDraft ? '<a class="btn btn-secondary" href="#/nap-bien-ban">Nạp biên bản cũ (DOCX/PDF)</a>' : ''}
     ${pending.length ? `<button class="btn btn-secondary" type="button" data-act="bulk-signed">Lấy số, ngày D-Office cho ${pending.length} biên bản chờ ký</button>` : ''}
     <div data-new></div>
-    <div class="tool-filters bb-filters">
+    <div class="tool-filters bb-filters"><p class="bb-count" aria-hidden="true">${rows.length} biên bản</p>${filterButton(activeCount(state.filters, ['trang_thai', 'loai_bb', 'don_vi_ql']))}${filterSheet(`
       ${sel('trang_thai', Object.entries(BB_STATE), 'Trạng thái')}
       ${sel('loai_bb', Object.entries(BB_TYPES), 'Loại biên bản')}
-      ${sel('don_vi_ql', (state.danhMuc.donViQl || []).map((u) => [u.ma, u.ten]), 'Đơn vị')}
+      ${sel('don_vi_ql', (state.danhMuc.donViQl || []).map((u) => [u.ma, u.ten]), 'Đơn vị')}`, { title: 'Lọc biên bản', result: `Xem ${rows.length} biên bản` })}
     </div>
-    <div class="admin-table-wrap"><table class="admin-table bb-list"><thead><tr><th>Ngày TN</th><th>Loại</th><th>Đơn vị</th><th>Số biên bản</th><th>Dụng cụ</th><th>Trạng thái</th></tr></thead>
-    <tbody>${body || '<tr><td colspan="6">Không có biên bản phù hợp.</td></tr>'}</tbody></table></div>
+    ${isCompact() ? mobileList(state, rows) : `<div class="admin-table-wrap"><table class="admin-table bb-list"><thead><tr><th>Ngày TN</th><th>Loại</th><th>Đơn vị</th><th>Số biên bản</th><th>Dụng cụ</th><th>Trạng thái</th></tr></thead>
+    <tbody>${body || '<tr><td colspan="6">Không có biên bản phù hợp.</td></tr>'}</tbody></table></div>`}
     ${rows.length > state.visible ? '<button class="btn btn-secondary" type="button" data-act="more">Xem thêm 50</button>' : ''}`;
 }
 
@@ -642,6 +657,8 @@ export function render(el, params = {}, { user = {}, call } = {}, opts = {}) {
     if (t.closest('[data-head]') && t.name) { state.draft[t.name] = t.value; markDirty(); }
   });
 
+  onCompactChange(el, () => { if (!state.bb && state.list.length) paint(); });
+  el.addEventListener('mf-clear', () => { state.filters = { trang_thai: options.onlyDraft ? 'nhap' : '' }; state.visible = 50; paint(); });
   el.addEventListener('change', (e) => {
     const t = e.target;
     if (t.matches('[data-signed-file]') && t.files?.[0]) {

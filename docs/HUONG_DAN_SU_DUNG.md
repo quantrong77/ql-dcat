@@ -29,13 +29,13 @@ Phần mềm không có trang tự đăng ký: gửi email Google của bạn ch
 
 Khi trang đang tải dữ liệu, phần mềm hiện khung xám giữ chỗ đúng hình bảng, ô số liệu hoặc biểu đồ sắp hiện, thay cho dòng chữ "Đang tải…".
 
-Chân trang ghi **Công ty Truyền tải điện 3**, liên kết **Giới thiệu** và số phiên bản. Header và chân trang luôn cố định khi cuộn trang lên xuống; trên điện thoại chân trang nằm ngay trên thanh menu dưới và ẩn số phiên bản cho gọn. Trang Giới thiệu tóm tắt các tính năng chính (bấm vào từng mục để mở trang đó), các vai trò người dùng và cách phần mềm lưu dữ liệu.
+Chân trang ghi **Công ty Truyền tải điện 3**, liên kết **Giới thiệu** và số phiên bản. Header và chân trang luôn cố định khi cuộn trang lên xuống trên máy tính. Trên điện thoại không có chân trang (tên công ty và phiên bản nằm ở mục **Thêm**), xem mục 2.2. Trang Giới thiệu tóm tắt các tính năng chính (bấm vào từng mục để mở trang đó), các vai trò người dùng và cách phần mềm lưu dữ liệu.
 
 ![Trang Giới thiệu](img/27-gioi-thieu.png)
 
 Nếu báo "Tài khoản … chưa được cấp quyền", liên hệ Quản trị để được thêm vào danh sách người dùng. Khi phiên đăng nhập Google hết hạn, phần mềm yêu cầu đăng nhập lại.
 
-Thanh menu gồm: Tổng quan, Thiết bị, Kế hoạch, Ban hành, Hiện trường, Tiêu chuẩn và Quản trị (chỉ Quản trị thấy). Mỗi mục có icon riêng. Trên điện thoại, menu nằm ở cuối màn hình, icon ở trên chữ.
+Thanh menu gồm: Tổng quan, Thiết bị, Kế hoạch, Ban hành, Hiện trường, Tiêu chuẩn và Quản trị (chỉ Quản trị thấy). Mỗi mục có icon riêng. Trên điện thoại, menu nằm ở cuối màn hình và chỉ có 5 mục: Tổng quan, Thiết bị, Kế hoạch, Hiện trường, **Thêm** (xem mục 2.2).
 
 **Màu tình trạng dụng cụ** dùng giống nhau ở mọi trang (ô thống kê, bảng, tủ dụng cụ, chi tiết, Kế hoạch, Tổng quan). Mỗi màu luôn có icon và chữ đi kèm:
 
@@ -66,9 +66,25 @@ Thanh trên cùng của mọi trang:
 
 Khi cuộn xuống ở bất kỳ trang nào, góc dưới bên phải hiện nút tròn **Về đầu trang** (mũi tên lên). Bấm để quay lại đầu trang. Trên điện thoại nút nằm ngay trên thanh menu dưới.
 
-Trên điện thoại, header thu gọn còn tên trang (hoặc đơn vị của biên bản đang mở) kèm trạng thái lưu, nút ? và ảnh tài khoản. Ngay dưới header là dải **n biên bản đang nhập**, chạm để chuyển biên bản. Hướng dẫn và tài khoản mở thành bảng từ dưới màn hình lên.
+Trên điện thoại, header thu gọn còn tên trang (hoặc đơn vị của biên bản đang mở) kèm trạng thái lưu, nút ? và ảnh tài khoản; không có dải khẩu hiệu. Ngay dưới header là dải **n biên bản đang nhập**, chạm để chuyển biên bản. Hướng dẫn và tài khoản mở thành bảng từ dưới màn hình lên.
 
 ![Tài khoản trên điện thoại](img/20-dien-thoai-tai-khoan.png)
+
+### 2.2. Giao diện trên điện thoại
+
+Khi màn hình rộng từ 760 px trở xuống (điện thoại, máy tính bảng dựng đứng), phần mềm chuyển sang giao diện riêng cho điện thoại. Máy tính và máy tính bảng nằm ngang vẫn giữ giao diện như mục 2.1.
+
+- **Thanh menu dưới 5 mục**: Tổng quan, Thiết bị, Kế hoạch, Hiện trường, **Thêm**. Mục Thêm chứa Ban hành biên bản, Tiêu chuẩn, Quản trị (chỉ Quản trị thấy), Hướng dẫn sử dụng, Giới thiệu, nút **Đăng xuất**, tên công ty và số phiên bản. Khi đang ở một trang trong mục Thêm, nút Thêm được tô sáng.
+- **Tìm kiếm và nút Lọc**: các trang Thiết bị, Kế hoạch, Ban hành, Hiện trường và Tổng quan chỉ để ô tìm kiếm và nút **Lọc** (số nhỏ trên nút là số bộ lọc đang chọn). Chạm **Lọc** để mở bảng lọc từ dưới lên; danh sách đổi ngay khi chọn. Bấm **Xem n dụng cụ** (hoặc chạm ra ngoài, phím Esc) để đóng; **Xóa lọc** đưa các bộ lọc về mặc định.
+- **Hàng chip tình trạng**: các ô thống kê ở Thiết bị và các mức hạn ở Kế hoạch thành một hàng nút kèm số lượng, vuốt ngang để xem hết, chạm để lọc, chạm lại để bỏ lọc.
+- **Danh sách dòng gọn**: mỗi dụng cụ (hoặc biên bản, người dùng) là một dòng. Bên trái là chấm màu tình trạng, mã hiệu, loại và cấp điện áp; bên phải là tình trạng (ví dụ *Quá 22 ngày*) và ngày hạn. Chạm vào dòng để mở chi tiết. Danh sách nhóm theo đơn vị.
+- **Tổng quan**: các chỉ số xếp 3 cột; mỗi biểu đồ gập lại thành một dòng, chạm để mở.
+
+![Thiết bị trên điện thoại](img/29-dien-thoai-thiet-bi.png)
+
+![Bảng lọc trên điện thoại](img/30-dien-thoai-bo-loc.png)
+
+![Mục Thêm trên điện thoại](img/31-dien-thoai-them.png)
 
 ## 3. Tổng quan và thống kê
 

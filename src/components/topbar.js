@@ -17,7 +17,7 @@ export const guideLink = (heading) => (heading ? `${GUIDE_URL}#${encodeURICompon
 
 export const PAGE_TITLES = {
   dashboard: 'Tổng quan', thietbi: 'Thiết bị', kehoach: 'Kế hoạch', banhanh: 'Ban hành', napbienban: 'Nạp biên bản cũ',
-  hientruong: 'Hiện trường', tracuu: 'Tra cứu biên bản', tieuchuan: 'Tra cứu tiêu chuẩn', quantri: 'Quản trị', gioithieu: 'Giới thiệu', notfound: 'Không tìm thấy trang'
+  hientruong: 'Hiện trường', tracuu: 'Tra cứu biên bản', tieuchuan: 'Tra cứu tiêu chuẩn', quantri: 'Quản trị', gioithieu: 'Giới thiệu', them: 'Thêm', notfound: 'Không tìm thấy trang'
 };
 
 /** Mục hướng dẫn theo trang: [tiêu đề mục trong HUONG_DAN_SU_DUNG.md, mô tả ngắn]. */

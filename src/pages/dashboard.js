@@ -10,6 +10,7 @@ import { bars, columns, dataTable, figure, fmtNum, fmtPct, legend, stackedBars }
 import { xlsxBytes, XLSX_MIME } from '../report/xlsx.js';
 import { pickSaveTarget } from '../docgen/index.js';
 import { skeleton } from '../components/skeleton.js';
+import { activeCount, filterButton, filterSheet, isCompact, onCompactChange } from '../components/mobile.js';
 
 const esc = escapeHtml;
 
@@ -152,11 +153,12 @@ export function filtersMarkup(dm = {}, years = [], f = {}) {
   const groups = [...new Set(units.map((u) => u.truc_thuoc).filter(Boolean))];
   const opt = (v, t, sel) => `<option value="${esc(v)}"${sel === v ? ' selected' : ''}>${esc(t)}</option>`;
   const shown = f.khoi ? units.filter((u) => u.truc_thuoc === f.khoi) : units;
-  return `<form class="dash-filters" data-filters>
+  const n = activeCount({ khoi: f.khoi, donVi: f.donVi, ky: f.ky && f.ky !== 'gan_nhat' ? f.ky : '' }, ['khoi', 'donVi', 'ky']);
+  return `<form class="dash-filters" data-filters>${filterButton(n)}${filterSheet(`
     ${groups.length > 1 ? `<label>Khối<select name="khoi">${opt('', 'Tất cả', f.khoi || '')}${groups.map((g) => opt(g, g, f.khoi)).join('')}</select></label>` : ''}
     ${units.length > 1 ? `<label>Đơn vị<select name="donVi">${opt('', 'Tất cả đơn vị', f.donVi || '')}${shown.map((u) => opt(u.ma, u.ten, f.donVi)).join('')}</select></label>` : ''}
     <label>Kết quả tính theo<select name="ky">${opt('gan_nhat', 'Lần thí nghiệm gần nhất', f.ky || 'gan_nhat')}${years.map((y) => opt(y, `Năm ${y}`, f.ky)).join('')}${opt('tat_ca', 'Mọi lần thí nghiệm', f.ky)}</select></label>
-    <button type="button" class="btn btn-secondary" data-act="export">Xuất Excel</button>
+    <button type="button" class="btn btn-secondary" data-act="export">Xuất Excel</button>`, { title: 'Lọc số liệu', result: 'Xem số liệu' })}
   </form>`;
 }
 
@@ -194,6 +196,18 @@ function bindTips(root) {
   window.addEventListener('hashchange', hide, { once: true });
 }
 
+/** Điện thoại: mỗi biểu đồ gập lại thành một dòng, chạm để mở. */
+export function foldFigures(root) {
+  root.querySelectorAll('.viz-grid > .viz-card').forEach((card) => {
+    const d = root.ownerDocument.createElement('details');
+    d.className = 'viz-fold';
+    const sum = root.ownerDocument.createElement('summary');
+    sum.textContent = card.querySelector('h2')?.textContent || '';
+    card.before(d);
+    d.append(sum, card);
+  });
+}
+
 export function render(el, params, { user, call }) {
   const scope = user.scope === '*' ? 'Tất cả đơn vị' : `${user.scope.length} đơn vị quản lý`;
   // Tổng quan nhiều biểu đồ, thanh giá dài: dùng bề rộng lớn hơn các trang khác, lề hai bên hẹp hơn.
@@ -210,7 +224,10 @@ export function render(el, params, { user, call }) {
     state.st = computeStats(state.data, state.f, state.dm.donViQl || []);
     box.innerHTML = filtersMarkup(state.dm, yearsOf(state.data.results, state.data.events), state.f) +
       `<div data-viz aria-live="polite">${statsMarkup(state.st, state.dm, state.f.ky)}</div>`;
+    if (isCompact()) foldFigures(box);
   };
+  box.addEventListener('mf-clear', () => { state.f = { khoi: '', donVi: '', ky: 'gan_nhat' }; draw(); });
+  onCompactChange(el, () => { if (state.data) draw(); });
   box.addEventListener('change', (e) => {
     const name = e.target.name;
     if (!['khoi', 'donVi', 'ky'].includes(name)) return;
