@@ -9,7 +9,8 @@ import { initBackToTop } from './components/backtotop.js';
 import { ensureIconDefs } from './components/icons3d.js';
 import { clearShared, trackingCall } from './shared.js';
 import { clearUser, getUser, hasPerm, loadUser } from './session.js';
-import { renderForbidden, renderLogin } from './pages/login.js';
+import { renderLogin } from './pages/login.js';
+import { renderRegister } from './pages/dangky.js';
 import { escapeHtml } from './util/html.js';
 import * as dashboard from './pages/dashboard.js';
 import * as thietbi from './pages/thietbi.js';
@@ -61,7 +62,7 @@ async function renderRoute(notice = '') {
     } catch (err) {
       if (seq !== renderSeq) return;
       if (err.code === 'UNAUTHENTICATED') return renderRoute(err.message);
-      if (err.code === 'FORBIDDEN') return renderForbidden(app, err.message, handleSignOut);
+      if (err.code === 'FORBIDDEN') return renderRegister(app, { call, message: err.message, onRegistered: () => { clearUser(); renderRoute(); } });
       return renderMessage('Không tải được tài khoản', err.message);
     }
     if (seq !== renderSeq) return;

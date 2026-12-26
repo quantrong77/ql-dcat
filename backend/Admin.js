@@ -58,6 +58,7 @@ function handleUsersSave(payload, user) {
   if (existing) dbUpdate('Users', 'email', existing.email, safe);
   else { safe.created_at = new Date(); dbInsert('Users', safe); }
   logAction_(user, existing ? 'users.update' : 'users.create', email, record.roles);
+  if (active && typeof accountApproved_ === 'function') accountApproved_(email, user, record.roles);
   return handleUsersList();
 }
 

@@ -14,6 +14,7 @@ var SCHEMA = {
   DeXuat: ['id', 'bien_ban_id', 'nguoi_de_xuat', 'noi_dung', 'trang_thai', 'tra_loi', 'ngay'],
   Template: ['id', 'loai_bb', 'ten', 'file_id', 'active', 'ngay_nap'],
   TieuChuan: ['id', 'ten', 'so_hieu', 'loai', 'ghi_chu', 'file_id', 'file_ten', 'mime', 'kich_thuoc', 'nguoi_nap', 'ngay_nap'],
+  YeuCauTK: ['email', 'ho_ten', 'vai_tro', 'don_vi_ql', 'don_vi_tn', 'dien_thoai', 'ghi_chu', 'trang_thai', 'ngay_gui', 'nguoi_duyet', 'ngay_duyet', 'ly_do'],
   CauHinh: ['khoa', 'gia_tri'],
   NhatKy: ['thoi_gian', 'email', 'hanh_dong', 'doi_tuong', 'chi_tiet']
 };

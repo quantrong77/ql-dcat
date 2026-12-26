@@ -76,3 +76,23 @@ test('giao diện điện thoại không có lỗi trợ năng nghiêm trọng',
   found.push(...report(await scan(page)).map((x) => `Tổng quan (mở biểu đồ): ${x}`));
   expect(found).toEqual([]);
 });
+
+test('trang đăng ký tài khoản và danh sách yêu cầu không có lỗi trợ năng nghiêm trọng', async ({ page }) => {
+  const sim = seededSim();
+  await openAs(page, sim, 'moi@example.com');
+  await expect(page.getByRole('button', { name: 'Gửi yêu cầu đăng ký' })).toBeVisible();
+  await page.getByLabel(/Người thí nghiệm/).check();
+  const found = report(await scan(page)).map((x) => `Đăng ký: ${x}`);
+  await page.getByLabel('Họ tên').fill('Người Mới');
+  await page.getByLabel('Đơn vị thí nghiệm').selectOption({ index: 1 });
+  await page.getByRole('button', { name: 'Gửi yêu cầu đăng ký' }).click();
+  await expect(page.getByRole('heading', { name: 'Đã gửi yêu cầu, đang chờ duyệt' })).toBeVisible();
+  found.push(...report(await scan(page)).map((x) => `Chờ duyệt: ${x}`));
+  const ctx = await page.context().browser().newContext();
+  const admin = await ctx.newPage();
+  await openAs(admin, sim, 'admin', '#/quan-tri');
+  await expect(admin.getByRole('button', { name: 'Duyệt và phân quyền' })).toBeVisible();
+  found.push(...report(await scan(admin)).map((x) => `Yêu cầu: ${x}`));
+  await ctx.close();
+  expect(found).toEqual([]);
+});

@@ -1116,3 +1116,32 @@ body:has(.bb-actions) .btt { bottom: calc(96px + var(--foot-h)); }
 .prog-pick { display: inline-flex; align-items: center; gap: 8px; font-size: .875rem; color: var(--ink-2, inherit); }
 .prog-pick select { min-width: 0; max-width: 100%; }
 @media (max-width: 760px) { .prog-pick { width: 100%; } .prog-pick select { flex: 1; } }
+
+/* 1.23.0 — Đăng ký tài khoản */
+.reg-box { display: grid; gap: 12px; text-align: left; }
+.reg-form { display: grid; gap: 12px; }
+.reg-form label { display: grid; gap: 4px; font-weight: 600; font-size: .9rem; }
+.reg-form input, .reg-form select, .reg-form textarea { font: inherit; font-weight: 400; padding: 8px 10px; border: 1px solid var(--line, #c9d3df); border-radius: 8px; width: 100%; box-sizing: border-box; }
+.reg-form input[readonly] { background: #f3f6fa; color: #44546a; }
+.reg-form fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 6px; }
+.reg-form legend { font-weight: 600; font-size: .9rem; margin-bottom: 4px; }
+.reg-form label.reg-role { display: flex; align-items: flex-start; gap: 10px; padding: 8px 10px; border: 1px solid var(--line, #c9d3df); border-radius: 8px; cursor: pointer; font-weight: 400; }
+.reg-form label.reg-role:has(input:checked) { border-color: var(--brand-700, #0b5cad); background: #eef5fd; }
+.reg-role input { width: auto; margin-top: 3px; }
+.reg-role span { display: grid; gap: 2px; }
+.reg-role small { color: #5a6b80; }
+.reg-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.reg-wait h2 { font-size: 1.05rem; margin: 0 0 6px; }
+.reg-sum { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 8px 0; }
+.reg-sum dt { color: #5a6b80; }
+.reg-sum dd { margin: 0; font-weight: 600; }
+.req-box { margin: 0 0 20px; padding: 14px 16px; border: 1px solid #f2c27a; background: #fffaf2; border-radius: 10px; }
+.req-box .admin-section-heading h2 { display: flex; align-items: center; gap: 8px; }
+.req-badge { display: inline-block; min-width: 1.4em; padding: 1px 8px; border-radius: 999px; background: #a85400; color: #fff; font-size: .78rem; font-weight: 700; text-align: center; }
+.req-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.req-item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 10px 12px; background: #fff; border: 1px solid #e3e9f0; border-radius: 8px; }
+.req-main { display: grid; gap: 2px; min-width: 0; }
+.req-main span { overflow-wrap: anywhere; }
+.req-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.req-tu_choi, .req-da_duyet { opacity: .85; }
+.reg-form [hidden] { display: none; }

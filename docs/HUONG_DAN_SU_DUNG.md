@@ -25,7 +25,18 @@ Mở địa chỉ phần mềm, bấm **Đăng nhập bằng Google** và chọn
 
 Màn đăng nhập có hình công nhân điện mặc đủ bảo hộ lao động và danh sách trang bị cần kiểm tra trước khi thao tác. Câu khẩu hiệu **"An toàn để phát triển bền vững"** chạy ngang dưới header, ở màn đăng nhập và ở mọi trang sau khi đăng nhập: mỗi lượt một dòng, chạy hết màn hình rồi mới chạy lại. Rê chuột vào thì chữ dừng; máy bật chế độ giảm chuyển động thì chữ đứng yên.
 
-Phần mềm không có trang tự đăng ký: gửi email Google của bạn cho Quản trị để được thêm vào hệ thống.
+**Chưa có tài khoản?** Vẫn bấm **Đăng nhập bằng Google** và chọn email Google của bạn. Phần mềm báo email chưa có trong danh sách người dùng và hiện form **đăng ký**:
+
+1. Nhập **họ tên**, chọn **vai trò đề nghị** (Người quản lý DCAT, Người thí nghiệm hoặc Kiểm định viên) và **đơn vị** (đơn vị quản lý hoặc đơn vị thí nghiệm, tùy vai trò). Điện thoại và ghi chú không bắt buộc.
+2. Bấm **Gửi yêu cầu đăng ký**. Quản trị nhận email báo có yêu cầu mới.
+3. Màn hình chuyển sang **Đang chờ duyệt**. Bấm **Sửa yêu cầu** nếu cần đổi thông tin.
+4. Quản trị duyệt xong, bạn nhận email **"Tài khoản đã được duyệt"**. Bấm **Kiểm tra lại** (hoặc tải lại trang) để vào phần mềm.
+
+Gửi yêu cầu không cấp quyền gì: chưa được duyệt thì không xem được dữ liệu. Không đăng ký được vai trò Quản trị. Nếu bị từ chối, bạn nhận email kèm lý do; đăng nhập lại để sửa và gửi lại.
+
+![Form đăng ký tài khoản](img/33-dang-ky-tai-khoan.png)
+
+![Yêu cầu đang chờ duyệt](img/34-dang-ky-cho-duyet.png)
 
 Khi trang đang tải dữ liệu, phần mềm hiện khung xám giữ chỗ đúng hình bảng, ô số liệu hoặc biểu đồ sắp hiện, thay cho dòng chữ "Đang tải…".
 
@@ -33,7 +44,7 @@ Chân trang ghi **Công ty Truyền tải điện 3**, liên kết **Giới thi�
 
 ![Trang Giới thiệu](img/27-gioi-thieu.png)
 
-Nếu báo "Tài khoản … chưa được cấp quyền", liên hệ Quản trị để được thêm vào danh sách người dùng. Khi phiên đăng nhập Google hết hạn, phần mềm yêu cầu đăng nhập lại.
+Nếu báo "Tài khoản … đã bị khóa" hoặc "chưa được gán vai trò", liên hệ Quản trị. Khi phiên đăng nhập Google hết hạn, phần mềm yêu cầu đăng nhập lại.
 
 Thanh menu gồm: Tổng quan, Thiết bị, Kế hoạch, Ban hành, Hiện trường, Tiêu chuẩn và Quản trị (chỉ Quản trị thấy). Mỗi mục có icon riêng. Trên điện thoại, menu nằm ở cuối màn hình và chỉ có 5 mục: Tổng quan, Thiết bị, Kế hoạch, Hiện trường, **Thêm** (xem mục 2.2).
 
@@ -295,7 +306,15 @@ Trang **Quản trị** chỉ dành cho Quản trị, gồm các tab.
 
 ### 9.1. Người dùng
 
-Thêm người dùng bằng email Google, họ tên, vai trò và đơn vị.
+**Yêu cầu đăng ký.** Khi có người tự đăng ký (mục 2), Quản trị nhận email, tab **Người dùng** hiện số yêu cầu đang chờ, và đầu tab có khung **Yêu cầu đăng ký**: họ tên, email, điện thoại, vai trò và đơn vị đề nghị, ngày gửi.
+
+- **Duyệt và phân quyền**: mở form người dùng đã điền sẵn theo yêu cầu. Kiểm tra (sửa nếu cần) vai trò, đơn vị rồi bấm **Lưu người dùng**: tài khoản được kích hoạt, yêu cầu chuyển sang "Đã duyệt", người đăng ký nhận email báo. Người thí nghiệm, kiểm định viên: xem thêm tab Phân công thí nghiệm (mục 9.2).
+- **Từ chối**: nhập lý do (có thể để trống). Người đăng ký nhận email kèm lý do và có thể gửi lại.
+- Bấm **Xem … yêu cầu đã xử lý** để xem lại yêu cầu đã duyệt hoặc từ chối, ai xử lý, ngày nào.
+
+![Yêu cầu đăng ký trong Quản trị](img/35-quan-tri-yeu-cau.png)
+
+Thêm người dùng trực tiếp (không qua đăng ký) bằng email Google, họ tên, vai trò và đơn vị.
 
 Phía trên bảng có ô **Tìm** (email hoặc họ tên, gõ không dấu cũng được) và hai ô lọc **Vai trò**, **Trạng thái**; dòng "Hiển thị x/y người dùng" cho biết đang lọc bao nhiêu. Vai trò hiện thành chip màu (Quản trị tím, Kiểm định viên xanh dương, Người thí nghiệm xanh ngọc, Người quản lý DCAT cam); trạng thái là chip **Hoạt động** (xanh) hoặc **Đã khóa** (xám). Trên thanh tab Quản trị, dùng phím mũi tên trái/phải để chuyển tab.
 
@@ -355,7 +374,7 @@ Dùng khi chuyển dữ liệu từ file Excel cũ. Chọn file JSON do công c�
 
 ## 10. Câu hỏi thường gặp
 
-**Người dùng mới đăng ký thế nào?** Phần mềm không có trang tự đăng ký. Người mới gửi email Google (Gmail hoặc Google Workspace) cho Quản trị. Quản trị vào Quản trị → Người dùng → Thêm, nhập email, họ tên, vai trò và đơn vị (mục 9.1); với người thí nghiệm thì kiểm tra thêm Phân công (mục 9.2). Sau đó người mới mở phần mềm, bấm **Đăng nhập bằng Google** và chọn đúng email đó. Đăng nhập trước khi được thêm thì phần mềm báo "Tài khoản … chưa được cấp quyền".
+**Người dùng mới đăng ký thế nào?** Đăng nhập bằng Google rồi điền form đăng ký (mục 2). Quản trị duyệt và phân quyền ở Quản trị → Người dùng → Yêu cầu đăng ký (mục 9.1); người đăng ký nhận email khi được duyệt hoặc bị từ chối. Quản trị vẫn có thể thêm người dùng trực tiếp bằng nút Thêm người dùng.
 
 **Không thấy dụng cụ của đơn vị?** Kiểm tra vai trò, đơn vị (người quản lý DCAT) hoặc phân công thí nghiệm (người thí nghiệm) trong Quản trị.
 

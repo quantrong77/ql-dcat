@@ -47,6 +47,18 @@ test('ảnh hướng dẫn', async ({ browser }) => {
   await shot(page, '01-dang-nhap');
   await page.close();
 
+  const reg = await ctx.newPage();
+  await openAs(reg, sim, 'nguoimoi@example.com');
+  await reg.getByLabel('Họ tên').fill('Nguyễn Văn Mới');
+  await reg.getByLabel(/Người quản lý DCAT/).check();
+  await reg.getByLabel('Đơn vị quản lý').selectOption('ĐZLH');
+  await reg.getByLabel(/Điện thoại/).fill('0909 000 111');
+  await shot(reg, '33-dang-ky-tai-khoan');
+  await reg.getByRole('button', { name: 'Gửi yêu cầu đăng ký' }).click();
+  await expect(reg.getByRole('heading', { name: 'Đã gửi yêu cầu, đang chờ duyệt' })).toBeVisible();
+  await shot(reg, '34-dang-ky-cho-duyet');
+  await reg.close();
+
   const admin = await ctx.newPage();
   await openAs(admin, sim, 'admin', '#/');
   await expect(admin.locator('.kpi-row')).toBeVisible();
@@ -94,6 +106,7 @@ test('ảnh hướng dẫn', async ({ browser }) => {
   await shot(admin, '08-quan-tri-mau');
   await admin.getByRole('tab', { name: 'Người dùng' }).click();
   await shot(admin, '09-quan-tri-nguoi-dung');
+  await admin.locator('.req-box').screenshot({ path: `${OUT}/35-quan-tri-yeu-cau.png` });
   await admin.getByRole('tab', { name: 'Nhắc hạn' }).click();
   await admin.waitForTimeout(500);
   await shot(admin, '10-quan-tri-nhac-han');

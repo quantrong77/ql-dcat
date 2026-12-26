@@ -32,7 +32,7 @@ export function renderLogin(el, onSignedIn, notice = '') {
     ${notice ? `<p class="auth-notice" role="status">${escapeHtml(notice)}</p>` : ''}
     <div id="gsi-button" class="auth-button"></div>
     <p class="auth-error" id="auth-error" role="alert" hidden></p>
-    <p class="auth-foot"><strong>Chưa có tài khoản?</strong> Gửi email Google của bạn cho quản trị viên đơn vị để được thêm vào hệ thống.</p>`);
+    <p class="auth-foot"><strong>Chưa có tài khoản?</strong> Vẫn bấm Đăng nhập bằng Google, rồi điền form đăng ký để quản trị viên duyệt và phân quyền. Bạn nhận email khi xong.</p>`);
   renderSignInButton(el.querySelector('#gsi-button'), onSignedIn).catch((err) => {
     const box = el.querySelector('#auth-error');
     box.textContent = err.message;

@@ -21,6 +21,10 @@ beforeEach(() => {
     }),
     loadUser_: vi.fn((claims) => Object.values(users).find((x) => x.email === claims.email)),
     handleMe: vi.fn((p, user) => ({ email: user.email })),
+    handleAccountStatus: vi.fn((p, claims) => ({ email: claims.email })),
+    handleAccountRequest: vi.fn((p, claims) => ({ email: claims.email, sent: true })),
+    handleAccountList: vi.fn(() => []),
+    handleAccountReject: vi.fn(() => []),
     handleDanhMuc: vi.fn(() => ({})),
     handleUsersList: vi.fn(() => ['list']),
     handleUsersSave: vi.fn(() => { throw appError('VALIDATION', 'Email không hợp lệ.'); }),
@@ -75,6 +79,20 @@ afterEach(() => vi.restoreAllMocks());
 const { dispatch_ } = require('../backend/Code.js');
 
 describe('dispatch_', () => {
+  it('đăng ký tài khoản chỉ cần token Google, không cần có trong Users; không gộp trong batch', () => {
+    users['new-token'] = { email: 'moi@x.vn' };
+    globalThis.loadUser_.mockImplementation(() => { throw appError('FORBIDDEN', 'chưa được cấp quyền'); });
+    expect(dispatch_({ action: 'taikhoan.dangky', payload: {}, idToken: 'new-token' })).toMatchObject({ ok: true, data: { email: 'moi@x.vn', sent: true } });
+    expect(dispatch_({ action: 'taikhoan.trangthai', idToken: 'bad' }).error.code).toBe('UNAUTHENTICATED');
+    expect(dispatch_({ action: 'yeucau.list', idToken: 'new-token' }).error.code).toBe('FORBIDDEN');
+  });
+  it('yêu cầu đăng ký: chỉ Quản trị xem và từ chối; batch từ chối thao tác chỉ cần token', () => {
+    expect(dispatch_({ action: 'yeucau.list', idToken: 'ql-token' }).error.code).toBe('FORBIDDEN');
+    expect(dispatch_({ action: 'yeucau.tuchoi', payload: { email: 'a@x.vn' }, idToken: 'ntn-token' }).error.code).toBe('FORBIDDEN');
+    expect(dispatch_({ action: 'yeucau.list', idToken: 'admin-token' }).ok).toBe(true);
+    const r = dispatch_({ action: 'batch', calls: [{ action: 'taikhoan.dangky', payload: {} }], idToken: 'admin-token' });
+    expect(r.data[0].error.code).toBe('BAD_REQUEST');
+  });
   it('ping is public', () => {
     expect(dispatch_({ action: 'ping' })).toMatchObject({ ok: true, data: { pong: true } });
     expect(globalThis.verifyIdToken_).not.toHaveBeenCalled();

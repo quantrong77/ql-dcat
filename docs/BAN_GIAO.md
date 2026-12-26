@@ -193,7 +193,7 @@ Quy tắc khi sửa mã:
 | `backend/Code.js` | Điểm vào, bảng định tuyến `getRoutes_()`, `API_VERSION` |
 | `backend/Auth.js`, `Permissions.js` | Xác thực token, vai trò, phạm vi |
 | `backend/Db.js`, `Schema.js` | Đọc ghi Sheet, định nghĩa bảng |
-| `backend/Catalog.js`, `Issue.js`, `Plan.js`, `OldBB.js`, `Report.js`, `Docs.js`, `Admin.js`, `Import.js`, `Standard.js` | Nghiệp vụ theo nhóm (`Standard.js`: tiêu chuẩn; `loaidc.save` với `ap_dung_lai` tính lại hạn TN tiếp trong `Catalog.js`) |
+| `backend/Catalog.js`, `Issue.js`, `Plan.js`, `OldBB.js`, `Report.js`, `Docs.js`, `Admin.js`, `Import.js`, `Standard.js`, `Account.js` | Nghiệp vụ theo nhóm (`Account.js`: đăng ký tài khoản, bảng `YeuCauTK`, thao tác `taikhoan.*` chỉ cần token Google, `yeucau.*` cho Quản trị, duyệt = lưu người dùng; `Standard.js`: tiêu chuẩn; `loaidc.save` với `ap_dung_lai` tính lại hạn TN tiếp trong `Catalog.js`) |
 | `scripts/` | Công cụ chuyển dữ liệu Excel/PDF cũ, chèn trường vào mẫu DOCX |
 | `tests/`, `e2e/` | Kiểm thử đơn vị và đầu cuối |
 | `docs/` | Hướng dẫn sử dụng, tài liệu này, ảnh minh họa. Nút ? trên header mở `docs/HUONG_DAN_SU_DUNG.md` trên GitHub (`GUIDE_URL` trong `topbar.js`); đổi tên kho hoặc tên mục thì sửa theo |

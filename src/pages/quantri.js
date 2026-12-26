@@ -109,13 +109,42 @@ function options(units, selected = '') {
   ).join('')}`;
 }
 
-function userForm(user, danhMuc) {
+const fmtDay = (iso) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || '')); return m ? `${m[3]}/${m[2]}/${m[1]}` : ''; };
+const unitName = (list, ma) => (list || []).find((u) => u.ma === ma)?.ten || ma || '';
+
+/** Yêu cầu đăng ký tài khoản: đang chờ hiện trước, có nút Duyệt và phân quyền / Từ chối. */
+export function requestsMarkup(requests = [], danhMuc = {}, showAll = false) {
+  const pending = requests.filter((r) => r.trang_thai === 'cho_duyet');
+  const done = requests.filter((r) => r.trang_thai !== 'cho_duyet');
+  if (!requests.length) return '';
+  const unit = (r) => (r.vai_tro === 'QLDCAT' ? unitName(danhMuc.donViQl, r.don_vi_ql) : unitName(danhMuc.donViTn, r.don_vi_tn));
+  const ST = { cho_duyet: 'Chờ duyệt', da_duyet: 'Đã duyệt', tu_choi: 'Đã từ chối' };
+  const row = (r) => `<li class="req-item req-${r.trang_thai}">
+    <div class="req-main"><strong>${escapeHtml(r.ho_ten || r.email)}</strong><span>${escapeHtml(r.email)}${r.dien_thoai ? ` · ${escapeHtml(r.dien_thoai)}` : ''}</span>
+      <span>Đề nghị: <b>${escapeHtml(ROLE_NAMES[r.vai_tro] || r.vai_tro)}</b>, ${escapeHtml(unit(r))}</span>
+      ${r.ghi_chu ? `<span class="muted">Ghi chú: ${escapeHtml(r.ghi_chu)}</span>` : ''}
+      <span class="muted">Gửi ${escapeHtml(fmtDay(r.ngay_gui))}${r.trang_thai !== 'cho_duyet' ? ` · ${ST[r.trang_thai]} ${escapeHtml(fmtDay(r.ngay_duyet))}${r.nguoi_duyet ? ` bởi ${escapeHtml(r.nguoi_duyet)}` : ''}${r.ly_do ? ` · Lý do: ${escapeHtml(r.ly_do)}` : ''}` : ''}</span></div>
+    ${r.trang_thai === 'cho_duyet' ? `<div class="req-actions"><button class="btn btn-primary" type="button" data-action="approve-req" data-email="${escapeHtml(r.email)}">Duyệt và phân quyền</button><button class="btn btn-secondary" type="button" data-action="reject-req" data-email="${escapeHtml(r.email)}">Từ chối</button></div>` : `<span class="role-chip ${r.trang_thai === 'da_duyet' ? 'role-ntn' : 'role-other'}">${ST[r.trang_thai]}</span>`}
+  </li>`;
+  return `<section class="req-box" aria-labelledby="req-title"><div class="admin-section-heading"><h2 id="req-title">Yêu cầu đăng ký${pending.length ? ` <span class="req-badge">${pending.length} chờ duyệt</span>` : ''}</h2>
+    ${done.length ? `<button class="btn btn-secondary" type="button" data-action="toggle-req">${showAll ? 'Ẩn yêu cầu đã xử lý' : `Xem ${done.length} yêu cầu đã xử lý`}</button>` : ''}</div>
+    ${pending.length ? '' : '<p class="muted">Không có yêu cầu nào đang chờ duyệt.</p>'}
+    <ul class="req-list">${pending.map(row).join('')}${showAll ? done.map(row).join('') : ''}</ul></section>`;
+}
+
+/** Biến yêu cầu thành người dùng điền sẵn cho form duyệt. */
+export function requestToUser(r) {
+  return { email: r.email, ho_ten: r.ho_ten, roles: [r.vai_tro], don_vi_tn: r.vai_tro === 'QLDCAT' ? '' : r.don_vi_tn, don_vi_ql: r.vai_tro === 'QLDCAT' ? r.don_vi_ql : '', active: true };
+}
+
+function userForm(user, danhMuc, title = '') {
   const editing = Boolean(user);
   const roles = ['ADMIN', 'KDV', 'NTN', 'QLDCAT'].map((role) =>
     `<label class="admin-check"><input type="checkbox" name="roles" value="${role}"${user?.roles?.includes(role) ? ' checked' : ''}> ${escapeHtml((danhMuc.roles || []).find((item) => item.ma === role)?.ten || ROLE_NAMES[role])}</label>`
   ).join('');
   return `<form class="admin-form" data-form="user">
-    <h2>${editing ? 'Sửa người dùng' : 'Thêm người dùng'}</h2>
+    <h2>${escapeHtml(title || (editing ? 'Sửa người dùng' : 'Thêm người dùng'))}</h2>
+    ${title ? '<p class="muted">Kiểm tra vai trò, đơn vị rồi bấm Lưu: tài khoản được kích hoạt và người đăng ký nhận email báo đã duyệt. Người thí nghiệm, kiểm định viên: xem thêm tab Phân công thí nghiệm.</p>' : ''}
     <label>Email<input name="email" type="email" required autocomplete="email" value="${escapeHtml(user?.email || '')}"${editing ? ' readonly' : ''}></label>
     <label>Họ tên<input name="ho_ten" type="text" required value="${escapeHtml(user?.ho_ten || '')}"></label>
     <fieldset><legend>Vai trò</legend><div class="admin-role-list">${roles}</div>
@@ -178,12 +207,14 @@ export function assignmentPayloads(form, phanCong = []) {
   });
 }
 
+const pendingCount = (list = []) => list.filter((r) => r.trang_thai === 'cho_duyet').length;
+
 function renderApp(el, state) {
   const activeTab = state.tab;
   el.innerHTML = `<section class="page admin-page">
     <h1>Quản trị</h1>
     <div class="admin-tabs" role="tablist" aria-label="Quản trị">
-      <button class="admin-tab" type="button" role="tab" id="admin-tab-users" aria-controls="admin-panel-users" aria-selected="${activeTab === 'users'}" tabindex="${activeTab === 'users' ? 0 : -1}" data-tab="users">Người dùng</button>
+      <button class="admin-tab" type="button" role="tab" id="admin-tab-users" aria-controls="admin-panel-users" aria-selected="${activeTab === 'users'}" tabindex="${activeTab === 'users' ? 0 : -1}" data-tab="users">Người dùng${pendingCount(state.requests) ? ` <span class="req-badge" aria-label="${pendingCount(state.requests)} yêu cầu chờ duyệt">${pendingCount(state.requests)}</span>` : ''}</button>
       <button class="admin-tab" type="button" role="tab" id="admin-tab-assignments" aria-controls="admin-panel-assignments" aria-selected="${activeTab === 'assignments'}" tabindex="${activeTab === 'assignments' ? 0 : -1}" data-tab="assignments">Phân công thí nghiệm</button>
       <button class="admin-tab" type="button" role="tab" id="admin-tab-import" aria-controls="admin-panel-import" aria-selected="${activeTab === 'import'}" tabindex="${activeTab === 'import' ? 0 : -1}" data-tab="import">Nạp dữ liệu</button>
       <button class="admin-tab" type="button" role="tab" id="admin-tab-catalog" aria-controls="admin-panel-catalog" aria-selected="${activeTab === 'catalog'}" tabindex="${activeTab === 'catalog' ? 0 : -1}" data-tab="catalog">Danh mục</button>
@@ -193,6 +224,7 @@ function renderApp(el, state) {
     </div>
     <section role="tabpanel" id="admin-panel-users" aria-labelledby="admin-tab-users"${activeTab !== 'users' ? ' hidden' : ''}>
       <div class="admin-section-heading"><h2>Người dùng</h2><button class="btn btn-primary" type="button" data-action="add-user">Thêm người dùng</button></div>
+      <div data-requests>${requestsMarkup(state.requests, state.danhMuc, state.showAllReq)}</div>
       ${userFilterMarkup(state.danhMuc, state.userFilter)}
       <div data-user-form></div><div data-users-table>${renderUsersTable(state.users, state.danhMuc, state.userFilter)}</div>
       <p class="admin-notice" role="status" aria-live="polite">${escapeHtml(state.notice)}</p>
@@ -228,7 +260,7 @@ function renderApp(el, state) {
 }
 
 export function render(el, params = {}, { call } = {}) {
-  const state = { users: [], danhMuc: { donViQl: [], donViTn: [], roles: [] }, phanCong: [], tab: 'users', notice: '', importState: {}, call, userFilter: { q: '', role: '', status: '' } };
+  const state = { users: [], danhMuc: { donViQl: [], donViTn: [], roles: [] }, phanCong: [], tab: 'users', notice: '', importState: {}, call, userFilter: { q: '', role: '', status: '' }, requests: [], showAllReq: false };
   let loading = true;
   onCompactChange(el, () => { const c = el.querySelector('[data-users-table]'); if (c) c.innerHTML = renderUsersTable(state.users, state.danhMuc, state.userFilter); });
   const showLoading = () => { el.innerHTML = pageSkeleton('Quản trị', 'table', 'Đang tải dữ liệu quản trị…', 6); };
@@ -238,16 +270,26 @@ export function render(el, params = {}, { call } = {}) {
   const load = async () => {
     loading = true; showLoading();
     try {
-      const [danhMuc, users, phanCong] = await Promise.all([call('danhmuc.get'), call('users.list'), call('phancong.list')]);
-      state.danhMuc = danhMuc || state.danhMuc; state.users = users || []; state.phanCong = phanCong || [];
+      const [danhMuc, users, phanCong, requests] = await Promise.all([call('danhmuc.get'), call('users.list'), call('phancong.list'),
+        Promise.resolve().then(() => call('yeucau.list')).catch(() => [])]);
+      state.danhMuc = danhMuc || state.danhMuc; state.users = users || []; state.phanCong = phanCong || []; state.requests = Array.isArray(requests) ? requests : [];
       loading = false; renderApp(el, state);
     } catch (error) {
       loading = false; showLoadError(error?.message || 'Không tải được dữ liệu.');
     }
   };
-  const showForm = (user) => {
+  const showForm = (user, title = '') => {
     const container = el.querySelector('[data-user-form]');
-    if (container) container.innerHTML = userForm(user, state.danhMuc);
+    if (!container) return;
+    container.innerHTML = userForm(user, state.danhMuc, title);
+    container.querySelector('input[name="ho_ten"]')?.focus();
+  };
+  const refreshRequests = () => {
+    const box = el.querySelector('[data-requests]');
+    if (box) box.innerHTML = requestsMarkup(state.requests, state.danhMuc, state.showAllReq);
+    const tab = el.querySelector('#admin-tab-users');
+    const n = pendingCount(state.requests);
+    if (tab) tab.innerHTML = `Người dùng${n ? ` <span class="req-badge" aria-label="${n} yêu cầu chờ duyệt">${n}</span>` : ''}`;
   };
   const refreshTable = () => {
     const container = el.querySelector('[data-users-table]');
@@ -262,6 +304,25 @@ export function render(el, params = {}, { call } = {}) {
     if (button.dataset.action === 'add-user') { showForm(null); return; }
     if (button.dataset.action === 'cancel-user') { const container = el.querySelector('[data-user-form]'); if (container) container.replaceChildren(); return; }
     if (button.dataset.action === 'edit-user') { showForm(state.users[Number(button.dataset.index)]); return; }
+    if (button.dataset.action === 'toggle-req') { state.showAllReq = !state.showAllReq; refreshRequests(); return; }
+    if (button.dataset.action === 'approve-req') {
+      const r = state.requests.find((x) => x.email === button.dataset.email);
+      if (r) showForm(requestToUser(r), `Duyệt và phân quyền: ${r.ho_ten || r.email}`);
+      return;
+    }
+    if (button.dataset.action === 'reject-req') {
+      const email = button.dataset.email;
+      const lyDo = window.prompt(`Từ chối yêu cầu của ${email}. Lý do (gửi kèm email cho người đăng ký, có thể để trống):`, '');
+      if (lyDo === null) return;
+      button.disabled = true;
+      try {
+        state.requests = await call('yeucau.tuchoi', { email, ly_do: lyDo });
+        state.notice = `Đã từ chối yêu cầu của ${email}.`;
+        refreshRequests();
+        const status = el.querySelector('.admin-notice'); if (status) status.textContent = state.notice;
+      } catch (error) { alert(error?.message || 'Không từ chối được yêu cầu.'); button.disabled = false; }
+      return;
+    }
     if (button.dataset.action === 'sync') {
       const status = el.querySelector('[data-sync-status]'); const errorEl = el.querySelector('[data-sync-error]');
       button.disabled = true; if (errorEl) errorEl.textContent = ''; if (status) status.textContent = 'Đang đồng bộ…';
@@ -310,6 +371,11 @@ export function render(el, params = {}, { call } = {}) {
         const users = await call('users.save', payload); state.users = Array.isArray(users) ? users : [...state.users.filter((item) => item.email !== payload.email), payload];
         state.notice = `Đã lưu người dùng ${payload.email}.`;
         el.querySelector('[data-user-form]')?.replaceChildren(); refreshTable();
+        if (state.requests.some((r) => r.email === payload.email && r.trang_thai === 'cho_duyet') && payload.active) {
+          state.requests = await Promise.resolve().then(() => call('yeucau.list')).catch(() => state.requests);
+          state.notice = `Đã duyệt và lưu người dùng ${payload.email}.`;
+          refreshRequests();
+        }
         const status = el.querySelector('.admin-notice'); if (status) status.textContent = state.notice;
       } catch (error) { alert.textContent = error?.message || 'Không lưu được người dùng.'; }
       finally { submit.disabled = false; }

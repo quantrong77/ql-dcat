@@ -1,13 +1,18 @@
-var API_VERSION = '1.21.0';
+var API_VERSION = '1.23.0';
 
 /**
- * Bảng định tuyến. auth:false = không cần đăng nhập; perm = quyền tối thiểu (Permissions.js).
+ * Bảng định tuyến. auth:false = không cần đăng nhập; auth:'token' = chỉ cần đăng nhập Google (chưa cần có trong Users,
+ * dùng cho đăng ký tài khoản; hàm nhận claims thay cho user, không chạy trong batch); perm = quyền tối thiểu (Permissions.js).
  * Dựng trong hàm (không ở mức file) vì Apps Script nạp các file theo thứ tự, hàm ở file khác có thể chưa sẵn sàng.
  */
 function getRoutes_() {
   return {
     'ping': { auth: false, fn: handlePing },
     'me': { perm: 'read', fn: handleMe },
+    'taikhoan.trangthai': { auth: 'token', fn: handleAccountStatus },
+    'taikhoan.dangky': { auth: 'token', fn: handleAccountRequest },
+    'yeucau.list': { perm: 'admin', fn: handleAccountList },
+    'yeucau.tuchoi': { perm: 'admin', fn: handleAccountReject },
     'danhmuc.get': { perm: 'read', fn: handleDanhMuc },
     'users.list': { perm: 'admin', fn: handleUsersList },
     'users.save': { perm: 'admin', fn: handleUsersSave },
@@ -103,6 +108,7 @@ function dispatch_(body) {
   if (!route) return fail_('UNKNOWN_ACTION', 'Không hỗ trợ thao tác này.');
   try {
     if (route.auth === false) return { ok: true, data: route.fn(body.payload) };
+    if (route.auth === 'token') return { ok: true, data: route.fn(body.payload, verifyIdToken_(body.idToken)) };
     var user = loadUser_(verifyIdToken_(body.idToken));
     return runRoute_(route, body.payload, user);
   } catch (error) {
@@ -121,6 +127,7 @@ function dispatchBatch_(body) {
       if (!c || typeof c !== 'object' || c.action === 'batch') return fail_('BAD_REQUEST', 'Yêu cầu không hợp lệ.');
       var route = findRoute_(c.action);
       if (!route) return fail_('UNKNOWN_ACTION', 'Không hỗ trợ thao tác này.');
+      if (route.auth === 'token') return fail_('BAD_REQUEST', 'Thao tác này không gộp được.');
       return runRoute_(route, c.payload, user);
     })
   };

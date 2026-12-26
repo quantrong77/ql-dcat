@@ -1,5 +1,5 @@
 // Đăng nhập, phân quyền theo vai trò và phạm vi đơn vị.
-import { test, expect, openAs, seededSim, USERS } from './helpers.js';
+import { test, expect, fakeToken, openAs, seededSim, USERS } from './helpers.js';
 
 test('chưa đăng nhập thì thấy màn hình đăng nhập', async ({ page }) => {
   const sim = seededSim();
@@ -8,10 +8,57 @@ test('chưa đăng nhập thì thấy màn hình đăng nhập', async ({ page }
   expect(calls).toEqual([]);
 });
 
-test('email chưa được cấp quyền bị chặn', async ({ page }) => {
+test('email chưa có tài khoản: tự gửi yêu cầu, quản trị duyệt rồi mới vào được', async ({ page, browser }) => {
   const sim = seededSim();
-  await openAs(page, sim, 'la@example.com');
-  await expect(page.getByText('chưa được cấp quyền')).toBeVisible();
+  const calls = await openAs(page, sim, 'la@example.com');
+  await expect(page.getByText('chưa có trong danh sách người dùng')).toBeVisible();
+  await expect(page.locator('nav a[href="#/thiet-bi"]')).toHaveCount(0);
+  // Chưa duyệt: gọi thẳng API vẫn bị chặn.
+  expect(sim.call('dungcu.list', {}, 'la@example.com').error.code).toBe('FORBIDDEN');
+  await page.getByLabel('Họ tên').fill('Người Lạ');
+  await page.getByRole('button', { name: 'Gửi yêu cầu đăng ký' }).click();
+  await expect(page.getByRole('alert')).toContainText('Chọn vai trò đề nghị');
+  await page.getByLabel(/Người quản lý DCAT/).check();
+  await page.getByLabel('Đơn vị quản lý').selectOption('ĐZLH');
+  await page.getByLabel(/Điện thoại/).fill('0909 123 456');
+  await page.getByRole('button', { name: 'Gửi yêu cầu đăng ký' }).click();
+  await expect(page.getByRole('heading', { name: 'Đã gửi yêu cầu, đang chờ duyệt' })).toBeVisible();
+  expect(calls).toContain('taikhoan.dangky');
+  expect(sim.mails.some((m) => m.to.includes(USERS.admin) && m.subject.includes('Người Lạ'))).toBe(true);
+  expect(sim.call('dungcu.list', {}, 'la@example.com').error.code).toBe('FORBIDDEN');
+  // Mạo danh vai trò Quản trị bị máy chủ từ chối.
+  expect(JSON.parse(sim.post(JSON.stringify({ action: 'taikhoan.dangky', payload: { ho_ten: 'X', vai_tro: 'ADMIN' }, idToken: fakeToken('khac@example.com') }))).error.code).toBe('VALIDATION');
+
+  // Quản trị duyệt và phân quyền.
+  const admin = await browser.newPage();
+  await openAs(admin, sim, 'admin', '#/quan-tri');
+  await expect(admin.getByRole('tab', { name: /Người dùng/ })).toContainText('1');
+  await expect(admin.getByText('1 chờ duyệt')).toBeVisible();
+  await admin.getByRole('button', { name: 'Duyệt và phân quyền' }).click();
+  await expect(admin.getByRole('heading', { name: 'Duyệt và phân quyền: Người Lạ' })).toBeVisible();
+  await expect(admin.getByLabel('Đơn vị quản lý')).toHaveValue('ĐZLH');
+  await admin.getByRole('button', { name: 'Lưu người dùng' }).click();
+  await expect(admin.getByText('Đã duyệt và lưu người dùng la@example.com.')).toBeVisible();
+  await expect(admin.getByText('Không có yêu cầu nào đang chờ duyệt.')).toBeVisible();
+  expect(sim.mails.some((m) => m.to === 'la@example.com' && m.subject.includes('đã được duyệt'))).toBe(true);
+  await admin.close();
+
+  await page.getByRole('button', { name: 'Kiểm tra lại' }).click();
+  await expect(page.locator('nav a[href="#/thiet-bi"]')).toBeVisible();
+});
+
+test('quản trị từ chối yêu cầu đăng ký, người gửi thấy lý do và gửi lại được', async ({ page }) => {
+  const sim = seededSim();
+  const p = (body) => JSON.parse(sim.post(JSON.stringify({ ...body, idToken: fakeToken('lb@example.com') })));
+  expect(p({ action: 'taikhoan.dangky', payload: { ho_ten: 'Người B', vai_tro: 'NTN', don_vi_tn: 'SCTNĐLĐ' } }).ok).toBe(true);
+  page.on('dialog', (d) => d.accept('Không thuộc đơn vị'));
+  await openAs(page, sim, 'admin', '#/quan-tri');
+  await page.getByRole('button', { name: 'Từ chối' }).click();
+  await expect(page.getByText('Đã từ chối yêu cầu của lb@example.com.')).toBeVisible();
+  expect(sim.mails.some((m) => m.to === 'lb@example.com' && /Không thuộc đơn vị/.test(m.htmlBody))).toBe(true);
+  const st = p({ action: 'taikhoan.trangthai' }).data;
+  expect(st.request).toMatchObject({ trang_thai: 'tu_choi', ly_do: 'Không thuộc đơn vị' });
+  expect(p({ action: 'taikhoan.dangky', payload: { ho_ten: 'Người B', vai_tro: 'KDV', don_vi_tn: 'SCTNĐLĐ' } }).data.request.trang_thai).toBe('cho_duyet');
 });
 
 test('token giả mạo (sai client) bị từ chối ở máy chủ', async () => {
