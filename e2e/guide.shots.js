@@ -38,7 +38,7 @@ const shot = (page, name) => page.screenshot({ path: `${OUT}/${name}.png`, fullP
 test('ảnh hướng dẫn', async ({ browser }) => {
   test.setTimeout(120_000);
   const sim = richSim();
-  const ctx = await browser.newContext({ viewport: { width: 1360, height: 860 }, locale: 'vi-VN' });
+  const ctx = await browser.newContext({ viewport: { width: 1360, height: 860 }, locale: 'vi-VN', reducedMotion: 'reduce' });
   const page = await ctx.newPage();
   await page.addInitScript(() => { window.showSaveFilePicker = undefined; });
 

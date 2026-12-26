@@ -5,6 +5,7 @@ import { roleText } from '../session.js';
 import { decodeJwt, getIdToken } from '../auth.js';
 import { getBienBanList, getDanhMuc, onBienBanChange } from '../shared.js';
 import { version as APP_VERSION } from '../../package.json';
+import { sloganBar } from './slogan.js';
 
 export const GUIDE_URL = 'https://github.com/quantrong77/ql-dcat/blob/main/docs/HUONG_DAN_SU_DUNG.md';
 
@@ -136,6 +137,7 @@ export function renderTopbar(route, user = {}) {
       </dl>
       <div class="tb-user-foot"><button type="button" class="btn tb-signout" data-signout>Đăng xuất</button></div>
     </section>
+    ${sloganBar('tb-mq')}
   </header>
   <a class="tb-banner" href="#/hien-truong" data-tb-banner hidden></a>`;
 }

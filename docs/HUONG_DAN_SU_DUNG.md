@@ -23,6 +23,10 @@ Mở địa chỉ phần mềm, bấm **Đăng nhập bằng Google** và chọn
 
 ![Màn hình đăng nhập](img/01-dang-nhap.png)
 
+Màn đăng nhập có hình công nhân điện mặc đủ bảo hộ lao động và danh sách trang bị cần kiểm tra trước khi thao tác. Câu khẩu hiệu **"An toàn để phát triển bền vững"** chạy ngang dưới header, ở màn đăng nhập và ở mọi trang sau khi đăng nhập: mỗi lượt một dòng, chạy hết màn hình rồi mới chạy lại. Rê chuột vào thì chữ dừng; máy bật chế độ giảm chuyển động thì chữ đứng yên.
+
+Phần mềm không có trang tự đăng ký: gửi email Google của bạn cho Quản trị để được thêm vào hệ thống.
+
 Nếu báo "Tài khoản … chưa được cấp quyền", liên hệ Quản trị để được thêm vào danh sách người dùng. Khi phiên đăng nhập Google hết hạn, phần mềm yêu cầu đăng nhập lại.
 
 Thanh menu gồm: Tổng quan, Thiết bị, Kế hoạch, Ban hành, Hiện trường và Quản trị (chỉ Quản trị thấy). Trên điện thoại, menu nằm ở cuối màn hình.
