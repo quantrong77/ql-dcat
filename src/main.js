@@ -4,6 +4,8 @@ import { AUTH_EXPIRED_EVENT, call } from './api.js';
 import { getIdToken, signOut } from './auth.js';
 import { parseRoute } from './router.js';
 import { renderNav } from './components/nav.js';
+import { bindTopbar, renderTopbar } from './components/topbar.js';
+import { clearShared, trackingCall } from './shared.js';
 import { clearUser, getUser, hasPerm, loadUser } from './session.js';
 import { renderForbidden, renderLogin } from './pages/login.js';
 import { escapeHtml } from './util/html.js';
@@ -25,13 +27,12 @@ function renderMessage(title, text) {
   app.innerHTML = `<div class="auth-screen"><div class="auth-card"><h1>${escapeHtml(title)}</h1><p class="auth-lead">${escapeHtml(text)}</p></div></div>`;
 }
 
-function mobileUserBar(user) {
-  return `<div class="mobile-user"><span>${escapeHtml(user.ho_ten || user.email)}</span><button type="button" class="btn-link" data-signout>Đăng xuất</button></div>`;
-}
+const pageCall = trackingCall(call);
 
 function handleSignOut() {
   signOut();
   clearUser();
+  clearShared();
   renderRoute();
 }
 
@@ -60,19 +61,22 @@ async function renderRoute(notice = '') {
   const route = parseRoute(location.hash);
   let page = PAGES[route.name] || notfound;
   const allowed = !page.perm || hasPerm(page.perm);
-  app.innerHTML = `<div class="shell">${renderNav(route.name === 'napbienban' ? 'banhanh' : route.name, getUser())}<main class="content">${mobileUserBar(getUser())}<section class="page" id="page-content"></section></main></div>`;
+  const user = getUser();
+  app.innerHTML = `<div class="shell">${renderNav(route.name === 'napbienban' ? 'banhanh' : route.name, user)}<div class="main-col">${renderTopbar(route.name, user)}<main class="content"><section class="page" id="page-content"></section></main></div></div>`;
   app.querySelectorAll('[data-signout]').forEach((b) => b.addEventListener('click', handleSignOut));
+  bindTopbar(app, { route: route.name, user, call: pageCall });
   const target = app.querySelector('#page-content');
   if (!allowed) {
     target.innerHTML = '<h1>Không có quyền truy cập</h1><p>Tài khoản của bạn không được mở trang này.</p>';
     return;
   }
-  page.render(target, route.params, { user: getUser(), call });
+  page.render(target, route.params, { user, call: pageCall });
 }
 
 window.addEventListener('hashchange', () => renderRoute());
 window.addEventListener(AUTH_EXPIRED_EVENT, () => {
   clearUser();
+  clearShared();
   renderRoute('Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.');
 });
 renderRoute();

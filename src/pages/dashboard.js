@@ -1,6 +1,7 @@
 // Tổng quan: số liệu dụng cụ, tình trạng theo đơn vị/loại, nguyên nhân không đạt, kết quả theo tháng, xuất Excel.
 import { escapeHtml } from '../util/html.js';
-import { roleText } from '../session.js';
+import { getBienBanList, getDanhMuc } from '../shared.js';
+import { currentPeriod, rackData, rackMarkup } from '../report/rack.js';
 import { fmtDate } from './thietbi.js';
 import { countBands, daysText } from './kehoach.js';
 import { STATUS, CAUSES, computeStats, yearsOf } from '../report/stats.js';
@@ -191,8 +192,8 @@ function bindTips(root) {
 
 export function render(el, params, { user, call }) {
   const scope = user.scope === '*' ? 'Tất cả đơn vị' : `${user.scope.length} đơn vị quản lý`;
-  el.innerHTML = `<h1>Tổng quan</h1>
-    <p>Xin chào ${esc(user.ho_ten || user.email)}. Vai trò: ${esc(roleText(user.roles))}. Phạm vi: ${esc(scope)}.</p>
+  el.innerHTML = `<h1 class="sr-only">Tổng quan</h1>
+    <div data-rack><p role="status" class="muted">Đang tải tiến độ thí nghiệm theo đơn vị…</p></div>
     <div data-alert><p role="status" class="muted">Đang kiểm tra hạn thí nghiệm…</p></div>
     <div class="dash-stats" data-stats><p role="status" class="muted">Đang tải số liệu thống kê…</p></div>`;
   if (!call) return;
@@ -227,16 +228,30 @@ export function render(el, params, { user, call }) {
     } finally { btn.disabled = false; }
   });
   bindTips(box);
+  const rackBox = el.querySelector('[data-rack]');
+  bindTips(rackBox);
 
-  const dmP = call('danhmuc.get');
-  Promise.all([call('kehoach.due'), dmP]).then(([due, dm]) => {
+  const dmP = getDanhMuc(call);
+  const dueP = call('kehoach.due');
+  const statsP = call('thongke.data');
+  Promise.all([dmP, statsP, dueP, getBienBanList(call), call('dot.list')]).then(([dm, data, due, list, dots]) => {
+    const today = data?.today || due?.today || '';
+    const rack = rackData({
+      units: dm?.donViQl || [], tools: data?.tools || [], bienBan: list || [], dueRows: due?.rows || [],
+      period: currentPeriod(dots || [], today), shortName: (u) => shortUnit(dm, u.ma)
+    });
+    rackBox.innerHTML = rackMarkup(rack);
+  }).catch((e) => {
+    rackBox.innerHTML = `<p role="alert">${esc(e?.message || 'Không tải được tiến độ thí nghiệm.')}</p>`;
+  });
+  Promise.all([dueP, dmP]).then(([due, dm]) => {
     const a = el.querySelector('[data-alert]');
     if (a) a.innerHTML = alertMarkup(due, dm);
   }).catch((e) => {
     const a = el.querySelector('[data-alert]');
     if (a) a.innerHTML = `<p role="alert">${esc(e?.message || 'Không tải được hạn thí nghiệm.')}</p>`;
   });
-  Promise.all([call('thongke.data'), dmP]).then(([data, dm]) => {
+  Promise.all([statsP, dmP]).then(([data, dm]) => {
     state.data = data || { tools: [], results: [], events: [] };
     state.dm = dm || {};
     draw();

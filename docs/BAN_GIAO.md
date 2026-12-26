@@ -184,11 +184,13 @@ Quy tắc khi sửa mã:
 | `src/pages/` | Các trang: dashboard, thietbi, kehoach, banhanh (cả Hiện trường), napbienban, quantri, danhmuc, maubienban, nhachan, napdulieu, tracuu |
 | `src/docgen/` | Điền mẫu DOCX, giấy CN, QR, lưu file |
 | `src/import/` | Đọc biên bản cũ DOCX/PDF |
-| `src/report/` | Thống kê, biểu đồ, xuất Excel |
+| `src/report/` | Thống kê, biểu đồ, thanh giá treo mũ (`rack.js`), xuất Excel |
+| `src/components/` | Menu trái (`nav.js`), thanh header (`topbar.js`): ngữ cảnh trang, trạng thái lưu, biên bản đang nhập, hướng dẫn, tài khoản |
+| `src/shared.js` | Bản tạm dùng chung (danh sách biên bản, danh mục) trong 60 giây, tự bỏ khi có thao tác ghi biên bản |
 | `backend/Code.js` | Điểm vào, bảng định tuyến `getRoutes_()`, `API_VERSION` |
 | `backend/Auth.js`, `Permissions.js` | Xác thực token, vai trò, phạm vi |
 | `backend/Db.js`, `Schema.js` | Đọc ghi Sheet, định nghĩa bảng |
 | `backend/Catalog.js`, `Issue.js`, `Plan.js`, `OldBB.js`, `Report.js`, `Docs.js`, `Admin.js`, `Import.js` | Nghiệp vụ theo nhóm |
 | `scripts/` | Công cụ chuyển dữ liệu Excel/PDF cũ, chèn trường vào mẫu DOCX |
 | `tests/`, `e2e/` | Kiểm thử đơn vị và đầu cuối |
-| `docs/` | Hướng dẫn sử dụng, tài liệu này, ảnh minh họa |
+| `docs/` | Hướng dẫn sử dụng, tài liệu này, ảnh minh họa. Nút ? trên header mở `docs/HUONG_DAN_SU_DUNG.md` trên GitHub (`GUIDE_URL` trong `topbar.js`); đổi tên kho hoặc tên mục thì sửa theo |

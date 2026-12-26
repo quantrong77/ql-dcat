@@ -22,6 +22,14 @@ function richSim() {
   });
   sim.insert('BienDong', [{ id: 'BD-S-1', dung_cu_id: tools[15].id, loai: 'hu_hong', tu_don_vi: tools[15].don_vi_ql, den_don_vi: tools[15].don_vi_ql, ngay: `${y}-08-02`, ghi_chu: 'Rách cổ ủng', nguoi_ghi: USERS.ntn }]);
   sim.insert('DotTN', [{ id: 'DOT-S-1', ten: `Đợt 1.${y + 1}`, tu_ngay: `${y + 1}-06-01`, den_ngay: `${y + 1}-06-20`, han_dang_ky: `${y + 1}-05-15`, trang_thai: 'mo' }]);
+  // Đợt đang diễn ra (quanh hôm nay) để thanh giá treo mũ có đủ trạng thái: đã ban hành, đang nhập, chưa có.
+  const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
+  sim.insert('DotTN', [{ id: 'DOT-S-0', ten: 'Đợt thí nghiệm hiện tại', tu_ngay: day(-20), den_ngay: day(40), han_dang_ky: day(-25), trang_thai: 'mo' }]);
+  sim.insert('BienBan', [
+    { id: 'BB-S-DOT-KN', so_bb: '120/BBTN-THU', loai_bb: 'BBTN_GUB', don_vi_ql: 'ĐZKN', ngay_tn: day(-6), ngay_ban_hanh: day(-4), trang_thai: 'ban_hanh', ly_do: 'Thí nghiệm định kỳ', nguoi_lap: 'Người Thí Nghiệm', nguon: 'app' },
+    { id: 'BB-S-DOT-DL', loai_bb: 'BBTN_GUB', don_vi_ql: 'TBADL', ngay_tn: day(-1), trang_thai: 'nhap', ly_do: 'Thí nghiệm định kỳ', nguoi_lap: 'Kiểm Định Viên', nguon: 'app', updated_at: new Date(Date.now() - 26 * 3600000).toISOString() }
+  ]);
+  sim.insert('KetQua', tools.filter((t) => t.don_vi_ql === 'TBADL').slice(0, 10).map((t, i) => ({ id: `BB-S-DOT-DL-${i}`, bien_ban_id: 'BB-S-DOT-DL', dung_cu_id: t.id, ket_qua: i < 6 ? 'dat' : '' })));
   return sim;
 }
 
@@ -112,12 +120,29 @@ test('ảnh hướng dẫn', async ({ browser }) => {
   await expect(m.locator('[data-tally]')).toBeVisible();
   await m.locator('.bb-items-sec').scrollIntoViewIfNeeded();
   await m.screenshot({ path: `${OUT}/16-hien-truong-dien-thoai.png` });
+  await m.evaluate(() => window.scrollTo(0, 0));
+  await m.getByRole('button', { name: /^Tài khoản/ }).click();
+  await expect(m.getByRole('button', { name: 'Đăng xuất' })).toBeVisible();
+  await m.waitForTimeout(200);
+  await m.screenshot({ path: `${OUT}/20-dien-thoai-tai-khoan.png` });
 
   const ql = await ctx.newPage();
-  const bb = sim.rows('BienBan').find((b) => b.trang_thai === 'nhap');
+  const bb = sim.rows('BienBan').find((b) => b.trang_thai === 'nhap' && b.don_vi_ql === 'ĐZKN');
   await openAs(ql, sim, 'ql2', `#/ban-hanh/${encodeURIComponent(bb.id)}`);
   await expect(ql.getByLabel('Nội dung đề xuất')).toBeVisible();
   await ql.getByLabel('Nội dung đề xuất').fill('Găng G26.5-KN-01 đã điều chuyển, đề nghị bỏ khỏi biên bản.');
   await ql.locator('.bb-dexuat').scrollIntoViewIfNeeded();
   await shot(ql, '17-de-xuat-hieu-chinh');
+  await ql.close();
+
+  // Thanh header: biên bản đang nhập và hướng dẫn sử dụng.
+  const kdv = await ctx.newPage();
+  await openAs(kdv, sim, 'kdv', '#/');
+  await expect(kdv.locator('.rack-unit').first()).toBeVisible();
+  await expect(kdv.locator('[data-tb-count]')).toBeVisible();
+  await kdv.getByRole('button', { name: /^Đang nhập/ }).click();
+  await expect(kdv.locator('.tb-draft').first()).toBeVisible();
+  await shot(kdv, '18-header-dang-nhap');
+  await kdv.getByRole('button', { name: 'Hướng dẫn sử dụng' }).click();
+  await shot(kdv, '19-header-huong-dan');
 });

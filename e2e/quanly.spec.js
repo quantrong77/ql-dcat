@@ -78,7 +78,17 @@ test('Tổng quan lọc theo đơn vị và xuất Excel', async ({ page }) => {
   });
   await openAs(page, sim, 'admin', '#/');
   await expect(page.locator('.kpi-total .kpi-value')).toHaveText('6');
-  await page.getByLabel('Đơn vị').selectOption('ĐZKN');
+  // Thanh giá treo mũ: mỗi đơn vị có dụng cụ là một chiếc mũ, bấm vào mở thiết bị của đơn vị.
+  await expect(page.locator('.rack-unit')).toHaveCount(2);
+  await expect(page.locator('.rack-unit').first()).toHaveAttribute('href', /#\/thiet-bi\//);
+  // Header: tài khoản và hướng dẫn.
+  await page.getByRole('button', { name: /^Tài khoản/ }).click();
+  await expect(page.locator('#tb-pop-user')).toContainText('admin@example.com');
+  await page.getByRole('button', { name: 'Hướng dẫn sử dụng' }).click();
+  await expect(page.locator('#tb-pop-user')).toBeHidden();
+  await expect(page.getByRole('link', { name: 'Hướng dẫn sử dụng đầy đủ' })).toHaveAttribute('href', /HUONG_DAN_SU_DUNG\.md$/);
+  await page.keyboard.press('Escape');
+  await page.locator('select[name="donVi"]').selectOption('ĐZKN');
   await expect(page.locator('.kpi-total .kpi-value')).toHaveText('2');
   await page.getByRole('button', { name: 'Xuất Excel' }).click();
   await expect.poll(() => page.evaluate(() => window.__saved.length)).toBe(1);

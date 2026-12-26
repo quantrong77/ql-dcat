@@ -7,10 +7,10 @@ describe('renderNav', () => {
     expect(renderNav('dashboard', { perms: ['read', 'admin'], roles: ['ADMIN'], email: 'a@x' })).toContain('#/quan-tri');
     expect(renderNav('dashboard', { perms: ['read'], roles: ['QLDCAT'], email: 'b@x' })).not.toContain('#/quan-tri');
   });
-  it('escapes the user name', () => {
-    const html = renderNav('dashboard', { perms: [], roles: [], ho_ten: '<img src=x onerror=1>' });
-    expect(html).not.toContain('<img src=x');
-    expect(html).toContain('&lt;img');
+  it('keeps account details out of the menu (they live in the header)', () => {
+    const html = renderNav('dashboard', { perms: [], roles: [], ho_ten: 'Người Thử' });
+    expect(html).not.toContain('Người Thử');
+    expect(html).not.toContain('data-signout');
   });
   it('routes #/quan-tri', () => {
     expect(parseRoute('#/quan-tri')).toEqual({ name: 'quantri', params: {} });

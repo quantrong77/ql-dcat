@@ -27,9 +27,35 @@ Nếu báo "Tài khoản … chưa được cấp quyền", liên hệ Quản tr
 
 Thanh menu gồm: Tổng quan, Thiết bị, Kế hoạch, Ban hành, Hiện trường và Quản trị (chỉ Quản trị thấy). Trên điện thoại, menu nằm ở cuối màn hình.
 
+### 2.1. Thanh header
+
+Thanh trên cùng của mọi trang:
+
+- **Bên trái**: tên trang và phạm vi của bạn. Khi đang mở một biên bản, chỗ này hiện loại biên bản, đơn vị, ngày thí nghiệm và nhãn trạng thái lưu: **Đã lưu 10:42** (xanh), **Có thay đổi chưa lưu** (vàng), **Đang lưu…**.
+- **Đang nhập**: số biên bản nháp trong phạm vi của bạn. Bấm vào để xem từng biên bản (đơn vị, số dụng cụ đã nhập kết quả, lần cập nhật cuối, người lập) và mở lại để nhập tiếp.
+- **Nút ?**: mở mục hướng dẫn của trang đang xem, hướng dẫn đầy đủ, quy trình ban hành và câu hỏi thường gặp.
+- **Thẻ tài khoản** (chữ viết tắt tên, chấm xanh là đang kết nối): bấm vào để xem email, vai trò, đơn vị, phạm vi, thời gian còn lại của phiên đăng nhập và nút **Đăng xuất**.
+
+![Thanh header: danh sách biên bản đang nhập](img/18-header-dang-nhap.png)
+
+![Thanh header: hướng dẫn sử dụng](img/19-header-huong-dan.png)
+
+Trên điện thoại, header thu gọn còn tên trang (hoặc đơn vị của biên bản đang mở) kèm trạng thái lưu, nút ? và ảnh tài khoản. Ngay dưới header là dải **n biên bản đang nhập**, chạm để chuyển biên bản. Hướng dẫn và tài khoản mở thành bảng từ dưới màn hình lên.
+
+![Tài khoản trên điện thoại](img/20-dien-thoai-tai-khoan.png)
+
 ## 3. Tổng quan và thống kê
 
-Trang **Tổng quan** hiện cảnh báo dụng cụ quá hạn hoặc sắp đến hạn, rồi các ô số liệu: tổng dụng cụ, đã thí nghiệm, số đơn vị, tỷ lệ đạt, số không đạt, số hư hỏng.
+Trang **Tổng quan** mở đầu bằng **thanh giá treo mũ**: tiến độ của đợt thí nghiệm đang diễn ra theo từng đơn vị. Mỗi khối (Truyền tải điện Lâm Đồng, Khánh Hòa) là một thanh giá; mỗi đơn vị có dụng cụ là một chiếc mũ treo trên đó:
+
+- **Mũ vàng**: đơn vị đã có biên bản ban hành trong đợt.
+- **Mũ trắng viền vàng**: đơn vị đang có biên bản nháp.
+- **Mũ viền nét đứt**: đơn vị chưa có biên bản trong đợt.
+- **Dấu đỏ "!" trên mũ**: đơn vị còn dụng cụ quá hạn thí nghiệm.
+
+Dưới mũ là loại đơn vị (ĐZ, TBA 500, TTLĐ…), địa danh và số dụng cụ. Rê chuột vào mũ để xem chi tiết; bấm vào mũ để mở danh sách thiết bị của đơn vị. Không có đợt nào đang diễn ra thì thanh giá hiện đợt gần nhất; chưa lập đợt nào thì tính theo cả năm.
+
+Tiếp theo là cảnh báo dụng cụ quá hạn hoặc sắp đến hạn, rồi các ô số liệu: tổng dụng cụ, đã thí nghiệm, số đơn vị, tỷ lệ đạt, số không đạt, số hư hỏng.
 
 ![Trang Tổng quan](img/02-tong-quan.png)
 

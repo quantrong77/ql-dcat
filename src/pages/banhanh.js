@@ -3,6 +3,7 @@
 import { escapeHtml as esc } from '../util/html.js';
 import { fmtDate, localToday, normalizeText } from './thietbi.js';
 import { readSignedPdf } from '../docgen/signed.js';
+import { clockText, editorContext, setSaveStatus, setTopbarContext } from '../components/topbar.js';
 import {
   base64ToBytes, bytesToBase64, certValidUntil, DOCX_MIME, generateBienBanDocx, generateGiayCnDocx, giayCnName, pickSaveTarget, docName, polesNeedingCert, qrDataUrl, zipFiles
 } from '../docgen/index.js';
@@ -291,16 +292,27 @@ export function render(el, params = {}, { user = {}, call } = {}, opts = {}) {
   };
   const state = {
     list: [], danhMuc: {}, filters: { trang_thai: options.onlyDraft ? 'nhap' : '' }, visible: 50, notice: '',
-    bb: null, draft: null, dirty: false, picker: false, tools: null, pickQ: '', issue: null, signed: null, busy: false
+    bb: null, draft: null, dirty: false, picker: false, tools: null, pickQ: '', issue: null, signed: null, busy: false, savedAt: ''
   };
   const page = (inner) => { el.innerHTML = `<section class="page bb-page">${inner}</section>`; };
-  const paint = () => page(state.bb ? editorMarkup(state, user) : listMarkup(state, user, options));
+  /** Header: loại biên bản, đơn vị, ngày thí nghiệm và trạng thái lưu của biên bản đang mở. */
+  const syncTopbar = () => {
+    if (!state.bb) { setTopbarContext(null); return; }
+    const bb = state.bb.bienBan;
+    setTopbarContext(editorContext({
+      loai_bb: bb.loai_bb, donVi: unitName(state.danhMuc, bb.don_vi_ql), ngayTn: fmtDate(bb.ngay_tn), trangThai: BB_STATE[statusOf(bb)] || ''
+    }), bb.id);
+    const editable = canWrite(user, bb.loai_bb) && bb.trang_thai === 'nhap';
+    setSaveStatus(editable ? (state.dirty ? 'dirty' : 'saved') : null, clockText(state.savedAt || bb.updated_at));
+  };
+  const paint = () => { page(state.bb ? editorMarkup(state, user) : listMarkup(state, user, options)); syncTopbar(); };
   const setNotice = (text) => {
     state.notice = text;
     const n = el.querySelector('[data-notice], .tool-notice');
     if (n) n.textContent = text;
   };
   const markDirty = () => {
+    if (!state.dirty) setSaveStatus('dirty');
     state.dirty = true;
     const d = el.querySelector('[data-dirty]');
     if (d) d.textContent = 'Có thay đổi chưa lưu';
@@ -324,13 +336,19 @@ export function render(el, params = {}, { user = {}, call } = {}, opts = {}) {
     state.bb = await call('bienban.get', { id });
     state.draft = draftFrom(state.bb);
     state.dirty = false;
+    state.savedAt = '';
     state.issue = null;
     state.signed = null;
   };
   const saveDraft = async () => {
-    state.bb = await call('bienban.save', savePayload(state.bb.bienBan.id, state.draft));
+    setSaveStatus('saving');
+    try {
+      state.bb = await call('bienban.save', savePayload(state.bb.bienBan.id, state.draft));
+    } catch (e) { setSaveStatus('error'); throw e; }
     state.draft = draftFrom(state.bb);
     state.dirty = false;
+    state.savedAt = new Date().toISOString();
+    setSaveStatus('saved', clockText(state.savedAt));
   };
   const issueCerts = async () => {
     const need = polesNeedingCert(state.bb);

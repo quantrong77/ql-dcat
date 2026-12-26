@@ -31,8 +31,12 @@ test('lập, ban hành biên bản găng ủng bút từ đầu đến cuối', 
   await ntn.getByLabel('Kết quả G26.5-E2E-02').selectOption('khong_dat');
   await ntn.locator('tr', { hasText: 'G26.5-E2E-02' }).getByLabel('Nguyên nhân').fill('Phóng điện ở 10kV');
   await expect(ntn.getByText('4 dụng cụ · 3 đạt · 1 không đạt · 0 chưa nhập')).toBeVisible();
+  // Header báo trạng thái lưu và đếm biên bản đang nhập.
+  await expect(ntn.locator('[data-tb-save]')).toHaveText('Có thay đổi chưa lưu');
   await ntn.getByRole('button', { name: 'Lưu nháp' }).click();
   await expect(ntn.getByText('Đã lưu nháp.')).toBeVisible();
+  await expect(ntn.locator('[data-tb-save]')).toHaveText(/^Đã lưu \d{2}:\d{2}$/);
+  await expect(ntn.locator('[data-tb-count]')).toHaveText('1');
 
   // 3. Người quản lý DCAT của đơn vị xem nháp và gửi đề xuất hiệu chỉnh.
   const ql = await (await browser.newContext()).newPage();

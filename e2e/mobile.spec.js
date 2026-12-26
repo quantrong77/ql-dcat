@@ -13,6 +13,11 @@ test('nhập kết quả hiện trường (điện thoại và màn hình rộng
   await page.getByLabel('Kết quả G26.5-KN-01').selectOption('dat');
   await page.getByRole('button', { name: 'Lưu nháp' }).click();
   await expect(page.getByText('Đã lưu nháp.')).toBeVisible();
+  await expect(page.locator('[data-tb-save]')).toHaveText(/^Đã lưu/);
+  // Header thu gọn: nút hướng dẫn và tài khoản luôn bấm được.
+  await page.getByRole('button', { name: /^Tài khoản/ }).click();
+  await expect(page.getByRole('button', { name: 'Đăng xuất' })).toBeVisible();
+  await page.keyboard.press('Escape');
   // Không có thanh cuộn ngang trên điện thoại.
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(1);
