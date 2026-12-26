@@ -1,5 +1,5 @@
 import { navIcon } from '../components/icons3d.js';
-import { APP_VERSION, COMPANY } from '../components/footer.js';
+import { APP_NAME, APP_VERSION, COMPANY } from '../components/footer.js';
 import { GUIDE_URL } from '../components/topbar.js';
 
 /** Tính năng chính, theo thứ tự menu. [khóa icon, tên, mô tả, đường dẫn] */
@@ -23,7 +23,7 @@ const ROLES = [
 export function render(el) {
   el.innerHTML = `<div class="about">
     <header class="about-head">
-      <h1>Quản lý dụng cụ an toàn</h1>
+      <h1>${APP_NAME}</h1>
       <p class="about-lead">Phần mềm theo dõi dụng cụ an toàn điện của Truyền tải điện Lâm Đồng và Truyền tải điện Khánh Hòa, thuộc ${COMPANY}: từ lúc nhập sổ, thí nghiệm định kỳ, ban hành biên bản đến khi hủy, để dụng cụ đưa ra sử dụng luôn còn hạn và đạt yêu cầu.</p>
     </header>
     <section aria-labelledby="about-feat"><h2 id="about-feat">Tính năng chính</h2>

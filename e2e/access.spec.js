@@ -4,7 +4,7 @@ import { test, expect, openAs, seededSim, USERS } from './helpers.js';
 test('chưa đăng nhập thì thấy màn hình đăng nhập', async ({ page }) => {
   const sim = seededSim();
   const calls = await openAs(page, sim, null);
-  await expect(page.getByRole('heading', { name: /Quản lý dụng cụ an toàn|Đăng nhập/i }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Quản lý đăng ký thí nghiệm định kỳ DCAT|Đăng nhập/i }).first()).toBeVisible();
   expect(calls).toEqual([]);
 });
 

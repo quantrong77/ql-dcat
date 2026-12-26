@@ -1,5 +1,7 @@
 import { version } from '../../package.json';
 
+/** Tên app hiển thị ở tiêu đề tab, menu trái, màn đăng nhập, trang Giới thiệu. */
+export const APP_NAME = 'Quản lý đăng ký thí nghiệm định kỳ DCAT';
 export const COMPANY = 'Công ty Truyền tải điện 3';
 export const APP_VERSION = version;
 

@@ -11,7 +11,7 @@ describe('giới thiệu và chân trang', () => {
   });
   it('trang Giới thiệu liệt kê đủ tính năng theo menu, có liên kết', () => {
     const el = document.createElement('div'); render(el);
-    expect(el.querySelector('h1').textContent).toBe('Quản lý dụng cụ an toàn');
+    expect(el.querySelector('h1').textContent).toBe('Quản lý đăng ký thí nghiệm định kỳ DCAT');
     const items = el.querySelectorAll('.about-feat li a');
     expect(items).toHaveLength(FEATURES.length);
     expect([...items].map((a) => a.getAttribute('href'))).toContain('#/ke-hoach');

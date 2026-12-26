@@ -30,7 +30,7 @@ describe('màn đăng nhập', () => {
     expect(el.querySelectorAll('.auth-gear li')).toHaveLength(GEAR.length);
     expect(el.querySelector('.auth-worker img').getAttribute('alt')).toContain('Công nhân điện');
     expect(el.querySelector('.auth-head [data-slogan]')).not.toBeNull();
-    expect(el.querySelector('h1').textContent).toBe('Quản lý dụng cụ an toàn');
+    expect(el.querySelector('h1').textContent).toBe('Quản lý đăng ký thí nghiệm định kỳ DCAT');
     expect(el.querySelector('[data-footer]').textContent).toContain('Công ty Truyền tải điện 3');
   });
   it('hướng dẫn người chưa có tài khoản', () => {

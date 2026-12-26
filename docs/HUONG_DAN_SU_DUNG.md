@@ -1,4 +1,4 @@
-# Hướng dẫn sử dụng phần mềm Quản lý Dụng cụ An toàn (QL DCAT)
+# Hướng dẫn sử dụng phần mềm Quản lý đăng ký thí nghiệm định kỳ DCAT
 
 Phần mềm dùng để quản lý dụng cụ an toàn (DCAT), lập và ban hành biên bản thí nghiệm (BBTN), biên bản kiểm định (BBKĐ) và giấy chứng nhận kiểm định (GCN) cho sào cách điện, theo dõi hạn thí nghiệm và xem thống kê.
 

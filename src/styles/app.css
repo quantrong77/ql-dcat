@@ -6,8 +6,10 @@ button, a { font: inherit; }
 a { color: inherit; text-decoration: none; }
 .shell { min-height: 100vh; }
 .sidebar { position: fixed; inset: 0 auto 0 0; width: 232px; background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; z-index: 2; }
-.brand { height: 64px; display: flex; align-items: center; gap: 12px; padding: 0 16px; color: white; background: var(--brand-900); border-bottom: 3px solid var(--spark); font-weight: 700; font-size: .9rem; line-height: 1.2; }
+.brand { height: 64px; display: flex; align-items: center; gap: 10px; padding: 0 12px 0 14px; color: white; background: var(--brand-900); border-bottom: 3px solid var(--spark); font-weight: 700; font-size: .9rem; line-height: 1.2; }
 .brand svg { flex: 0 0 auto; }
+.brand > span { font-size: .8rem; line-height: 1.25; letter-spacing: -.005em; }
+.brand-l2 { white-space: nowrap; }
 .nav { padding: 16px 10px; display: grid; gap: 5px; }
 .nav a { min-height: 44px; display: flex; align-items: center; padding: 0 14px; border-left: 3px solid transparent; border-radius: 4px; color: var(--ink-2); font-weight: 500; }
 .nav a:hover { background: var(--brand-50); }
@@ -686,7 +688,8 @@ body:has(.bb-actions) .btt { bottom: 96px; }
 .auth-foot { margin: 6px 0 0; padding-top: 14px; border-top: 1px solid var(--line-soft); font-size: .9rem; line-height: 1.55; color: var(--ink-2); }
 @media (max-width: 760px) {
   .auth-org { display: none; }
-  .auth-head-in { padding: 10px 16px; }
+  .auth-head-in { padding: 10px 16px; flex-wrap: nowrap; gap: 10px; }
+  .auth-app { min-width: 0; font-size: .95rem; line-height: 1.25; }
   .auth-head .mq { height: 32px; font-size: .88rem; }
   .auth-main { padding: 14px; gap: 14px; }
   .auth-hero { flex-wrap: nowrap; gap: 14px; padding: 16px; border-radius: 16px; }

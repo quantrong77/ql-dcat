@@ -43,7 +43,7 @@ test('ảnh hướng dẫn', async ({ browser }) => {
   await page.addInitScript(() => { window.showSaveFilePicker = undefined; });
 
   await openAs(page, sim, null);
-  await expect(page.getByRole('heading', { name: 'Quản lý dụng cụ an toàn' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Quản lý đăng ký thí nghiệm định kỳ DCAT' })).toBeVisible();
   await shot(page, '01-dang-nhap');
   await page.close();
 
