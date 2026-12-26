@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { formToPayload, groupUnits, render, renderUsersTable, syncSummary } from '../src/pages/quantri.js';
+import { assignmentsMarkup, formToPayload, groupUnits, render, renderUsersTable, syncSummary } from '../src/pages/quantri.js';
 
 const danhMuc = {
   roles: [
@@ -86,5 +86,57 @@ describe('trang quản trị', () => {
     form.elements.email.value = 'sai@example.vn'; form.elements.ho_ten.value = 'Tên';
     form.querySelector('[type="submit"]').click(); await settle();
     expect(form.querySelector('[role="alert"]').textContent).toBe('Email không hợp lệ.');
+  });
+});
+
+describe('phân công thí nghiệm dạng bảng', () => {
+  const dm2 = {
+    ...danhMuc,
+    donViTn: [{ ma: 'TN1', ten: 'Trạm thí nghiệm 1' }, { ma: 'TN2', ten: 'Trạm thí nghiệm 2' }],
+    donViQl: [
+      { ma: 'QL1', ten: 'Đơn vị quản lý 1', truc_thuoc: 'TTĐLĐ' },
+      { ma: 'QL2', ten: 'Đơn vị quản lý 2', truc_thuoc: 'TTĐLĐ' },
+      { ma: 'QL3', ten: 'Đơn vị <b>3</b>', truc_thuoc: 'TTĐKH' }
+    ]
+  };
+  it('có STT, cột Đơn vị QL và cột check từng đơn vị TN bên phải', () => {
+    const box = document.createElement('div');
+    box.innerHTML = assignmentsMarkup(dm2, [{ don_vi_tn: 'TN2', don_vi_ql: 'QL3' }]);
+    const heads = [...box.querySelectorAll('thead th')].map((th) => th.textContent.trim());
+    expect(heads[0]).toBe('STT'); expect(heads[1]).toBe('Đơn vị QL');
+    expect(heads[2]).toContain('Trạm thí nghiệm 1'); expect(heads[3]).toContain('Trạm thí nghiệm 2');
+    const rows = [...box.querySelectorAll('tbody tr:not(.asg-group)')];
+    expect(rows.map((r) => r.querySelector('.asg-stt').textContent)).toEqual(['1', '2', '3']);
+    expect(box.querySelectorAll('tbody tr.asg-group')).toHaveLength(2);
+    expect(box.querySelector('b')).toBeNull();
+    expect(rows[2].querySelectorAll('input')[1].checked).toBe(true);
+    expect(rows[2].querySelectorAll('input')[0].checked).toBe(false);
+    expect([...box.querySelectorAll('[data-count]')].map((td) => td.textContent)).toEqual(['0', '1']);
+  });
+
+  it('đếm lại khi tích và chỉ lưu cột đã đổi', async () => {
+    let saved = [{ don_vi_tn: 'TN2', don_vi_ql: 'QL3' }];
+    const call = vi.fn(async (action, payload) => {
+      if (action === 'danhmuc.get') return dm2;
+      if (action === 'users.list') return [];
+      if (action === 'phancong.list') return saved;
+      if (action === 'phancong.save') {
+        saved = [...saved.filter((r) => r.don_vi_tn !== payload.don_vi_tn), ...payload.don_vi_ql.map((ma) => ({ don_vi_tn: payload.don_vi_tn, don_vi_ql: ma }))];
+        return saved;
+      }
+      throw new Error(`Unexpected action ${action}`);
+    });
+    const el = document.createElement('div'); document.body.append(el);
+    render(el, {}, { user: {}, call }); await settle();
+    const form = el.querySelector('[data-form="assignment"]');
+    form.querySelector('[type="submit"]').click(); await settle();
+    expect(form.querySelector('[role="status"]').textContent).toBe('Không có thay đổi.');
+    const box = form.querySelector('input[data-tn="TN1"][value="QL2"]');
+    box.checked = true; box.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(form.querySelector('[data-count="TN1"]').textContent).toBe('1');
+    form.querySelector('[type="submit"]').click(); await settle(); await settle();
+    const saves = call.mock.calls.filter(([a]) => a === 'phancong.save');
+    expect(saves).toEqual([['phancong.save', { don_vi_tn: 'TN1', don_vi_ql: ['QL2'] }]]);
+    expect(form.querySelector('[role="status"]').textContent).toBe('Đã lưu phân công.');
   });
 });

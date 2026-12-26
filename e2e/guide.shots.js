@@ -92,6 +92,12 @@ test('ảnh hướng dẫn', async ({ browser }) => {
   await admin.getByRole('tab', { name: 'Nhắc hạn' }).click();
   await admin.waitForTimeout(500);
   await shot(admin, '10-quan-tri-nhac-han');
+  await admin.getByRole('tab', { name: 'Phân công thí nghiệm' }).click();
+  await expect(admin.locator('.asg-table')).toBeVisible();
+  await shot(admin, '26-quan-tri-phan-cong');
+  await admin.goto('/#/gioi-thieu');
+  await expect(admin.locator('.about-feat li')).toHaveCount(7);
+  await admin.screenshot({ path: `${OUT}/27-gioi-thieu.png`, fullPage: true });
 
   // Tra cứu tiêu chuẩn: Quản trị nạp qua giao diện (file PDF giả), rồi xem theo loại.
   const fakePdf = (t) => ({ name: `${t}.pdf`, mimeType: 'application/pdf', buffer: Buffer.from(`%PDF-1.4 ${t}`) });

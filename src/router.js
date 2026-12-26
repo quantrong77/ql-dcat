@@ -22,5 +22,6 @@ export function parseRoute(hash = '') {
   match = path.match(/^\/tieu-chuan\/([^/]+)$/);
   if (match) return { name: 'tieuchuan', params: { loai: safeDecode(match[1]) } };
   if (path === '/quan-tri') return { name: 'quantri', params: {} };
+  if (path === '/gioi-thieu') return { name: 'gioithieu', params: {} };
   return { name: 'notfound', params: {} };
 }

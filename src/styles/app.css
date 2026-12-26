@@ -192,9 +192,18 @@ h1 { margin: 0 0 12px; font-size: clamp(1.5rem, 3vw, 2rem); }
 .admin-form-error, .admin-inline-error, .admin-error { color: var(--fail); }
 .admin-form-error:empty, .admin-inline-error:empty { display: none; }
 .admin-notice:empty, [data-sync-status]:empty { display: none; }
-.admin-assignment h3 { margin: 0 0 16px; }
-.admin-assignment-options { display: grid; gap: 12px; }
-.admin-assignment .btn { margin-right: 10px; }
+.asg-hint { margin: 0 0 12px; }
+.asg-table { min-width: 0; }
+.asg-table .asg-stt { width: 56px; text-align: center; color: var(--muted); }
+.asg-table tbody th.asg-unit { font-weight: 500; background: transparent; }
+.asg-table .asg-col { width: 150px; text-align: center; line-height: 1.3; }
+.asg-table .asg-col span { display: block; font-size: .78rem; font-weight: 500; }
+.asg-table .asg-cell { text-align: center; }
+.asg-table .asg-cell input { width: 20px; height: 20px; accent-color: var(--brand-700); cursor: pointer; }
+.asg-table tbody tr:not(.asg-group):hover td, .asg-table tbody tr:not(.asg-group):hover th { background: var(--brand-50); }
+.asg-table .asg-group th { padding: 8px 10px; color: var(--brand-900); background: var(--brand-100); font-size: .86rem; text-align: left; }
+.asg-table tfoot th, .asg-table tfoot td { font-weight: 700; background: var(--brand-50); border-top: 1px solid var(--line); border-bottom: 0; }
+.asg-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; }
 .admin-sync { margin-top: 24px; }
 .admin-sync p { line-height: 1.55; }
 @media (max-width: 600px) {
@@ -759,3 +768,30 @@ body:has(.bb-actions) .btt { bottom: 96px; }
 .dash-due li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 6px 0; border-bottom: 1px solid var(--line-soft); }
 .dash-due li a { font-weight: 700; font-family: var(--font-code); font-size: 1.02rem; }
 .dash-due li > span:not(.st-chip) { color: var(--ink-2); flex: 1 1 auto; }
+
+/* Chân trang + trang Giới thiệu (1.16.0) */
+.app-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 18px; padding: 14px clamp(16px, 2vw, 28px); border-top: 1px solid var(--line); background: var(--panel); color: var(--muted); font-size: .86rem; }
+.app-foot-org { color: var(--ink-2); font-weight: 600; }
+.app-foot-meta { display: inline-flex; flex-wrap: wrap; gap: 6px 18px; }
+.app-foot a { color: var(--brand-700); font-weight: 600; }
+.auth-page .app-foot { justify-content: center; text-align: center; }
+.about { max-width: 1080px; }
+.about-head h1 { margin: 0 0 8px; }
+.about-lead { max-width: 72ch; margin: 0 0 24px; line-height: 1.6; color: var(--ink-2); font-size: 1.02rem; }
+.about h2 { margin: 0 0 12px; font-size: 1.1rem; color: var(--brand-900); }
+.about-feat { list-style: none; margin: 0 0 28px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.about-feat a { display: flex; gap: 14px; align-items: flex-start; height: 100%; box-sizing: border-box; padding: 14px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; color: var(--ink); text-decoration: none; }
+.about-feat a:hover { border-color: var(--brand-200); background: var(--brand-50); }
+.about-feat a:focus-visible { outline: 3px solid var(--brand-700); outline-offset: 2px; }
+.about-feat .i3d { flex: 0 0 auto; }
+.about-feat strong { display: block; margin-bottom: 3px; color: var(--brand-900); }
+.about-feat a > span > span { display: block; color: var(--ink-2); font-size: .92rem; line-height: 1.5; }
+.about-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; }
+.about-list { margin: 0 0 10px; padding-left: 20px; line-height: 1.65; }
+.about-ver { margin-top: 24px; }
+@media (max-width: 760px) {
+  .content { padding-bottom: 20px; }
+  .main-col > .app-foot { padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); justify-content: center; text-align: center; }
+}
+@media print { .app-foot { display: none; } }
+.about-cols a { color: var(--brand-700); font-weight: 600; }

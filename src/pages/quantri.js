@@ -88,24 +88,53 @@ function userForm(user, danhMuc) {
   </form>`;
 }
 
-function assignmentsMarkup(danhMuc, phanCong) {
+export function assignmentMap(phanCong = []) {
   const mapping = new Map();
   (phanCong || []).forEach((row) => {
     if (!mapping.has(row.don_vi_tn)) mapping.set(row.don_vi_tn, new Set());
     mapping.get(row.don_vi_tn).add(row.don_vi_ql);
   });
+  return mapping;
+}
+
+export function assignmentsMarkup(danhMuc = {}, phanCong = []) {
+  const mapping = assignmentMap(phanCong);
+  const tns = danhMuc.donViTn || [];
   const groups = groupUnits(danhMuc.donViQl || []);
-  return (danhMuc.donViTn || []).map((tn) => {
-    const checked = mapping.get(tn.ma) || new Set();
-    const body = groups.map((group) => `<fieldset class="admin-unit-group"><legend>${escapeHtml(group.label)}</legend>
-      <div class="admin-role-list">${group.units.map((unit) => `<label class="admin-check"><input type="checkbox" name="don_vi_ql" value="${escapeHtml(unit.ma)}"${checked.has(unit.ma) ? ' checked' : ''}> ${escapeHtml(unit.ten)} <span class="muted">(${escapeHtml(unit.ma)})</span></label>`).join('')}</div>
-    </fieldset>`).join('');
-    return `<form class="admin-assignment" data-form="assignment" data-unit="${escapeHtml(tn.ma)}">
-      <h3>${escapeHtml(tn.ten)}</h3><div class="admin-assignment-options">${body}</div>
-      <p class="muted" data-count>Đang phụ trách ${checked.size} đơn vị</p>
-      <button class="btn btn-primary" type="submit">Lưu phân công</button><span class="admin-inline-status" role="status"></span><div role="alert" class="admin-inline-error"></div>
-    </form>`;
-  }).join('');
+  if (!tns.length || !groups.length) return '<p class="muted">Chưa có đơn vị quản lý hoặc đơn vị thí nghiệm trong danh mục.</p>';
+  const cols = tns.length + 2;
+  let stt = 0;
+  const head = tns.map((tn) => `<th scope="col" class="asg-col">${escapeHtml(tn.ten)}<span class="muted">${escapeHtml(tn.ma)}</span></th>`).join('');
+  const body = groups.map((group) => `<tr class="asg-group"><th scope="rowgroup" colspan="${cols}">${escapeHtml(group.label)}</th></tr>${group.units.map((unit) => {
+    stt += 1;
+    const cells = tns.map((tn) => {
+      const on = (mapping.get(tn.ma) || new Set()).has(unit.ma);
+      return `<td class="asg-cell"><input type="checkbox" data-tn="${escapeHtml(tn.ma)}" value="${escapeHtml(unit.ma)}" aria-label="${escapeHtml(tn.ten)} phụ trách ${escapeHtml(unit.ten)}"${on ? ' checked' : ''}></td>`;
+    }).join('');
+    return `<tr><td class="asg-stt">${stt}</td><th scope="row" class="asg-unit">${escapeHtml(unit.ten)} <span class="muted">(${escapeHtml(unit.ma)})</span></th>${cells}</tr>`;
+  }).join('')}`).join('');
+  const foot = tns.map((tn) => `<td class="asg-cell" data-count="${escapeHtml(tn.ma)}">${(mapping.get(tn.ma) || new Set()).size}</td>`).join('');
+  return `<form class="admin-assignment" data-form="assignment">
+    <p class="muted asg-hint">Đánh dấu ô ở cột đơn vị thí nghiệm phụ trách từng đơn vị quản lý.</p>
+    <div class="admin-table-wrap"><table class="admin-table asg-table">
+      <thead><tr><th scope="col" class="asg-stt">STT</th><th scope="col">Đơn vị QL</th>${head}</tr></thead>
+      <tbody>${body}</tbody>
+      <tfoot><tr><td></td><th scope="row">Số đơn vị phụ trách</th>${foot}</tr></tfoot>
+    </table></div>
+    <div class="asg-actions"><button class="btn btn-primary" type="submit">Lưu phân công</button><span class="admin-inline-status" role="status"></span><div role="alert" class="admin-inline-error"></div></div>
+  </form>`;
+}
+
+export function assignmentPayloads(form, phanCong = []) {
+  const before = assignmentMap(phanCong);
+  const units = [...new Set([...form.querySelectorAll('input[data-tn]')].map((input) => input.dataset.tn))];
+  return units.map((tn) => ({
+    don_vi_tn: tn,
+    don_vi_ql: [...form.querySelectorAll('input[data-tn]:checked')].filter((input) => input.dataset.tn === tn).map((input) => input.value)
+  })).filter((p) => {
+    const old = before.get(p.don_vi_tn) || new Set();
+    return old.size !== p.don_vi_ql.length || p.don_vi_ql.some((ma) => !old.has(ma));
+  });
 }
 
 function renderApp(el, state) {
@@ -200,9 +229,11 @@ export function render(el, params = {}, { call } = {}) {
   });
   el.addEventListener('change', (event) => {
     const form = event.target.closest('[data-form="assignment"]');
-    if (!form || event.target.name !== 'don_vi_ql') return;
-    const count = form.querySelectorAll('input[name="don_vi_ql"]:checked').length;
-    form.querySelector('[data-count]').textContent = `Đang phụ trách ${count} đơn vị`;
+    const tn = event.target.dataset?.tn;
+    if (!form || !tn) return;
+    const count = [...form.querySelectorAll('input[data-tn]:checked')].filter((input) => input.dataset.tn === tn).length;
+    const cell = [...form.querySelectorAll('[data-count]')].find((td) => td.dataset.count === tn);
+    if (cell) cell.textContent = String(count);
   });
   el.addEventListener('submit', async (event) => {
     const form = event.target;
@@ -222,10 +253,18 @@ export function render(el, params = {}, { call } = {}) {
     }
     if (form.dataset.form === 'assignment') {
       const submit = form.querySelector('[type="submit"]'); const status = form.querySelector('[role="status"]'); const alert = form.querySelector('[role="alert"]');
-      const payload = { don_vi_tn: form.dataset.unit, don_vi_ql: [...form.querySelectorAll('input[name="don_vi_ql"]:checked')].map((input) => input.value) };
-      submit.disabled = true; status.textContent = ''; alert.textContent = '';
-      try { state.phanCong = await call('phancong.save', payload); status.textContent = 'Đã lưu phân công.'; }
-      catch (error) { alert.textContent = error?.message || 'Không lưu được phân công.'; }
+      const payloads = assignmentPayloads(form, state.phanCong);
+      status.textContent = ''; alert.textContent = '';
+      if (!payloads.length) { status.textContent = 'Không có thay đổi.'; return; }
+      submit.disabled = true;
+      try {
+        for (const payload of payloads) {
+          const result = await call('phancong.save', payload);
+          if (Array.isArray(result)) state.phanCong = result;
+          else state.phanCong = [...(state.phanCong || []).filter((row) => row.don_vi_tn !== payload.don_vi_tn), ...payload.don_vi_ql.map((ma) => ({ don_vi_tn: payload.don_vi_tn, don_vi_ql: ma }))];
+        }
+        status.textContent = 'Đã lưu phân công.';
+      } catch (error) { alert.textContent = error?.message || 'Không lưu được phân công.'; }
       finally { submit.disabled = false; }
     }
   });

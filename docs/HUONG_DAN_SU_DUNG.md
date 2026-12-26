@@ -27,6 +27,10 @@ Màn đăng nhập có hình công nhân điện mặc đủ bảo hộ lao đ�
 
 Phần mềm không có trang tự đăng ký: gửi email Google của bạn cho Quản trị để được thêm vào hệ thống.
 
+Cuối mỗi trang có chân trang ghi **Công ty Truyền tải điện 3**, liên kết **Giới thiệu** và số phiên bản. Trang Giới thiệu tóm tắt các tính năng chính (bấm vào từng mục để mở trang đó), các vai trò người dùng và cách phần mềm lưu dữ liệu.
+
+![Trang Giới thiệu](img/27-gioi-thieu.png)
+
 Nếu báo "Tài khoản … chưa được cấp quyền", liên hệ Quản trị để được thêm vào danh sách người dùng. Khi phiên đăng nhập Google hết hạn, phần mềm yêu cầu đăng nhập lại.
 
 Thanh menu gồm: Tổng quan, Thiết bị, Kế hoạch, Ban hành, Hiện trường, Tiêu chuẩn và Quản trị (chỉ Quản trị thấy). Mỗi mục có icon riêng. Trên điện thoại, menu nằm ở cuối màn hình, icon ở trên chữ.
@@ -261,7 +265,9 @@ Thêm người dùng bằng email Google, họ tên, vai trò và đơn vị.
 
 ### 9.2. Phân công thí nghiệm
 
-Chọn đội thí nghiệm và các đơn vị quản lý mà đội đó phụ trách. Phân công quyết định người thí nghiệm thấy và lập biên bản cho đơn vị nào.
+Phân công là một bảng: mỗi dòng là một đơn vị quản lý (có **STT**, xếp theo khối Truyền tải điện Lâm Đồng / Khánh Hòa), cột **Đơn vị QL** ghi tên và mã; bên phải là một cột ô đánh dấu cho mỗi đội thí nghiệm. Tích ô ở cột của đội phụ trách đơn vị đó; dòng cuối bảng đếm số đơn vị mỗi đội đang phụ trách. Bấm **Lưu phân công** một lần cho cả bảng: phần mềm chỉ lưu các cột có thay đổi, không có thay đổi thì báo "Không có thay đổi.". Phân công quyết định người thí nghiệm thấy và lập biên bản cho đơn vị nào.
+
+![Bảng phân công thí nghiệm](img/26-quan-tri-phan-cong.png)
 
 ### 9.3. Danh mục
 

@@ -20,9 +20,11 @@ import * as napbienban from './pages/napbienban.js';
 import * as tracuu from './pages/tracuu.js';
 import * as quantri from './pages/quantri.js';
 import * as tieuchuan from './pages/tieuchuan.js';
+import * as gioithieu from './pages/gioithieu.js';
 import * as notfound from './pages/notfound.js';
+import { renderFooter } from './components/footer.js';
 
-const PAGES = { dashboard, thietbi, kehoach, banhanh, hientruong, napbienban, tracuu, tieuchuan, quantri, notfound };
+const PAGES = { dashboard, thietbi, kehoach, banhanh, hientruong, napbienban, tracuu, tieuchuan, quantri, gioithieu, notfound };
 const app = document.querySelector('#app');
 let renderSeq = 0;
 
@@ -65,7 +67,7 @@ async function renderRoute(notice = '') {
   let page = PAGES[route.name] || notfound;
   const allowed = !page.perm || hasPerm(page.perm);
   const user = getUser();
-  app.innerHTML = `<div class="shell">${renderNav(route.name === 'napbienban' ? 'banhanh' : route.name, user)}<div class="main-col">${renderTopbar(route.name, user)}<main class="content"><section class="page" id="page-content"></section></main></div></div>`;
+  app.innerHTML = `<div class="shell">${renderNav(route.name === 'napbienban' ? 'banhanh' : route.name, user)}<div class="main-col">${renderTopbar(route.name, user)}<main class="content"><section class="page" id="page-content"></section></main>${renderFooter()}</div></div>`;
   app.querySelectorAll('[data-signout]').forEach((b) => b.addEventListener('click', handleSignOut));
   bindTopbar(app, { route: route.name, user, call: pageCall });
   const target = app.querySelector('#page-content');
