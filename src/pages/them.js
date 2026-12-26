@@ -1,6 +1,6 @@
 // Mục "Thêm" của thanh menu dưới (điện thoại): tài khoản, các trang không có chỗ trên thanh dưới, đăng xuất.
 import { escapeHtml as esc } from '../util/html.js';
-import { navIcon } from '../components/icons3d.js';
+import { navLineIcon } from '../components/nav.js';
 import { guideLink, initials } from '../components/topbar.js';
 import { roleText } from '../session.js';
 import { APP_NAME, APP_VERSION, COMPANY } from '../components/footer.js';
@@ -13,9 +13,9 @@ const INFO = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke
 export function moreItems(user = {}) {
   const perms = user.perms || [];
   return [
-    { href: '#/ban-hanh', icon: navIcon('banhanh', 24), title: 'Ban hành biên bản', sub: 'Lập, nhập kết quả, trình ký, nạp biên bản cũ' },
-    { href: '#/tieu-chuan', icon: navIcon('tieuchuan', 24), title: 'Tiêu chuẩn', sub: 'Tra cứu tiêu chuẩn, chu kỳ thí nghiệm' },
-    perms.includes('admin') ? { href: '#/quan-tri', icon: navIcon('quantri', 24), title: 'Quản trị', sub: 'Người dùng, phân công, mẫu biên bản' } : null,
+    { href: '#/ban-hanh', icon: navLineIcon('banhanh'), title: 'Ban hành biên bản', sub: 'Lập, nhập kết quả, trình ký, nạp biên bản cũ' },
+    { href: '#/tieu-chuan', icon: navLineIcon('tieuchuan'), title: 'Tiêu chuẩn', sub: 'Tra cứu tiêu chuẩn, chu kỳ thí nghiệm' },
+    perms.includes('admin') ? { href: '#/quan-tri', icon: navLineIcon('quantri'), title: 'Quản trị', sub: 'Người dùng, phân công, mẫu biên bản' } : null,
     { href: guideLink(), icon: HELP, title: 'Hướng dẫn sử dụng', sub: 'Mở tài liệu trong thẻ mới', external: true },
     { href: '#/gioi-thieu', icon: INFO, title: 'Giới thiệu', sub: 'Tính năng của phần mềm' }
   ].filter(Boolean);

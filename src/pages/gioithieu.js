@@ -1,4 +1,4 @@
-import { navIcon } from '../components/icons3d.js';
+import { navLineIcon } from '../components/nav.js';
 import { APP_NAME, APP_VERSION, COMPANY } from '../components/footer.js';
 import { GUIDE_URL } from '../components/topbar.js';
 
@@ -27,7 +27,7 @@ export function render(el) {
       <p class="about-lead">Phần mềm theo dõi dụng cụ an toàn điện của Truyền tải điện Lâm Đồng và Truyền tải điện Khánh Hòa, thuộc ${COMPANY}: từ lúc nhập sổ, thí nghiệm định kỳ, ban hành biên bản đến khi hủy, để dụng cụ đưa ra sử dụng luôn còn hạn và đạt yêu cầu.</p>
     </header>
     <section aria-labelledby="about-feat"><h2 id="about-feat">Tính năng chính</h2>
-      <ul class="about-feat">${FEATURES.map(([k, name, text, href]) => `<li><a href="${href}">${navIcon(k, 32)}<span><strong>${name}</strong><span>${text}</span></span></a></li>`).join('')}</ul>
+      <ul class="about-feat">${FEATURES.map(([k, name, text, href]) => `<li><a href="${href}">${navLineIcon(k)}<span><strong>${name}</strong><span>${text}</span></span></a></li>`).join('')}</ul>
     </section>
     <div class="about-cols">
       <section aria-labelledby="about-roles"><h2 id="about-roles">Vai trò người dùng</h2>

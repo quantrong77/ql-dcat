@@ -99,7 +99,9 @@ Khi màn hình rộng từ 760 px trở xuống (điện thoại, máy tính b�
 
 ## 3. Tổng quan và thống kê
 
-Trang **Tổng quan** mở đầu bằng **thanh giá treo mũ**: tiến độ của đợt thí nghiệm đang diễn ra theo từng đơn vị. Mỗi khối (Truyền tải điện Lâm Đồng, Khánh Hòa) là một thanh giá; mỗi đơn vị có dụng cụ là một chiếc mũ treo trên đó:
+Trang **Tổng quan** mở đầu bằng **số liệu tổng hợp**, trình bày như những tấm tem kiểm định: tổng dụng cụ, đạt (kèm tỷ lệ đạt trên tổng số), không đạt, hư hỏng, chưa thí nghiệm và quá hạn thí nghiệm. Ô **Đạt** tính theo kết quả thí nghiệm. Dưới mỗi tem là dải 12 tháng của năm nay: tháng tô cam là tháng có sự việc (có thí nghiệm, có kết quả không đạt, ghi nhận hư hỏng, hoặc hết hạn với tem quá hạn); tháng hiện tại có viền xanh. Tem quá hạn viền cam khi còn dụng cụ quá hạn. Bộ lọc khối, đơn vị, kỳ tính kết quả nằm ngay trên các tem.
+
+Dưới các tem là **thanh giá treo mũ**: tiến độ của đợt thí nghiệm đang diễn ra theo từng đơn vị. Mỗi khối (Truyền tải điện Lâm Đồng, Khánh Hòa) là một thanh giá; mỗi đơn vị có dụng cụ là một chiếc mũ treo trên đó:
 
 - **Mũ vàng**: đơn vị đã có biên bản ban hành trong đợt.
 - **Mũ trắng viền vàng**: đơn vị đang có biên bản nháp.
@@ -108,7 +110,7 @@ Trang **Tổng quan** mở đầu bằng **thanh giá treo mũ**: tiến độ c
 
 Dưới mũ là loại đơn vị (ĐZ, TBA 500, TTLĐ…), địa danh và số dụng cụ. Rê chuột vào mũ để xem chi tiết; bấm vào mũ để mở danh sách thiết bị của đơn vị. Không có đợt nào đang diễn ra thì thanh giá hiện đợt gần nhất; chưa lập đợt nào thì tính theo cả năm.
 
-Tiếp theo là cảnh báo dụng cụ quá hạn hoặc sắp đến hạn: bấm mã hiệu một dụng cụ trong danh sách để mở thẳng chi tiết dụng cụ đó ở trang Thiết bị. Sau đó là các ô số liệu (ô **Đạt** tính theo kết quả thí nghiệm): tổng dụng cụ, đã thí nghiệm, số đơn vị, tỷ lệ đạt, số không đạt, số hư hỏng.
+Tiếp theo là cảnh báo dụng cụ quá hạn hoặc sắp đến hạn: bấm mã hiệu một dụng cụ trong danh sách để mở thẳng chi tiết dụng cụ đó ở trang Thiết bị. Sau đó là các biểu đồ.
 
 ![Trang Tổng quan](img/02-tong-quan.png)
 

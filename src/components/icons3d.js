@@ -105,13 +105,14 @@ const GLYPH = {
   new: ['#ffffff', '<circle cx="12" cy="12" r="4.4" stroke-dasharray="2.2 2"></circle>'],
   off: ['#5b6b7d', '<path d="m8 8 8 8"></path>']
 };
-const RIM = { ok: '#0d4d28', soon: '#a37a00', over: '#9a4000', bad: '#781209', broken: '#480c0c', new: '#5b6b7d', off: '#8796a8' };
+// Màu phẳng của nút tình trạng (giao diện tem: không bóng, không gradient).
+const BASE = { ok: '#17773f', soon: '#efb300', over: '#e8640a', bad: '#b8261c', broken: '#7f1d1d', new: '#8796a8', off: '#b8c2cd' };
 
-/** Nút tình trạng: ok, soon, over, bad, broken, new, off. */
+/** Nút tình trạng (tròn phẳng): ok, soon, over, bad, broken, new, off. */
 export const statusIcon = (k, size = 16) => {
   if (!GLYPH[k]) return '';
   const [c, g] = GLYPH[k];
-  return `<svg class="i3d" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12.9" r="10.4" fill="${RIM[k]}"></circle><circle cx="12" cy="12" r="10.4" fill="url(#s-${k})"></circle><ellipse cx="11" cy="6.6" rx="6.4" ry="3" fill="#ffffff" opacity="0.38"></ellipse><g fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${g}</g></svg>`;
+  return `<svg class="i3d st-ico" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10.4" fill="${BASE[k]}"></circle><g fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${g}</g></svg>`;
 };
 export const NAV_KEYS = Object.keys(NAV);
 export const STATUS_KEYS = Object.keys(GLYPH);

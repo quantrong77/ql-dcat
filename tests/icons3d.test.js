@@ -8,7 +8,7 @@ import { renderToolRows } from '../src/pages/thietbi.js';
 describe('icon 3D', () => {
   it('có icon cho mọi mục menu và mọi tình trạng', () => {
     NAV_KEYS.forEach((k) => expect(navIcon(k)).toContain('viewBox="0 0 48 48"'));
-    STATUS_KEYS.forEach((k) => expect(statusIcon(k)).toContain(`url(#s-${k})`));
+    STATUS_KEYS.forEach((k) => expect(statusIcon(k)).toContain('st-ico'));
     expect(navIcon('khong-co')).toBe('');
     expect(statusIcon('khong-co')).toBe('');
   });

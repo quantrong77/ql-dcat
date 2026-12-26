@@ -92,9 +92,7 @@ h1 { font-size: clamp(1.6rem, 2.6vw, 2rem); color: var(--ink); }
 .tool-summary .st-tile.st-over[aria-pressed="true"], .kh-chip.kh-qua_han[aria-pressed="true"] { border-color: var(--alert-ink); }
 .st-tile-label .i3d, .kh-chip-label .i3d, .kpi-label .i3d { display: none; }
 
-/* Nhãn tình trạng: chấm màu cạnh chữ thay icon 3D. */
-.st-chip .i3d { display: none; }
-.st-chip::before { content: ''; flex: 0 0 auto; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+/* Nhãn tình trạng giữ nút tròn phẳng (hình ký hiệu khác nhau, không chỉ dựa vào màu). */
 
 /* ---------- Thẻ nội dung: một viền, bo 10px, không sọc một bên ---------- */
 .viz-card, .rack, .dash-alert, .admin-table-wrap { border: 1px solid var(--card-line); border-radius: 10px; }
@@ -139,3 +137,14 @@ h1 { font-size: clamp(1.6rem, 2.6vw, 2rem); color: var(--ink); }
 @media (max-width: 760px) {
   .page-head { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; }
 }
+
+/* ---------- Các trang còn lại ---------- */
+.page h2, .admin-box h2, .bb-editor h2 { font-family: var(--font-plate); font-stretch: 82%; font-weight: 700; letter-spacing: -.005em; }
+.page fieldset { border: 1px solid var(--card-line); border-radius: 10px; background: var(--panel); }
+.page legend { padding: 0 8px; font-family: var(--font-plate); font-stretch: 82%; font-weight: 700; font-size: 1.05rem; color: var(--tag-ink); }
+.more-page .nav-ico, .about-feat .nav-ico { color: var(--tag-ink); }
+.about-feat .nav-ico { flex: 0 0 auto; width: 26px; height: 26px; margin-top: 1px; }
+.notfound-page .btn { margin-top: 8px; }
+
+/* Màn đăng nhập, đăng ký giữ nguyên như cũ. */
+.auth-card h1, .auth-screen h1 { font-family: var(--font-ui); font-stretch: normal; letter-spacing: normal; }
