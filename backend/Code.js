@@ -1,4 +1,4 @@
-var API_VERSION = '1.10.0';
+var API_VERSION = '1.11.0';
 
 /**
  * Bảng định tuyến. auth:false = không cần đăng nhập; perm = quyền tối thiểu (Permissions.js).
@@ -62,24 +62,64 @@ function fail_(code, message) {
   return { ok: false, error: { code: code, message: message } };
 }
 
-/** Xử lý một yêu cầu đã parse; tách khỏi doPost để test. */
+var BATCH_MAX_ = 12;
+
+function errorResult_(error) {
+  if (error && error.appCode) return fail_(error.appCode, error.message);
+  console.error(error && error.stack ? error.stack : error);
+  return fail_('INTERNAL', 'Đã xảy ra lỗi nội bộ.');
+}
+
+function findRoute_(action) {
+  var routes = getRoutes_();
+  return typeof action === 'string' && Object.prototype.hasOwnProperty.call(routes, action) ? routes[action] : null;
+}
+
+/** Chạy một thao tác cho user đã xác thực (dùng chung cho yêu cầu đơn và gộp). */
+function runRoute_(route, payload, user) {
+  try {
+    if (route.auth === false) return { ok: true, data: route.fn(payload) };
+    if (!can(user, route.perm)) return fail_('FORBIDDEN', 'Bạn không có quyền thực hiện thao tác này.');
+    return { ok: true, data: route.fn(payload, user) };
+  } catch (error) { return errorResult_(error); }
+}
+
+/**
+ * Xử lý một yêu cầu đã parse; tách khỏi doPost để test.
+ * action 'batch': { calls: [{ action, payload }] } chạy lần lượt nhiều thao tác trong một yêu cầu
+ * (xác thực một lần, đọc sheet dùng chung), trả { ok, data: [kết quả từng thao tác] }.
+ */
 function dispatch_(body) {
+  if (typeof dbResetMemo_ === 'function') dbResetMemo_();
   if (!body || typeof body !== 'object' || Array.isArray(body) || typeof body.action !== 'string' || !body.action) {
     return fail_('BAD_REQUEST', 'Yêu cầu không hợp lệ.');
   }
-  var routes = getRoutes_();
-  var route = Object.prototype.hasOwnProperty.call(routes, body.action) ? routes[body.action] : null;
+  if (body.action === 'batch') return dispatchBatch_(body);
+  var route = findRoute_(body.action);
   if (!route) return fail_('UNKNOWN_ACTION', 'Không hỗ trợ thao tác này.');
   try {
     if (route.auth === false) return { ok: true, data: route.fn(body.payload) };
     var user = loadUser_(verifyIdToken_(body.idToken));
-    if (!can(user, route.perm)) return fail_('FORBIDDEN', 'Bạn không có quyền thực hiện thao tác này.');
-    return { ok: true, data: route.fn(body.payload, user) };
+    return runRoute_(route, body.payload, user);
   } catch (error) {
-    if (error && error.appCode) return fail_(error.appCode, error.message);
-    console.error(error && error.stack ? error.stack : error);
-    return fail_('INTERNAL', 'Đã xảy ra lỗi nội bộ.');
+    return errorResult_(error);
   }
+}
+
+function dispatchBatch_(body) {
+  var calls = body.calls;
+  if (!Array.isArray(calls) || !calls.length || calls.length > BATCH_MAX_) return fail_('BAD_REQUEST', 'Yêu cầu không hợp lệ.');
+  var user;
+  try { user = loadUser_(verifyIdToken_(body.idToken)); } catch (error) { return errorResult_(error); }
+  return {
+    ok: true,
+    data: calls.map(function (c) {
+      if (!c || typeof c !== 'object' || c.action === 'batch') return fail_('BAD_REQUEST', 'Yêu cầu không hợp lệ.');
+      var route = findRoute_(c.action);
+      if (!route) return fail_('UNKNOWN_ACTION', 'Không hỗ trợ thao tác này.');
+      return runRoute_(route, c.payload, user);
+    })
+  };
 }
 
 function doPost(e) {

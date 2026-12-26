@@ -110,8 +110,9 @@ describe('dbUpsertMany', () => {
     globalThis.SpreadsheetApp = { openById: () => ({ getSheetByName: () => sheet }) };
     globalThis.LockService = { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) };
     globalThis.SCHEMA.T = ['id', 'ten', 'created_at'];
+    dbResetMemo_();
   });
-  const { dbUpsertMany } = require('../backend/Db.js');
+  const { dbResetMemo_, dbUpsertMany } = require('../backend/Db.js');
 
   it('updates existing ids, appends new ones, keeps untouched cells and applies defaults to new rows only', () => {
     const r = dbUpsertMany('T', 'id', [{ id: 'A', ten: 'mới' }, { id: 'B', ten: 'thêm' }], (c, v) => (typeof v === 'string' && v ? v + '!' : v), { created_at: 'd1' });

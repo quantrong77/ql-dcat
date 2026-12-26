@@ -83,6 +83,7 @@ function handlePhanCongSave(payload, user) {
 
 /** Tạo bảng còn thiếu, nạp danh mục gốc và phân công mặc định (chạy lại an toàn). */
 function handleAdminSync(payload, user) {
+  dbInvalidate_();
   setupSchema();
   var added = seedMasterData_(null);
   added.PhanCong = seedDefaultPhanCong_();

@@ -128,7 +128,7 @@ function createSim({ adminEmail = 'admin@example.com', today } = {}) {
     LOCAL_CONFIG: { SPREADSHEET_ID: ss.id, DRIVE_ROOT_ID: 'root-e2e', ADMIN_EMAIL: adminEmail, GOOGLE_CLIENT_ID: CLIENT_ID },
     SpreadsheetApp: { openById: (id) => { if (id !== ss.id) throw new Error('Sheet lạ'); return ss; }, getActive: () => ss },
     PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => props.get(k) ?? null, setProperty: (k, v) => { props.set(k, String(v)); }, deleteProperty: (k) => props.delete(k) }) },
-    CacheService: { getScriptCache: () => ({ get: (k) => cache.get(k) ?? null, put: (k, v) => { cache.set(k, v); }, remove: (k) => cache.delete(k) }) },
+    CacheService: { getScriptCache: () => ({ get: (k) => cache.get(k) ?? null, put: (k, v) => { cache.set(k, v); }, remove: (k) => cache.delete(k), removeAll: (ks) => ks.forEach((k) => cache.delete(k)) }) },
     LockService: { getScriptLock: () => ({ waitLock() {}, tryLock: () => true, releaseLock() {} }) },
     DriveApp: { getFolderById: (id) => drive.get(id), getFileById: (id) => drive.get(id) },
     ScriptApp: { getOAuthToken: () => 'e2e-oauth' },

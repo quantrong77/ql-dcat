@@ -18,7 +18,7 @@ function tokenCacheKey_(idToken) {
   return 'tok_' + Utilities.base64EncodeWebSafe(digest).slice(0, 43);
 }
 
-/** Trả {email, name, exp}. Kết quả được cache tối đa 5 phút (không quá hạn token). */
+/** Trả {email, name, exp}. Token đã được Google xác nhận thì giữ kết quả tới khi token hết hạn (tối đa 1 giờ). */
 function verifyIdToken_(idToken) {
   if (!idToken || typeof idToken !== 'string') throw appError_('UNAUTHENTICATED', 'Bạn cần đăng nhập.');
   var cache = CacheService.getScriptCache();
@@ -36,7 +36,7 @@ function verifyIdToken_(idToken) {
   } catch (err) {
     throw appError_('UNAUTHENTICATED', err.message);
   }
-  var ttl = Math.min(300, Math.floor(claims.exp - Date.now() / 1000));
+  var ttl = Math.min(3600, Math.floor(claims.exp - Date.now() / 1000));
   if (ttl > 0) cache.put(key, JSON.stringify(claims), ttl);
   return claims;
 }
