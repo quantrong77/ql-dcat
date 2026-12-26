@@ -128,7 +128,9 @@ describe('dashboard alert', async () => {
     const html = alertMarkup(due, dm);
     expect(html).toContain('1 dụng cụ quá hạn');
     expect(html).toContain('1 dụng cụ đến hạn trong 30 ngày');
-    expect(html).toContain('G-01 · Đội A · hạn 04/12/2026 (Quá 21 ngày)');
+    expect(html).toMatch(/<a href="#\/thiet-bi\/[^"]+\/[^"]*">G-01<\/a><span>Đội A · hạn 04\/12\/2026<\/span>/);
+    expect(html).toContain('st-chip st-over');
+    expect(html).toContain('Quá 21 ngày');
     expect(html).not.toContain('S-01');
   });
   it('says when nothing is due', () => {

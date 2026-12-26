@@ -6,6 +6,7 @@ describe('parseRoute', () => {
     ['#/', 'dashboard', {}],
     ['#/thiet-bi', 'thietbi', {}],
     ['#/thiet-bi/dv-01', 'thietbi', { donVi: 'dv-01' }],
+    ['#/thiet-bi/dv-01/DC-9', 'thietbi', { donVi: 'dv-01', toolId: 'DC-9' }],
     ['#/ke-hoach', 'kehoach', {}],
     ['#/ban-hanh', 'banhanh', {}],
     ['#/ban-hanh/bb-7', 'banhanh', { id: 'bb-7' }],

@@ -71,11 +71,11 @@ Trang **Tổng quan** mở đầu bằng **thanh giá treo mũ**: tiến độ c
 - **Mũ vàng**: đơn vị đã có biên bản ban hành trong đợt.
 - **Mũ trắng viền vàng**: đơn vị đang có biên bản nháp.
 - **Mũ viền nét đứt**: đơn vị chưa có biên bản trong đợt.
-- **Dấu đỏ "!" trên mũ**: đơn vị còn dụng cụ quá hạn thí nghiệm.
+- **Dấu cam "!" trên mũ**: đơn vị còn dụng cụ quá hạn thí nghiệm.
 
 Dưới mũ là loại đơn vị (ĐZ, TBA 500, TTLĐ…), địa danh và số dụng cụ. Rê chuột vào mũ để xem chi tiết; bấm vào mũ để mở danh sách thiết bị của đơn vị. Không có đợt nào đang diễn ra thì thanh giá hiện đợt gần nhất; chưa lập đợt nào thì tính theo cả năm.
 
-Tiếp theo là cảnh báo dụng cụ quá hạn hoặc sắp đến hạn, rồi các ô số liệu: tổng dụng cụ, đã thí nghiệm, số đơn vị, tỷ lệ đạt, số không đạt, số hư hỏng.
+Tiếp theo là cảnh báo dụng cụ quá hạn hoặc sắp đến hạn: bấm mã hiệu một dụng cụ trong danh sách để mở thẳng chi tiết dụng cụ đó ở trang Thiết bị. Sau đó là các ô số liệu (ô **Đạt** tính theo kết quả thí nghiệm): tổng dụng cụ, đã thí nghiệm, số đơn vị, tỷ lệ đạt, số không đạt, số hư hỏng.
 
 ![Trang Tổng quan](img/02-tong-quan.png)
 
@@ -108,9 +108,9 @@ Bấm vào một dụng cụ để xem chi tiết: thông tin, lịch sử thí 
 Khi chọn một **Đơn vị**, trang hiện **Tủ dụng cụ** của đơn vị đó. Nút **Tủ dụng cụ | Bảng** chuyển qua lại với bảng danh sách.
 
 - Dụng cụ xếp theo ngăn: găng; ủng và bút thử điện; dây an toàn, khóa chống ngã, hộp chống rơi; thảm và ghế. Sào dựng ở ngăn cao bên phải.
-- Mỗi dụng cụ có hình theo loại, thẻ mã hiệu, chấm màu tình trạng (xanh: còn hạn; vàng: đến hạn trong 30 ngày; đỏ: quá hạn, không đạt hoặc hư hỏng; xám: chưa thí nghiệm) và nhãn biên bản **BBTN** hoặc **BBKĐ** (chưa có biên bản thì ghi "Chưa có BB").
+- Mỗi dụng cụ có hình theo loại, thẻ mã hiệu, đèn màu tình trạng theo bảng màu ở mục 2 (xanh: đang sử dụng; vàng: đến hạn trong 30 ngày; cam: quá hạn; đỏ: không đạt; đỏ sẫm: hư hỏng; xám: chưa thí nghiệm) và nhãn biên bản **BBTN** hoặc **BBKĐ** (chưa có biên bản thì ghi "Chưa có BB").
 - Các ô thống kê, ô tìm kiếm và bộ lọc phía trên áp dụng cho cả tủ.
-- Bấm một dụng cụ để mở chi tiết: hình dụng cụ, hạn thí nghiệm tiếp (số ngày còn lại hoặc quá hạn, theo chu kỳ của loại), thông số, các biên bản và giấy chứng nhận.
+- Bấm một dụng cụ để mở chi tiết: hình dụng cụ, hạn thí nghiệm tiếp (số ngày còn lại hoặc quá hạn, theo chu kỳ của loại), thông số, các biên bản và giấy chứng nhận. Đóng khung chi tiết bằng nút **X** ở góc phải hoặc phím Esc.
 
 ![Tủ dụng cụ của đơn vị](img/24-thiet-bi-tu.png)
 

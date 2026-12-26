@@ -260,7 +260,7 @@ function reminderHtml_(m, loaiMap, today, appUrl) {
   var e = function (s) { return String(s === null || s === undefined ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var vn = function (iso) { var p = String(iso || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : ''; };
   var rows = m.tools.map(function (r) {
-    var color = r.muc === 'qua_han' ? '#b42318' : '#b54708';
+    var color = r.muc === 'qua_han' ? '#a63c00' : '#6b4e00'; // cam: quá hạn; vàng đậm: sắp đến hạn (màu tình trạng thống nhất)
     return '<tr><td>' + e(r.ma_hieu) + '</td><td>' + e((loaiMap[r.loai] || {}).ten || r.loai) + '</td><td>' + vn(r.ngay_tn_gan_nhat) + '</td><td>' + vn(r.ngay_tn_tiep) +
       '</td><td style="color:' + color + '">' + (r.con_ngay < 0 ? 'Quá ' + (-r.con_ngay) + ' ngày' : 'Còn ' + r.con_ngay + ' ngày') + '</td></tr>';
   }).join('');

@@ -8,6 +8,8 @@ export function parseRoute(hash = '') {
   if (path === '/thiet-bi') return { name: 'thietbi', params: {} };
   let match = path.match(/^\/thiet-bi\/([^/]+)$/);
   if (match) return { name: 'thietbi', params: { donVi: safeDecode(match[1]) } };
+  match = path.match(/^\/thiet-bi\/([^/]+)\/([^/]+)$/);
+  if (match) return { name: 'thietbi', params: { donVi: safeDecode(match[1]), toolId: safeDecode(match[2]) } };
   if (path === '/ke-hoach') return { name: 'kehoach', params: {} };
   if (path === '/ban-hanh') return { name: 'banhanh', params: {} };
   match = path.match(/^\/ban-hanh\/([^/]+)$/);

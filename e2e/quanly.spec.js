@@ -26,6 +26,14 @@ test('thêm dụng cụ và báo hư hỏng', async ({ page }) => {
 
   await page.goto('/#/');
   await expect(page.locator('.kpi-broken .kpi-value')).toHaveText('1');
+
+  // Bấm mã dụng cụ trong thẻ "Hạn thí nghiệm" mở thẳng chi tiết dụng cụ; nút X đóng lại.
+  const first = page.locator('.dash-due a').first();
+  const ma = (await first.textContent()).trim();
+  await first.click();
+  await expect(page.getByRole('heading', { name: ma, level: 2 })).toBeVisible();
+  await page.getByRole('button', { name: 'Đóng chi tiết' }).click();
+  await expect(page.locator('[data-detail]')).not.toHaveAttribute('data-open', 'true');
 });
 
 test('lập đợt thí nghiệm, đơn vị đăng ký trong phạm vi của mình', async ({ browser }) => {

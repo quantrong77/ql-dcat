@@ -152,7 +152,7 @@ test('ảnh hướng dẫn', async ({ browser }) => {
   await shot(ntn, '15-nap-bien-ban-cu');
   await ntn.close();
 
-  const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'vi-VN' });
+  const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'vi-VN', reducedMotion: 'reduce' });
   const m = await phone.newPage();
   await openAs(m, sim, 'ntn', '#/hien-truong');
   await expect(m.getByRole('heading', { name: 'Nhập kết quả hiện trường' })).toBeVisible();

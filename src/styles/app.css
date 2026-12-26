@@ -748,3 +748,14 @@ body:has(.bb-actions) .btt { bottom: 96px; }
   .tool-summary .st-tile-label { flex-direction: column; align-items: flex-start; gap: 4px; }
   .tool-summary .st-tile-label .i3d { width: 18px; height: 18px; }
 }
+
+/* Khung chi tiết dụng cụ: nút đóng ở góc phải; danh sách hạn ở Tổng quan */
+.tool-detail-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.tool-detail-head h2 { margin: 0; }
+.tool-close { flex: none; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; margin: -8px -8px 0 0; border: 1px solid var(--line); border-radius: 50%; background: var(--panel); color: var(--ink-2); cursor: pointer; }
+.tool-close:hover { background: var(--brand-50); color: var(--brand-700); }
+.tool-close:focus-visible { outline: 3px solid var(--brand-200); outline-offset: 2px; }
+.dash-due { list-style: none; padding: 0 !important; display: grid; gap: 6px; }
+.dash-due li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 6px 0; border-bottom: 1px solid var(--line-soft); }
+.dash-due li a { font-weight: 700; font-family: var(--font-code); font-size: 1.02rem; }
+.dash-due li > span:not(.st-chip) { color: var(--ink-2); flex: 1 1 auto; }
