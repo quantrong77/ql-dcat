@@ -10,6 +10,7 @@ import {
 } from '../docgen/index.js';
 import { skeleton } from '../components/skeleton.js';
 import { bindUnitCombo, filterUnits, unitComboMarkup } from '../components/unitcombo.js';
+import { defaultDienAp, judgeLeak, ketLuanMismatch, ketLuanOptions, leakHint, nextTestDate, rulesOf } from '../report/mucthu.js';
 import { activeCount, compactRow, filterButton, filterSheet, onCompactChange } from '../components/mobile.js';
 
 export const BB_TYPES = {
@@ -52,11 +53,21 @@ export function candidates(tools = [], loaiDc = [], loaiBb, donVi, chosen = []) 
     .sort((a, b) => String(a.loai).localeCompare(String(b.loai)) || String(a.ma_hieu).localeCompare(String(b.ma_hieu), 'vi', { numeric: true }));
 }
 
-export function newItem(tool) {
+/** Dòng kết quả mới cho dụng cụ; rules (bảng mức thử) để điền sẵn điện áp/thời gian. */
+export function newItem(tool, rules = []) {
   return {
     dung_cu_id: tool.id, ma_hieu: tool.ma_hieu, loai: tool.loai, hieu: tool.hieu, cap_kv: tool.cap_kv,
-    kiem_tra_ngoai: 'Bình thường', r_truoc: '', r_sau: '', dien_ap_thoi_gian: '', dong_ro: '', ket_qua: '', nguyen_nhan: ''
+    kiem_tra_ngoai: 'Bình thường', r_truoc: '', r_sau: '', dien_ap_thoi_gian: defaultDienAp(rules, tool), dong_ro: '', ket_qua: '', nguyen_nhan: ''
   };
+}
+
+/** Tự đánh giá theo dòng rò cho một dòng; trả về true nếu kết quả hoặc nguyên nhân đổi. */
+export function applyLeak(item, rules) {
+  const j = judgeLeak(item, rules);
+  if (!j || (j.ket_qua === item.ket_qua && j.nguyen_nhan === item.nguyen_nhan)) return false;
+  item.ket_qua = j.ket_qua;
+  item.nguyen_nhan = j.nguyen_nhan;
+  return true;
 }
 
 export function tally(items = []) {
@@ -167,7 +178,20 @@ function headerMarkup(state, editable) {
     ${f('lanh_dao', 'Lãnh đạo ký', 'maxlength="100"', cfg.ky_lanh_dao)}
     ${t('ghi_chu', 'Ghi chú', 'Để trống: tự ghi các dụng cụ không đạt')}
     ${t('ket_luan', 'Kết luận', 'Để trống: tự viết theo kết quả')}
+    ${editable ? `<div class="bb-wide bb-kl-opts" role="group" aria-label="Kết luận soạn sẵn"><span>Kết luận soạn sẵn:</span>${ketLuanOptions(state.bb.bienBan.loai_bb, d.items)
+      .map(([label, text]) => `<button type="button" class="btn btn-secondary" data-act="ket-luan" data-v="${esc(text)}">${esc(label)}</button>`).join('')}</div>` : ''}
+    <p class="bb-wide bb-warn" data-kl-warn role="status"${ketLuanMismatch(d.ket_luan, d.items) ? '' : ' hidden'}>Kết luận ghi đạt yêu cầu nhưng có dụng cụ không đạt. Kiểm tra lại kết luận.</p>
+    <div class="bb-wide" data-next-date>${nextDateMarkup(state)}</div>
   </fieldset>`;
+}
+
+/** Ngày thí nghiệm lần sau (tự tính) và cảnh báo khi biên bản gộp loại khác chu kỳ. */
+function nextDateMarkup(state) {
+  const d = state.draft;
+  const n = nextTestDate(d.ngay_tn, d.items, state.danhMuc.loaiDc || []);
+  if (!n.date) return '<p class="bb-next muted">Ngày thí nghiệm lần sau: tự tính khi có ngày thí nghiệm và dụng cụ.</p>';
+  const mixed = n.mixed.length ? `<p class="bb-warn">Biên bản có loại khác chu kỳ (${n.mixed.map((x) => `${esc(x.ten)} ${x.months} tháng`).join(', ')}): ngày lần sau lấy chu kỳ ngắn nhất. Nên lập biên bản riêng cho các loại khác chu kỳ.</p>` : '';
+  return `<p class="bb-next">Ngày thí nghiệm lần sau: <strong>${fmtDate(n.date)}</strong> <span class="muted">(ngày thí nghiệm + ${n.months} tháng, tự đưa vào biên bản)</span></p>${mixed}`;
 }
 
 function itemsMarkup(state, editable) {
@@ -175,9 +199,12 @@ function itemsMarkup(state, editable) {
   const cols = COLUMNS[loaiBb] || [];
   const items = state.draft.items;
   const s = tally(items);
-  const cell = (i, k, v) => (editable
-    ? `<input data-i="${i}" name="${k}" value="${esc(v)}" aria-label="${esc(FIELD_LABEL[k])}">`
-    : esc(v));
+  const rules = rulesOf(state.danhMuc);
+  const cell = (i, k, v) => {
+    if (!editable) return esc(v);
+    const hint = k === 'dong_ro' ? leakHint(items[i], rules) : '';
+    return `<input data-i="${i}" name="${k}" value="${esc(v)}" aria-label="${esc(FIELD_LABEL[k])}"${hint ? ` placeholder="${esc(hint)}" title="Mức cho phép ${esc(hint)}"` : ''}${k === 'dong_ro' ? ' inputmode="decimal"' : ''}>`;
+  };
   const rows = items.map((it, i) => `<tr class="${it.ket_qua === 'khong_dat' ? 'bb-row-fail' : it.ket_qua ? '' : 'bb-row-todo'}">
     <td data-label="TT">${i + 1}</td>
     <td data-label="Mã hiệu"><strong>${esc(it.ma_hieu)}</strong><small>${esc(loaiName(state.danhMuc, it.loai))}${it.hieu ? ' · ' + esc(it.hieu) : ''}</small></td>
@@ -297,6 +324,7 @@ function entryEditorMarkup(state, user) {
     items, cols: COLUMNS[bb.loai_bb] || [], labels: FIELD_LABEL, loaiName: (ma) => loaiName(state.danhMuc, ma),
     title: BB_SHORT[bb.loai_bb] || BB_TYPES[bb.loai_bb] || bb.loai_bb, dirty: state.dirty, unit: unitName(state.danhMuc, bb.don_vi_ql), saveText: saved,
     backHash: '#/ban-hanh', guideHref: guideLink('7. Hiện trường (điện thoại)'),
+    hint: (it, k) => (k === 'dong_ro' ? leakHint(it, rulesOf(state.danhMuc)) : ''),
     active: state.active, filter: state.filter, genOpen: state.genOpen, sheet: state.sheet, quick: state.quick,
     genSummary: genSummary(state.draft), headHtml: headerMarkup(state, true), pickerHtml: pickerMarkup(state),
     dexuatHtml: deXuatMarkup(state, user, true), issueHtml: state.issue ? issueFormMarkup(state) : '', notice: state.notice,
@@ -397,6 +425,25 @@ export function render(el, params = {}, { user = {}, call } = {}, opts = {}) {
     if (t) t.textContent = `${s.tong} dụng cụ · ${s.dat} đạt · ${s.khong_dat} không đạt · ${s.chua} chưa nhập`;
     const issueBtn = el.querySelector('[data-act="issue-open"]');
     if (issueBtn) issueBtn.disabled = Boolean(s.chua || !s.tong);
+  };
+  // Cập nhật một dòng của bảng sau khi tự đánh giá theo dòng rò (không vẽ lại cả bảng để giữ con trỏ).
+  const syncRow = (tr, it) => {
+    if (!tr) return;
+    const sel = tr.querySelector('select[name="ket_qua"]');
+    if (sel) sel.value = it.ket_qua;
+    const nn = tr.querySelector('[name="nguyen_nhan"]');
+    if (nn && document.activeElement !== nn) nn.value = it.nguyen_nhan;
+    tr.className = it.ket_qua === 'khong_dat' ? 'bb-row-fail' : it.ket_qua ? '' : 'bb-row-todo';
+  };
+  // Ngày thí nghiệm lần sau, cảnh báo kết luận và nút kết luận "không đạt" theo dữ liệu đang nhập.
+  const syncHead = () => {
+    if (!state.draft) return;
+    const nd = el.querySelector('[data-next-date]');
+    if (nd) nd.innerHTML = nextDateMarkup(state);
+    const w = el.querySelector('[data-kl-warn]');
+    if (w) w.hidden = !ketLuanMismatch(state.draft.ket_luan, state.draft.items);
+    const fail = el.querySelectorAll('[data-act="ket-luan"]')[1];
+    if (fail) fail.dataset.v = ketLuanOptions(state.bb.bienBan.loai_bb, state.draft.items)[1][1];
   };
   const run = async (btn, fn) => {
     if (state.busy) return;
@@ -523,10 +570,18 @@ export function render(el, params = {}, { user = {}, call } = {}, opts = {}) {
       el.querySelectorAll('[data-quick]').forEach((inp) => { values[inp.dataset.quick] = inp.value; });
       state.quick = values;
       const n = quickFill(state.draft.items, values, Boolean(el.querySelector('[data-quick-pass]')?.checked));
+      state.draft.items.forEach((it) => applyLeak(it, rulesOf(state.danhMuc)));
       state.sheet = false; state.active = null;
       if (n) state.dirty = true;
       state.notice = n ? `Đã điền nhanh cho ${n} dụng cụ.` : 'Không có dụng cụ nào chưa nhập.';
       paint(); return;
+    }
+    if (act === 'ket-luan') {
+      state.draft.ket_luan = b.dataset.v;
+      const ta = el.querySelector('[data-head] [name="ket_luan"]');
+      if (ta) { ta.value = b.dataset.v; ta.focus(); }
+      syncHead();
+      markDirty(); return;
     }
     if (act === 'all-pass') { state.draft.items.forEach((it) => { it.ket_qua = 'dat'; }); state.dirty = true; paint(); return; }
     if (act === 'bulk') {
@@ -534,6 +589,7 @@ export function render(el, params = {}, { user = {}, call } = {}, opts = {}) {
         const v = inp.value.trim();
         if (v) state.draft.items.forEach((it) => { it[inp.dataset.bulk] = v; });
       });
+      state.draft.items.forEach((it) => applyLeak(it, rulesOf(state.danhMuc)));
       state.dirty = true; paint(); return;
     }
     if (act === 'picker') {
@@ -545,7 +601,7 @@ export function render(el, params = {}, { user = {}, call } = {}, opts = {}) {
     if (act === 'pick-add' || act === 'pick-all') {
       const boxes = [...el.querySelectorAll('[data-pick]')].filter((x) => act === 'pick-all' || x.checked);
       const byId = Object.fromEntries((state.tools || []).map((t) => [t.id, t]));
-      boxes.forEach((x) => { if (byId[x.dataset.pick]) state.draft.items.push(newItem(byId[x.dataset.pick])); });
+      boxes.forEach((x) => { if (byId[x.dataset.pick]) state.draft.items.push(newItem(byId[x.dataset.pick], rulesOf(state.danhMuc))); });
       if (boxes.length) state.dirty = true;
       paint(); return;
     }
@@ -662,8 +718,14 @@ export function render(el, params = {}, { user = {}, call } = {}, opts = {}) {
       return;
     }
     if (!state.draft) return;
-    if (t.dataset.i !== undefined && t.name) { state.draft.items[Number(t.dataset.i)][t.name] = t.value; markDirty(); return; }
-    if (t.closest('[data-head]') && t.name) { state.draft[t.name] = t.value; markDirty(); }
+    if (t.dataset.i !== undefined && t.name) {
+      const it = state.draft.items[Number(t.dataset.i)];
+      it[t.name] = t.value;
+      // Bảng (máy tính): đánh giá theo dòng rò ngay khi gõ. Thẻ (điện thoại): đánh giá khi rời ô (sự kiện change).
+      if ((t.name === 'dong_ro' || t.name === 'kiem_tra_ngoai') && !t.closest('[data-entry]') && applyLeak(it, rulesOf(state.danhMuc))) syncRow(t.closest('tr'), it);
+      markDirty(); syncHead(); return;
+    }
+    if (t.closest('[data-head]') && t.name) { state.draft[t.name] = t.value; markDirty(); syncHead(); }
   });
 
   onCompactChange(el, () => { if (!state.bb && state.list.length) paint(); });
@@ -683,11 +745,20 @@ export function render(el, params = {}, { user = {}, call } = {}, opts = {}) {
       return;
     }
     if (t.matches('.bb-filters select')) { state.filters[t.name] = t.value; state.visible = 50; paint(); return; }
+    if (state.draft && (t.name === 'dong_ro' || t.name === 'kiem_tra_ngoai') && t.dataset.i !== undefined && t.closest('[data-entry]')) {
+      const i = Number(t.dataset.i);
+      if (applyLeak(state.draft.items[i], rulesOf(state.danhMuc))) {
+        state.dirty = true;
+        if (state.draft.items[i].ket_qua === 'dat') state.active = nextTodo(state.draft.items, i);
+        paint();
+      }
+      return;
+    }
     if (state.draft && t.name === 'ket_qua' && t.dataset.i !== undefined) {
       state.draft.items[Number(t.dataset.i)].ket_qua = t.value;
       const tr = t.closest('tr');
       tr.className = t.value === 'khong_dat' ? 'bb-row-fail' : t.value ? '' : 'bb-row-todo';
-      markDirty();
+      markDirty(); syncHead();
     }
   });
 
@@ -716,9 +787,9 @@ export function render(el, params = {}, { user = {}, call } = {}, opts = {}) {
           let items = [];
           if (fd.has('tat_ca')) {
             const tools = state.tools || (state.tools = await call('dungcu.list'));
-            items = candidates(tools, state.danhMuc.loaiDc, loai, donVi).map(newItem);
+            items = candidates(tools, state.danhMuc.loaiDc, loai, donVi).map((t) => newItem(t, rulesOf(state.danhMuc)));
           }
-          const draft = { ngay_tn: fd.get('ngay_tn'), ly_do: fd.get('ly_do'), items };
+          const draft = { ngay_tn: fd.get('ngay_tn'), ly_do: fd.get('ly_do'), ket_luan: ketLuanOptions(loai)[0][1], items };
           const res = await call('bienban.save', { ...savePayload('', { ...Object.fromEntries(HEADER_KEYS.map((k) => [k, ''])), ...draft }), loai_bb: loai, don_vi_ql: donVi });
           location.hash = `#/ban-hanh/${encodeURIComponent(res.bienBan.id)}`;
         } catch (err) { fail(err); }
@@ -726,6 +797,10 @@ export function render(el, params = {}, { user = {}, call } = {}, opts = {}) {
       return;
     }
     if (form.dataset.form === 'issue') {
+      if (ketLuanMismatch(state.draft?.ket_luan, state.draft?.items)) {
+        fail(new Error('Kết luận ghi đạt yêu cầu nhưng có dụng cụ không đạt. Sửa kết luận ở Thông tin chung (hoặc bấm "Có dụng cụ không đạt") rồi hoàn tất.'));
+        return;
+      }
       run(submit, async () => {
         try {
           setNotice('Đang sinh biên bản…');

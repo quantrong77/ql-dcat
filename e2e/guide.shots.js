@@ -161,6 +161,7 @@ test('ảnh hướng dẫn', async ({ browser }) => {
   await ntn.getByRole('button', { name: 'Đánh dấu tất cả Đạt' }).click();
   await ntn.locator('select[name="ket_qua"]').nth(1).selectOption('khong_dat');
   await ntn.locator('input[name="nguyen_nhan"]').nth(1).fill('Phóng điện ở 10kV');
+  await ntn.getByRole('button', { name: 'Có dụng cụ không đạt' }).click();
   await ntn.evaluate(() => { document.activeElement?.blur(); document.querySelectorAll('.admin-table-wrap').forEach((w) => { w.scrollLeft = 0; }); });
   await ntn.locator('.bb-items-sec h2').evaluate((h) => h.scrollIntoView({ block: 'start' }));
   await shot(ntn, '12-ban-hanh-nhap-ket-qua');

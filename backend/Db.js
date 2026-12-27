@@ -9,7 +9,7 @@
  * Ghi luôn đọc thẳng từ sheet trong khóa, không dùng bản tạm. */
 var DB_MEMO_ = { ss: null, sheets: {}, values: {}, gens: {} };
 var DB_CACHED_ = {
-  Users: 180, PhanCong: 180, DonViQL: 180, DonViTN: 180, LoaiDC: 180, CauHinh: 180, DotTN: 180,
+  Users: 180, PhanCong: 180, DonViQL: 180, DonViTN: 180, LoaiDC: 180, MucThu: 180, CauHinh: 180, DotTN: 180,
   DungCu: 600, BienBan: 600, KetQua: 600, GiayCN: 600, DangKy: 600, DangKyDC: 600, BienDong: 600, DeXuat: 600, TieuChuan: 600, Template: 600
 };
 /** Ký tự mỗi mẩu: chữ tiếng Việt tới 3 byte, 30 000 ký tự vẫn dưới giới hạn 100 KB. */

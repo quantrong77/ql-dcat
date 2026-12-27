@@ -3,6 +3,7 @@ import { test, expect, openAs, pickUnit, seededSim } from './helpers.js';
 
 test('nhập kết quả hiện trường (điện thoại và màn hình rộng, không tràn ngang)', async ({ page }) => {
   const sim = seededSim();
+  sim.insert('MucThu', [{ loai: 'GANG', cap_kv: '26.5', dien_ap_thoi_gian: '10/3', dong_ro_max: '9', ghi_chu: '' }]);
   await openAs(page, sim, 'ntn', '#/hien-truong');
   await expect(page.getByRole('heading', { name: 'Nhập kết quả hiện trường' })).toBeVisible();
   await page.getByRole('button', { name: 'Lập biên bản mới' }).click();
@@ -17,7 +18,16 @@ test('nhập kết quả hiện trường (điện thoại và màn hình rộng
     await expect(page.locator('.tb-mq')).toBeHidden();
     await expect(page.getByRole('textbox', { name: /R trước/ })).toHaveAttribute('inputmode', 'decimal');
     await page.getByRole('textbox', { name: /R trước/ }).fill('6,2');
-    await page.getByRole('group', { name: 'Kết quả G26.5-KN-01' }).getByRole('button', { name: 'Đạt', exact: true }).click();
+    await expect(page.getByRole('textbox', { name: /Điện áp/ })).toHaveValue('10/3');
+    // Dòng rò vượt mức: rời ô thì tự chọn Không đạt và ghi nguyên nhân; sửa lại trong mức thì Đạt.
+    const leak = page.getByRole('textbox', { name: /Dòng rò/ });
+    await expect(leak).toHaveAttribute('placeholder', '≤ 9 mA');
+    await leak.fill('9,5');
+    await leak.blur();
+    await expect(page.getByRole('group', { name: 'Kết quả G26.5-KN-01' }).getByRole('button', { name: 'Không đạt' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('textarea[name="nguyen_nhan"]')).toHaveValue('Dòng rò 9,5 mA vượt mức 9 mA');
+    await page.getByRole('textbox', { name: /Dòng rò/ }).fill('4,1');
+    await page.getByRole('textbox', { name: /Dòng rò/ }).blur();
     await expect(page.locator('[data-ent-done]')).toHaveText('1/1');
     await expect(page.locator('.ent-actions').getByRole('button', { name: 'Hoàn tất, trình ký' })).toBeVisible();
     await page.locator('.ent-actions').getByRole('button', { name: 'Lưu nháp' }).click();
@@ -27,7 +37,8 @@ test('nhập kết quả hiện trường (điện thoại và màn hình rộng
     // Màn hình rộng: bảng như cũ.
     await expect(page.getByText('1 dụng cụ · 0 đạt · 0 không đạt · 1 chưa nhập')).toBeVisible();
     await page.locator('input[data-i="0"][name="r_truoc"]').fill('6,2');
-    await page.getByLabel('Kết quả G26.5-KN-01').selectOption('dat');
+    await page.locator('input[data-i="0"][name="dong_ro"]').fill('4,1');
+    await expect(page.getByLabel('Kết quả G26.5-KN-01')).toHaveValue('dat');
     await page.getByRole('button', { name: 'Lưu nháp' }).click();
     await expect(page.getByText('Đã lưu nháp.')).toBeVisible();
     await expect(page.locator('[data-tb-save]')).toHaveText(/^Đã lưu/);
@@ -45,7 +56,7 @@ test('nhập kết quả hiện trường (điện thoại và màn hình rộng
   await page.keyboard.press('Escape');
   const kq = sim.rows('KetQua');
   expect(kq).toHaveLength(1);
-  expect(kq[0]).toMatchObject({ dung_cu_id: 'DC-E2E-05', ket_qua: 'dat', r_truoc: '6,2' });
+  expect(kq[0]).toMatchObject({ dung_cu_id: 'DC-E2E-05', ket_qua: 'dat', r_truoc: '6,2', dong_ro: '4,1', dien_ap_thoi_gian: '10/3', nguyen_nhan: '' });
 });
 
 test('điện thoại: thanh dưới 5 mục, trang Thêm, bảng lọc dụng cụ', async ({ page }) => {

@@ -64,6 +64,11 @@ describe('buildBienBanData', () => {
     expect(d.sec_but).toEqual([{ la_ma: 'II' }]);
     expect(d.ung[0]).toMatchObject({ stt: '1', ten_ma: 'YOTSUGI U-01', cap_kv: '26.5', dien_ap: '20/3', ket_qua: 'Đạt' });
   });
+  it('next test date = test date + cycle, ignoring the stale due date stored on the tool', () => {
+    const stale = { ...items[0], ngay_tn_tiep: '2026-12-01' };
+    const d = buildBienBanData({ bienBan, items: [stale, items[1]], donVi, loaiMap: { UNG: { chu_ky_thang: 6 }, BUT: { chu_ky_thang: 6 } } });
+    expect(d.ngay_tn_sau).toBe('09/06/2027');
+  });
   it('derives the next test date from the cycle when tools have none', () => {
     const d = buildBienBanData({ bienBan, items: [items[1]], donVi, loaiMap: { BUT: { chu_ky_thang: 6 } } });
     expect(d.ngay_tn_sau).toBe('09/06/2027');

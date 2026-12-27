@@ -264,7 +264,8 @@ function handleDanhMucAll() {
       return dbAll('LoaiDC').map(function (r) { var o = bool(r); o.chu_ky_thang = Number(r.chu_ky_thang); o.so_dc = n[str_(r.ma)] || 0; return o; });
     })(),
     mauBienBan: MAU_BIEN_BAN,
-    trucThuoc: TRUC_THUOC
+    trucThuoc: TRUC_THUOC,
+    mucThu: mucThuList_()
   };
 }
 
@@ -389,6 +390,60 @@ function recomputeDue(tools, loai, months) {
 }
 
 /** payload.ap_dung_lai = true: tính lại hạn TN tiếp của mọi dụng cụ thuộc loại này theo chu kỳ mới. */
+/** Số dạng "26,5" hoặc "26.5"; trống hoặc sai trả về NaN. */
+function num_(v) {
+  var s = str_(v).replace(',', '.');
+  return s && /^-?\d+(\.\d+)?$/.test(s) ? Number(s) : NaN;
+}
+
+function mucThuList_() {
+  return dbAll('MucThu').map(function (r) {
+    return { loai: str_(r.loai), cap_kv: str_(r.cap_kv), dien_ap_thoi_gian: str_(r.dien_ap_thoi_gian), dong_ro_max: str_(r.dong_ro_max), ghi_chu: str_(r.ghi_chu) };
+  }).filter(function (r) { return r.loai; });
+}
+
+/** Kiểm tra bảng mức thử; trả về [danh sách lỗi, các dòng đã chuẩn hóa]. */
+function validateMucThu(rows, loaiMa) {
+  var errors = [];
+  var seen = {};
+  var out = [];
+  if (!Array.isArray(rows)) return [['Thiếu bảng mức thử.'], []];
+  if (rows.length > 100) errors.push('Tối đa 100 dòng mức thử.');
+  rows.forEach(function (r, i) {
+    var n = 'Dòng ' + (i + 1) + ': ';
+    var loai = str_(r && r.loai);
+    var cap = str_(r && r.cap_kv).replace(',', '.');
+    var da = str_(r && r.dien_ap_thoi_gian);
+    var max = str_(r && r.dong_ro_max).replace(',', '.');
+    var note = str_(r && r.ghi_chu);
+    if (!loai && !cap && !da && !max && !note) return;
+    if (loaiMa.indexOf(loai) < 0) errors.push(n + 'chọn loại dụng cụ.');
+    if (cap && !(num_(cap) > 0)) errors.push(n + 'cấp điện áp là số kV, ví dụ 26.5; để trống nếu áp dụng mọi cấp.');
+    if (da.length > 20) errors.push(n + 'điện áp/thời gian tối đa 20 ký tự, ví dụ 10/3.');
+    if (max && !(num_(max) > 0 && num_(max) < 1000)) errors.push(n + 'dòng rò tối đa là số mA lớn hơn 0.');
+    if (note.length > 100) errors.push(n + 'ghi chú tối đa 100 ký tự.');
+    var key = loai + '|' + (cap ? String(num_(cap)) : '');
+    if (seen[key]) errors.push(n + 'trùng loại và cấp điện áp với dòng ' + seen[key] + '.');
+    seen[key] = i + 1;
+    out.push({ loai: loai, cap_kv: cap ? String(num_(cap)) : '', dien_ap_thoi_gian: da, dong_ro_max: max ? String(num_(max)) : '', ghi_chu: note });
+  });
+  return [errors, out];
+}
+
+function handleMucThuSave(payload, user) {
+  var loaiMa = dbAll('LoaiDC').map(function (r) { return str_(r.ma); });
+  var res = validateMucThu(payload && payload.rows, loaiMa);
+  if (res[0].length) throw vError_(res[0]);
+  // Ghi cả bảng dạng chữ để Sheets không đổi "10/3" thành ngày.
+  dbReplaceWhere('MucThu', function () { return true; }, res[1].map(function (r) {
+    var o = {};
+    Object.keys(r).forEach(function (k) { o[k] = cell_(k, r[k]); });
+    return o;
+  }));
+  logAction_(user, 'mucthu.save', res[1].length + ' dòng', '');
+  return { mucThu: mucThuList_() };
+}
+
 function handleLoaiDCSave(payload, user) {
   saveCatalog_('LoaiDC', payload, user, validateLoaiDC, function (p) {
     return { ten: str_(p.ten), chu_ky_thang: Number(p.chu_ky_thang), mau_bien_ban: str_(p.mau_bien_ban) };
@@ -413,7 +468,7 @@ function handleLoaiDCSave(payload, user) {
 if (typeof module !== 'undefined') {
   module.exports = {
     vnDate_: vnDate_, plainRow_: plainRow_, validateDungCu: validateDungCu, applyBienDong: applyBienDong, codeInUse: codeInUse,
-    validateDonViQL: validateDonViQL, validateDonViTN: validateDonViTN, validateLoaiDC: validateLoaiDC, parseEmails: parseEmails,
+    validateDonViQL: validateDonViQL, validateDonViTN: validateDonViTN, validateLoaiDC: validateLoaiDC, validateMucThu: validateMucThu, parseEmails: parseEmails,
     TRANG_THAI: TRANG_THAI, BIEN_DONG: BIEN_DONG, recomputeDue: recomputeDue,
     unitCodeTaken: unitCodeTaken, unitRenamePatches: unitRenamePatches, UNIT_REFS: UNIT_REFS
   };

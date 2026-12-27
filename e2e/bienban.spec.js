@@ -12,6 +12,13 @@ test('lập, ban hành biên bản găng ủng bút từ đầu đến cuối', 
   await admin.getByRole('tab', { name: 'Mẫu biên bản' }).click();
   await admin.locator('[data-upload="BBTN_GUB"]').setInputFiles({ name: 'mau-gub.docx', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', buffer: miniTemplate() });
   await expect(admin.getByText(/Đã nạp mau-gub.docx/)).toBeVisible();
+  // Quản trị điền dòng rò tối đa cho găng 26,5kV ở bảng Mức thử (bảng có sẵn điện áp/thời gian mặc định).
+  await admin.getByRole('tab', { name: 'Chu kỳ thí nghiệm' }).click();
+  await expect(admin.getByLabel('Điện áp/thời gian (kV/phút), dòng 2')).toHaveValue('10/3');
+  await admin.getByLabel('Dòng rò tối đa (mA), dòng 2').fill('9');
+  await admin.getByRole('button', { name: 'Lưu mức thử' }).click();
+  await expect(admin.getByText(/Đã lưu 4 mức thử/)).toBeVisible();
+  expect(sim.rows('MucThu').find((r) => r.loai === 'GANG' && String(r.cap_kv) === '26.5')).toMatchObject({ dien_ap_thoi_gian: '10/3', dong_ro_max: '9' });
   expect(sim.rows('Template').filter((t) => t.loai_bb === 'BBTN_GUB' && t.active === true)).toHaveLength(1);
   await admin.close();
 
@@ -39,11 +46,28 @@ test('lập, ban hành biên bản găng ủng bút từ đầu đến cuối', 
   await expect(ntn.getByText('4 dụng cụ · 0 đạt · 0 không đạt · 4 chưa nhập')).toBeVisible();
   const bbId = decodeURIComponent(new URL(ntn.url()).hash.split('/').pop());
 
-  // Nhập kết quả: tất cả đạt, riêng một găng không đạt có nguyên nhân.
-  await ntn.getByRole('button', { name: 'Đánh dấu tất cả Đạt' }).click();
-  await ntn.getByLabel('Kết quả G26.5-E2E-02').selectOption('khong_dat');
-  await ntn.locator('tr', { hasText: 'G26.5-E2E-02' }).getByLabel('Nguyên nhân').fill('Phóng điện ở 10kV');
+  // Điền sẵn: điện áp/thời gian theo mức thử, kết luận đạt, ngày thí nghiệm lần sau = ngày TN + 6 tháng.
+  const g2 = ntn.locator('tr', { hasText: 'G26.5-E2E-02' });
+  await expect(g2.getByLabel('Điện áp/thời gian')).toHaveValue('10/3');
+  await expect(ntn.locator('tr', { hasText: 'U26.5-E2E-01' }).getByLabel('Điện áp/thời gian')).toHaveValue('20/3');
+  await expect(ntn.locator('[data-head] [name="ket_luan"]')).toHaveValue('Các dụng cụ an toàn đạt yêu cầu kỹ thuật./.');
+  await expect(ntn.locator('[data-next-date]')).toContainText(/Ngày thí nghiệm lần sau: \d{2}\/\d{2}\/\d{4}/);
+  await expect(ntn.locator('[data-next-date]')).toContainText('+ 6 tháng');
+  // Dòng rò tra theo mức thử: ≤ 9 mA thì Đạt, vượt thì Không đạt kèm nguyên nhân.
+  await expect(g2.getByLabel('Dòng rò (mA)')).toHaveAttribute('placeholder', '≤ 9 mA');
+  await ntn.locator('tr', { hasText: 'G26.5-E2E-01' }).getByLabel('Dòng rò (mA)').fill('6,5');
+  await expect(ntn.getByLabel('Kết quả G26.5-E2E-01')).toHaveValue('dat');
+  await g2.getByLabel('Dòng rò (mA)').fill('12');
+  await expect(ntn.getByLabel('Kết quả G26.5-E2E-02')).toHaveValue('khong_dat');
+  await expect(g2.getByLabel('Nguyên nhân')).toHaveValue('Dòng rò 12 mA vượt mức 9 mA');
+  await ntn.getByLabel('Kết quả U26.5-E2E-01').selectOption('dat');
+  await ntn.getByLabel('Kết quả B-E2E-01').selectOption('dat');
   await expect(ntn.getByText('4 dụng cụ · 3 đạt · 1 không đạt · 0 chưa nhập')).toBeVisible();
+  // Kết luận còn ghi đạt trong khi có dụng cụ không đạt: cảnh báo, chọn kết luận soạn sẵn "không đạt".
+  await expect(ntn.locator('[data-kl-warn]')).toBeVisible();
+  await ntn.getByRole('button', { name: 'Có dụng cụ không đạt' }).click();
+  await expect(ntn.locator('[data-head] [name="ket_luan"]')).toHaveValue('Có 1/4 dụng cụ không đạt yêu cầu kỹ thuật, không được sử dụng./.');
+  await expect(ntn.locator('[data-kl-warn]')).toBeHidden();
   // Header báo trạng thái lưu và đếm biên bản đang nhập.
   await expect(ntn.locator('[data-tb-save]')).toHaveText('Có thay đổi chưa lưu');
   await ntn.getByRole('button', { name: 'Lưu nháp' }).click();

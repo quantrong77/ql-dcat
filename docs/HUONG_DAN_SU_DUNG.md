@@ -234,6 +234,11 @@ Vào **Ban hành** → **Lập biên bản mới**. Chọn loại biên bản (B
 
 Với mỗi dụng cụ, nhập các giá trị đo và chọn **Đạt** hoặc **Không đạt**. Nếu không đạt, ghi nguyên nhân.
 
+- **Điện áp/thời gian** (kV/phút) được điền sẵn khi thêm dụng cụ theo bảng Mức thử (mục 9.4): găng 1kV **5/3**, găng 26,5kV **10/3**, ủng và thảm **20/3**. Sửa được nếu thử khác.
+- **Dòng rò (mA)**: ô dòng rò hiện mức cho phép (ví dụ *≤ 9 mA*) nếu Quản trị đã điền dòng rò tối đa cho loại và cấp điện áp đó. Nhập dòng rò xong, phần mềm tự chọn **Đạt** (trong mức) hoặc **Không đạt** (vượt mức, tự ghi nguyên nhân "Dòng rò … mA vượt mức … mA"). Trên điện thoại, kết quả được chọn khi rời ô. Kiểm tra bên ngoài không bình thường thì phần mềm không tự chọn Đạt. Vẫn đổi được kết quả bằng tay.
+- **Ngày thí nghiệm lần sau** hiện dưới Thông tin chung: ngày thí nghiệm + chu kỳ của loại dụng cụ (mục 9.4), tự đưa vào biên bản. Các loại cùng chu kỳ (găng, ủng, bút 6 tháng) ban hành chung một biên bản. Nếu biên bản có loại khác chu kỳ, phần mềm lấy chu kỳ ngắn nhất và nhắc lập biên bản riêng.
+- **Kết luận** được điền sẵn *"Các dụng cụ an toàn đạt yêu cầu kỹ thuật./."* (sửa được). Nút **Đạt yêu cầu** và **Có dụng cụ không đạt** điền nhanh kết luận soạn sẵn (nút sau tự đếm số dụng cụ không đạt). Kết luận còn ghi đạt mà có dụng cụ không đạt thì phần mềm cảnh báo và không cho hoàn tất cho đến khi sửa.
+
 - **Điền nhanh cho mọi dòng**: nhập giá trị rồi bấm **Điền** để đặt cho cả cột; **Đánh dấu tất cả Đạt** chọn Đạt cho mọi dụng cụ.
 - **Lưu nháp** lưu lại để làm tiếp sau.
 - Thanh thao tác luôn nằm ở cuối màn hình.
@@ -375,6 +380,8 @@ Tab **Chu kỳ thí nghiệm** liệt kê mọi loại dụng cụ, số dụng 
 3. Bấm **Lưu**, xác nhận. Phần mềm báo số dụng cụ đã được tính lại hạn.
 
 Bỏ chọn ô trên nếu chỉ muốn chu kỳ mới áp dụng từ lần thí nghiệm sau. Sửa loại dụng cụ ở tab Danh mục cũng có ô chọn tương tự.
+
+**Mức thử theo loại và cấp điện áp** (bảng dưới cùng của tab): mỗi dòng gồm loại dụng cụ, cấp điện áp (kV; để trống là áp dụng mọi cấp của loại), **điện áp/thời gian** điền sẵn vào biên bản và **dòng rò tối đa (mA)** để tự đánh giá Đạt/Không đạt, kèm căn cứ (ví dụ 1713/NPT, TCVN 8084:2009). Bảng có sẵn điện áp/thời gian mặc định (găng 1kV 5/3, găng 26,5kV 10/3, ủng 20/3, thảm 20/3); dòng rò tối đa để trống cho Quản trị điền theo tiêu chuẩn. Bấm **Thêm dòng** để thêm loại hoặc cấp điện áp khác, **Xóa** để bỏ, rồi **Lưu mức thử**. Loại chưa có dòng rò tối đa thì người thí nghiệm tự chọn kết quả.
 
 ![Chu kỳ thí nghiệm](img/23-quan-tri-chu-ky.png)
 

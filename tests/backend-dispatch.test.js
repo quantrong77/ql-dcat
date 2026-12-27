@@ -47,6 +47,7 @@ beforeEach(() => {
     handleDonViQLSave: vi.fn(() => ({})),
     handleDonViTNSave: vi.fn(() => ({})),
     handleLoaiDCSave: vi.fn(() => ({})),
+    handleMucThuSave: vi.fn(() => ({})),
     handleTemplateList: vi.fn(() => ({ mau: [] })),
     handleTemplateGet: vi.fn(() => ({})),
     handleTemplateUpload: vi.fn(() => ({})),

@@ -91,12 +91,11 @@ export function buildBienBanData({ bienBan, items, donVi = {}, loaiMap = {}, cau
   const allPass = list.length > 0 && list.every((i) => i.ket_qua === 'dat');
   const visualOk = list.every((i) => BINH_THUONG.has(txt(i.kiem_tra_ngoai).toLowerCase()));
 
-  const nexts = list.map((i) => txt(i.ngay_tn_tiep)).filter(Boolean).sort();
-  let ngaySau = nexts[0] || '';
-  if (!ngaySau) {
-    const chuKy = list.map((i) => Number(loaiMap[i.loai]?.chu_ky_thang) || 0).filter(Boolean);
-    ngaySau = chuKy.length ? addMonths(bb.ngay_tn, Math.min(...chuKy)) : '';
-  }
+  // Ngày thí nghiệm lần sau = ngày thí nghiệm + chu kỳ của loại (loại khác chu kỳ: chu kỳ ngắn nhất).
+  // Không lấy hạn đang lưu ở dụng cụ: với biên bản nháp đó là hạn của lần thí nghiệm trước.
+  const chuKy = list.map((i) => Number(loaiMap[i.loai]?.chu_ky_thang) || 0).filter(Boolean);
+  let ngaySau = chuKy.length ? addMonths(bb.ngay_tn, Math.min(...chuKy)) : '';
+  if (!ngaySau) ngaySau = list.map((i) => txt(i.ngay_tn_tiep)).filter(Boolean).sort()[0] || '';
 
   const fails = list.filter((i) => i.ket_qua && i.ket_qua !== 'dat');
   const ghiChu = txt(bb.ghi_chu) || fails

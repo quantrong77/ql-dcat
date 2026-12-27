@@ -1,4 +1,4 @@
-var API_VERSION = '1.28.0';
+var API_VERSION = '1.30.0';
 
 /**
  * Bảng định tuyến. auth:false = không cần đăng nhập; auth:'token' = chỉ cần đăng nhập Google (chưa cần có trong Users,
@@ -31,6 +31,7 @@ function getRoutes_() {
     'donviql.save': { perm: 'admin', fn: handleDonViQLSave },
     'donvitn.save': { perm: 'admin', fn: handleDonViTNSave },
     'loaidc.save': { perm: 'admin', fn: handleLoaiDCSave },
+    'mucthu.save': { perm: 'admin', fn: handleMucThuSave },
     'template.list': { perm: 'read', fn: handleTemplateList },
     'template.get': { perm: 'read', fn: handleTemplateGet },
     'template.upload': { perm: 'admin', fn: handleTemplateUpload },

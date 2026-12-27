@@ -4,6 +4,8 @@ var SCHEMA = {
   DonViTN: ['ma', 'ten', 'active'],
   PhanCong: ['don_vi_tn', 'don_vi_ql'],
   LoaiDC: ['ma', 'ten', 'chu_ky_thang', 'mau_bien_ban', 'active'],
+  // Mức thử theo loại và cấp điện áp (cap_kv trống = mọi cấp): điện áp/thời gian điền sẵn, dòng rò tối đa để tự đánh giá.
+  MucThu: ['loai', 'cap_kv', 'dien_ap_thoi_gian', 'dong_ro_max', 'ghi_chu'],
   DungCu: ['id', 'don_vi_ql', 'vi_tri', 'ma_hieu', 'loai', 'cap_kv', 'hieu', 'kieu', 'nam_sx', 'so_seri', 'trang_thai', 'ngay_tn_gan_nhat', 'ngay_tn_tiep', 'created_at', 'updated_at', 'ten'],
   DotTN: ['id', 'ten', 'tu_ngay', 'den_ngay', 'han_dang_ky', 'trang_thai'],
   DangKy: ['id', 'dot_id', 'don_vi_ql', 'loai', 'so_luong', 'bo_sung', 'huy', 'ghi_chu', 'nguoi_dk', 'ngay_dk'],

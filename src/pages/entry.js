@@ -88,18 +88,18 @@ const chip = (kq) => {
   return `<span class="st-chip st-${k}">${statusIcon(k, 16)}${label}</span>`;
 };
 
-function fieldMarkup(i, k, v, labels) {
+function fieldMarkup(i, k, v, labels, hint = '') {
   const unit = UNIT[k] ? `<span class="ent-unit" aria-hidden="true">${UNIT[k]}</span>` : '';
   const mode = NUMERIC.has(k) ? ' inputmode="decimal" autocomplete="off"' : '';
   const label = SHORT[k] || labels[k] || k;
   const sr = UNIT[k] ? `<span class="sr-only"> (${UNIT[k]})</span>` : '';
-  return `<label class="ent-fd${NUMERIC.has(k) ? '' : ' ent-wide'}"><span>${esc(label)}${sr}</span><span class="ent-in"><input data-i="${i}" name="${k}" value="${esc(v)}"${mode}>${unit}</span></label>`;
+  return `<label class="ent-fd${NUMERIC.has(k) ? '' : ' ent-wide'}"><span>${esc(label)}${sr}</span><span class="ent-in"><input data-i="${i}" name="${k}" value="${esc(v)}"${mode}${hint ? ` placeholder="${esc(hint)}"` : ''}>${unit}</span></label>`;
 }
 
 function activeCard(ctx, it, i) {
   const { cols, labels } = ctx;
   const bad = it.ket_qua === 'khong_dat';
-  const fields = cols.map((k) => fieldMarkup(i, k, it[k], labels)).join('');
+  const fields = cols.map((k) => fieldMarkup(i, k, it[k], labels, ctx.hint?.(it, k) || '')).join('');
   const reason = bad ? `<label class="ent-fd ent-wide ent-reason"><span>Nguyên nhân không đạt <em>(bắt buộc)</em></span>
       <textarea data-i="${i}" name="nguyen_nhan" rows="2" maxlength="500" required>${esc(it.nguyen_nhan)}</textarea></label>
       <div class="ent-chips" role="group" aria-label="Chọn nhanh nguyên nhân">${reasonChips(cols).map((c) => `<button type="button" data-act="reason" data-i="${i}" data-v="${esc(c)}">${esc(c)}</button>`).join('')}</div>` : '';
