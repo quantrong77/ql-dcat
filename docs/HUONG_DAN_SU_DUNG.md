@@ -226,7 +226,7 @@ Quy trình một biên bản:
 
 ### 6.1. Lập biên bản nháp
 
-Vào **Ban hành** → **Lập biên bản mới**. Chọn loại biên bản (BBTN găng/ủng/bút, thảm, ghế, dây an toàn; BBKĐ sào), đơn vị, ngày thí nghiệm. Để tìm nhanh đơn vị quản lý, gõ vài chữ vào ô **Tìm đơn vị** (không cần dấu, tìm cả tên khối, ví dụ *lam ha*, *khanh hoa*): danh sách chọn chỉ còn các đơn vị khớp, còn đúng một đơn vị thì phần mềm chọn sẵn. Bấm **Thêm dụng cụ** để chọn dụng cụ của đơn vị (hoặc **Thêm tất cả**); bấm **Bỏ** để bớt dụng cụ không thí nghiệm.
+Vào **Ban hành** → **Lập biên bản mới**. Chọn loại biên bản (BBTN găng/ủng/bút, thảm, ghế, dây an toàn; BBKĐ sào), đơn vị, ngày thí nghiệm. Ô **Đơn vị quản lý** vừa tìm vừa chọn: bấm vào ô (hoặc mũi tên bên phải) để mở danh sách đơn vị chia theo khối Lâm Đồng, Khánh Hòa; hoặc gõ vài chữ (không cần dấu, tìm cả tên khối, ví dụ *lam ha*, *khanh hoa*) để danh sách chỉ còn các đơn vị khớp. Bấm vào đơn vị, hoặc dùng mũi tên lên/xuống rồi Enter để chọn. Gõ khớp đúng một đơn vị rồi rời ô thì phần mềm chọn luôn. Chưa chọn đơn vị thì phần mềm không tạo bản nháp và nhắc chọn. Bấm **Thêm dụng cụ** để chọn dụng cụ của đơn vị (hoặc **Thêm tất cả**); bấm **Bỏ** để bớt dụng cụ không thí nghiệm.
 
 ![Lập biên bản mới](img/11-ban-hanh-lap-moi.png)
 

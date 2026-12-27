@@ -1,5 +1,5 @@
 // Chụp ảnh màn hình cho Hướng dẫn sử dụng (docs/img) bằng DỮ LIỆU GIẢ. Chạy: npm run shots
-import { test, expect, miniTemplate, openAs, seededSim, USERS } from './helpers.js';
+import { test, expect, miniTemplate, openAs, pickUnit, seededSim, USERS } from './helpers.js';
 
 const OUT = 'docs/img';
 
@@ -153,8 +153,9 @@ test('ảnh hướng dẫn', async ({ browser }) => {
   await openAs(ntn, sim, 'ntn', '#/ban-hanh');
   await expect(ntn.getByRole('button', { name: 'Lập biên bản mới' })).toBeVisible();
   await ntn.getByRole('button', { name: 'Lập biên bản mới' }).click();
-  await ntn.locator('[data-form="new"]').getByLabel('Tìm đơn vị').fill('lam ha');
+  await ntn.locator('[data-form="new"]').getByRole('combobox', { name: 'Đơn vị quản lý' }).fill('lam');
   await shot(ntn, '11-ban-hanh-lap-moi');
+  await ntn.locator('[data-form="new"] [role="option"]').first().click();
   await ntn.getByRole('button', { name: 'Tạo bản nháp' }).click();
   await expect(ntn.locator('[data-tally]')).toBeVisible();
   await ntn.getByRole('button', { name: 'Đánh dấu tất cả Đạt' }).click();
@@ -181,7 +182,7 @@ test('ảnh hướng dẫn', async ({ browser }) => {
   await openAs(m, sim, 'ntn', '#/hien-truong');
   await expect(m.getByRole('heading', { name: 'Nhập kết quả hiện trường' })).toBeVisible();
   await m.getByRole('button', { name: 'Lập biên bản mới' }).click();
-  await m.locator('[data-form="new"]').getByLabel('Đơn vị quản lý').selectOption('ĐZKN');
+  await pickUnit(m.locator('[data-form="new"]'), 'krong', 'ĐZKN');
   await m.getByRole('button', { name: 'Tạo bản nháp' }).click();
   await expect(m.locator('[data-entry]')).toBeVisible();
   await m.getByRole('textbox', { name: /R trước/ }).fill('6,2');

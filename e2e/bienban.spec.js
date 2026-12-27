@@ -21,12 +21,20 @@ test('lập, ban hành biên bản găng ủng bút từ đầu đến cuối', 
   await ntn.getByRole('button', { name: 'Lập biên bản mới' }).click();
   const nf = ntn.locator('[data-form="new"]');
   await nf.getByLabel('Loại biên bản').selectOption('BBTN_GUB');
-  // Tìm đơn vị quản lý: gõ không dấu, danh sách lọc còn một đơn vị thì chọn sẵn.
-  await nf.getByLabel('Tìm đơn vị').fill('lam ha');
-  await expect(nf.getByRole('status')).toHaveText('1/2 đơn vị khớp');
-  await expect(nf.getByLabel('Đơn vị quản lý')).toHaveValue('ĐZLH');
-  await nf.getByLabel('Tìm đơn vị').press('Enter');
-  await expect(nf.getByLabel('Đơn vị quản lý')).toBeFocused();
+  // Đơn vị quản lý: một ô vừa tìm vừa chọn. Chưa chọn thì không tạo được nháp.
+  const unit = nf.getByRole('combobox', { name: 'Đơn vị quản lý' });
+  await nf.getByRole('button', { name: 'Tạo bản nháp' }).click();
+  await expect(nf.locator('.ucb-count')).toHaveText('Chọn đơn vị quản lý.');
+  await expect(unit).toBeFocused();
+  await expect(nf.getByRole('listbox', { name: 'Đơn vị quản lý' }).getByRole('option')).toHaveCount(2);
+  // Gõ không dấu để lọc, mũi tên xuống và Enter để chọn.
+  await unit.fill('lam ha');
+  await expect(nf.locator('.ucb-count')).toHaveText('1/2 đơn vị khớp');
+  await unit.press('ArrowDown');
+  await unit.press('Enter');
+  await expect(unit).toHaveValue(/Lâm Hà/);
+  await expect(nf.locator('input[name="don_vi_ql"]')).toHaveValue('ĐZLH');
+  await expect(nf.getByRole('listbox')).toBeHidden();
   await nf.getByRole('button', { name: 'Tạo bản nháp' }).click();
   await expect(ntn.getByText('4 dụng cụ · 0 đạt · 0 không đạt · 4 chưa nhập')).toBeVisible();
   const bbId = decodeURIComponent(new URL(ntn.url()).hash.split('/').pop());

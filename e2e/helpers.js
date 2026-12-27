@@ -79,3 +79,10 @@ export const test = base.extend({
   }
 });
 export { expect };
+
+/** Chọn đơn vị quản lý trong ô tìm-và-chọn của form Lập biên bản mới: gõ chữ rồi bấm dòng có mã đó. */
+export async function pickUnit(form, text, ma) {
+  const box = form.getByRole('combobox', { name: 'Đơn vị quản lý' });
+  await box.fill(text);
+  await form.locator(`[role="option"][data-ma="${ma}"]`).click();
+}

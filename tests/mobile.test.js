@@ -134,23 +134,89 @@ describe('Ban hành trên điện thoại', async () => {
   });
 });
 
-describe('Lập biên bản mới: tìm đơn vị quản lý', async () => {
-  const { filterUnits, unitOptions } = await import('../src/pages/banhanh.js');
-  const units = [{ ma: 'ĐZLH', ten: 'Đội QLVH ĐZ Lâm Hà', truc_thuoc: 'TTĐ Lâm Đồng' }, { ma: 'ĐZKN', ten: 'Đội QLVH ĐZ Krông Nô', truc_thuoc: 'TTĐ Lâm Đồng' }, { ma: 'TBA1', ten: 'Tổ TBA 220kV Nha Trang', truc_thuoc: 'TTĐ Khánh Hòa' }];
-  it('tìm không dấu theo tên, mã, khối', () => {
+describe('Lập biên bản mới: ô chọn đơn vị quản lý (tìm và chọn trong một ô)', async () => {
+  const { filterUnits, unitComboMarkup, bindUnitCombo } = await import('../src/components/unitcombo.js');
+  const units = [{ ma: 'ĐZLH', ten: 'Đội QLVH ĐZ Lâm Hà', truc_thuoc: 'TTĐLĐ' }, { ma: 'ĐZKN', ten: 'Đội QLVH ĐZ Krông Nô', truc_thuoc: 'TTĐLĐ' }, { ma: 'TBA1', ten: 'Tổ TBA 220kV Nha Trang', truc_thuoc: 'TTĐKH' }];
+  const setup = () => {
+    const root = document.createElement('form');
+    root.innerHTML = unitComboMarkup(units, { id: 't' });
+    document.body.append(root);
+    const api = bindUnitCombo(root, () => units);
+    return { root, api, input: root.querySelector('[role="combobox"]'), hidden: root.querySelector('[name="don_vi_ql"]'), list: root.querySelector('[role="listbox"]') };
+  };
+  const key = (el, k) => el.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
+  const type = (el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); };
+
+  it('tìm không dấu theo tên, mã, tên khối', () => {
     expect(filterUnits(units, 'lam ha').map((u) => u.ma)).toEqual(['ĐZLH']);
     expect(filterUnits(units, 'khanh hoa').map((u) => u.ma)).toEqual(['TBA1']);
     expect(filterUnits(units, 'dz')).toHaveLength(2);
     expect(filterUnits(units, '')).toHaveLength(3);
   });
-  it('một đơn vị khớp thì chọn sẵn; giữ lựa chọn còn khớp; báo khi không khớp', () => {
-    const el = document.createElement('select');
-    el.innerHTML = unitOptions(units, 'krong');
-    expect(el.value).toBe('ĐZKN');
-    el.innerHTML = unitOptions(units, 'đz', 'ĐZLH');
-    expect(el.value).toBe('ĐZLH');
-    expect(el.options).toHaveLength(3);
-    el.innerHTML = unitOptions(units, 'xyz');
-    expect(el.options[0].textContent).toBe('Không có đơn vị khớp');
+
+  it('bấm vào ô thì mở danh sách đủ đơn vị, chia theo khối', () => {
+    const { input, list } = setup();
+    input.click();
+    expect(input.getAttribute('aria-expanded')).toBe('true');
+    expect(list.querySelectorAll('[role="option"]')).toHaveLength(3);
+    expect([...list.querySelectorAll('.ucb-grp')].map((g) => g.textContent)).toEqual(['Truyền tải điện Lâm Đồng', 'Truyền tải điện Khánh Hòa']);
+  });
+
+  it('gõ để lọc, mũi tên và Enter để chọn', () => {
+    const { input, hidden, list } = setup();
+    type(input, 'dz');
+    expect(list.querySelectorAll('[role="option"]')).toHaveLength(2);
+    key(input, 'ArrowDown');
+    key(input, 'Enter');
+    expect(hidden.value).toBe('ĐZKN');
+    expect(input.value).toBe('Đội QLVH ĐZ Krông Nô');
+    expect(list.hidden).toBe(true);
+  });
+
+  it('chọn bằng chuột; gõ lại thì bỏ lựa chọn cũ', () => {
+    const { input, hidden, list } = setup();
+    input.click();
+    list.querySelector('[data-ma="TBA1"]').dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+    expect(hidden.value).toBe('TBA1');
+    type(input, 'xyz');
+    expect(hidden.value).toBe('');
+    expect(list.textContent).toContain('Không có đơn vị khớp');
+  });
+
+  it('chưa chọn thì báo, chữ gõ khớp một đơn vị thì tự chọn', () => {
+    const { input, hidden, api, root } = setup();
+    expect(api.validate()).toBe(false);
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    expect(root.querySelector('.ucb-count').textContent).toBe('Chọn đơn vị quản lý.');
+    type(input, 'krong');
+    expect(api.validate()).toBe(true);
+    expect(hidden.value).toBe('ĐZKN');
+  });
+
+  it('escape tên đơn vị', () => {
+    const root = document.createElement('div');
+    root.innerHTML = unitComboMarkup([{ ma: 'X', ten: '<img src=x>' }], { selected: 'X' });
+    expect(root.querySelector('img')).toBeNull();
+    expect(root.querySelector('[role="combobox"]').value).toBe('<img src=x>');
+  });
+});
+
+describe('ô chọn đơn vị: mở danh sách không trỏ sẵn dòng nào', async () => {
+  const { unitComboMarkup, bindUnitCombo } = await import('../src/components/unitcombo.js');
+  it('mở bằng chuột thì chưa có dòng đang trỏ; mũi tên xuống trỏ dòng đầu, mũi tên lên trỏ dòng cuối', () => {
+    const units = [{ ma: 'A', ten: 'Đơn vị A' }, { ma: 'B', ten: 'Đơn vị B' }, { ma: 'C', ten: 'Đơn vị C' }];
+    const root = document.createElement('form');
+    root.innerHTML = unitComboMarkup(units);
+    document.body.append(root);
+    bindUnitCombo(root, () => units);
+    const input = root.querySelector('[role="combobox"]');
+    const key = (k) => input.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
+    const cur = () => root.querySelector('.ucb-active')?.dataset.ma;
+    input.click();
+    expect(cur()).toBeUndefined();
+    key('ArrowDown');
+    expect(cur()).toBe('A');
+    key('ArrowUp');
+    expect(cur()).toBe('C');
   });
 });

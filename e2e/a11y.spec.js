@@ -1,7 +1,7 @@
 // Rà trợ năng tự động (axe-core, chuẩn WCAG 2.1 AA) trên các trang chính, dữ liệu giả.
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect } from '@playwright/test';
-import { openAs, seededSim } from './helpers.js';
+import { openAs, pickUnit, seededSim } from './helpers.js';
 
 const PAGES = [
   ['admin', '#/', 'Tổng quan'],
@@ -50,7 +50,7 @@ test('màn nhập thẻ trên điện thoại không có lỗi trợ năng nghi�
   const sim = seededSim();
   await openAs(page, sim, 'ntn', '#/hien-truong');
   await page.getByRole('button', { name: 'Lập biên bản mới' }).click();
-  await page.locator('[data-form="new"]').getByLabel('Đơn vị quản lý').selectOption('ĐZKN');
+  await pickUnit(page.locator('[data-form="new"]'), 'krong', 'ĐZKN');
   await page.getByRole('button', { name: 'Tạo bản nháp' }).click();
   await expect(page.locator('[data-entry]')).toBeVisible();
   const found = report(await scan(page));

@@ -9,6 +9,7 @@ import {
   base64ToBytes, bytesToBase64, certValidUntil, DOCX_MIME, generateBienBanDocx, generateGiayCnDocx, giayCnName, pickSaveTarget, docName, polesNeedingCert, qrDataUrl, zipFiles
 } from '../docgen/index.js';
 import { skeleton } from '../components/skeleton.js';
+import { bindUnitCombo, filterUnits, unitComboMarkup } from '../components/unitcombo.js';
 import { activeCount, compactRow, filterButton, filterSheet, onCompactChange } from '../components/mobile.js';
 
 export const BB_TYPES = {
@@ -134,28 +135,13 @@ function listMarkup(state, user, opts) {
     ${rows.length > state.visible ? '<button class="btn btn-secondary" type="button" data-act="more">Xem thêm 50</button>' : ''}`;
 }
 
-/** Lọc đơn vị quản lý theo chữ gõ (không phân biệt dấu, tìm cả mã và khối). */
-export function filterUnits(units = [], q = '') {
-  const k = normalizeText(q).trim();
-  return k ? units.filter((u) => normalizeText(`${u.ten} ${u.ma} ${u.truc_thuoc || ''}`).includes(k)) : units;
-}
-/** Danh sách chọn đơn vị: chỉ một đơn vị khớp thì chọn sẵn đơn vị đó. */
-export function unitOptions(units = [], q = '', selected = '') {
-  const shown = filterUnits(units, q);
-  const pick = shown.length === 1 && q ? shown[0].ma : shown.some((u) => u.ma === selected) ? selected : '';
-  const first = shown.length ? '<option value="">Chọn đơn vị</option>' : '<option value="">Không có đơn vị khớp</option>';
-  return first + shown.map((u) => `<option value="${esc(u.ma)}"${u.ma === pick ? ' selected' : ''}>${esc(u.ten)}</option>`).join('');
-}
+export { filterUnits };
 
 function newFormMarkup(state, user) {
   const types = typesFor(user);
   return `<form class="admin-form bb-new" data-form="new"><h2>Lập biên bản mới</h2>
     <label>Loại biên bản<select name="loai_bb" required>${types.map((t) => `<option value="${t}">${esc(BB_TYPES[t])}</option>`).join('')}</select></label>
-    <div class="bb-unit-pick">
-      <label>Tìm đơn vị<input type="search" data-unit-q placeholder="Gõ tên, ví dụ Lâm Hà" autocomplete="off" aria-describedby="bb-unit-count"></label>
-      <label>Đơn vị quản lý<select name="don_vi_ql" required>${unitOptions(state.danhMuc.donViQl || [])}</select></label>
-      <p class="muted bb-unit-count" id="bb-unit-count" role="status">${(state.danhMuc.donViQl || []).length} đơn vị</p>
-    </div>
+    ${unitComboMarkup(state.danhMuc.donViQl || [], { id: 'bb-unit' })}
     <label>Ngày thí nghiệm<input type="date" name="ngay_tn" value="${localToday()}" required></label>
     <label>Lý do thí nghiệm<input name="ly_do" value="Thí nghiệm định kỳ" maxlength="200"></label>
     <label class="admin-check"><input type="checkbox" name="tat_ca" checked> Đưa sẵn mọi dụng cụ của đơn vị thuộc loại này vào biên bản</label>
@@ -491,7 +477,13 @@ export function render(el, params = {}, { user = {}, call } = {}, opts = {}) {
     const i = Number(b.dataset.i);
     if (act === 'retry') { loadList(); return; }
     if (act === 'more') { state.visible += 50; paint(); return; }
-    if (act === 'new') { el.querySelector('[data-new]').innerHTML = newFormMarkup(state, user); el.querySelector('[data-new] select')?.focus(); return; }
+    if (act === 'new') {
+      const box = el.querySelector('[data-new]');
+      box.innerHTML = newFormMarkup(state, user);
+      state.unitCombo = bindUnitCombo(box, () => state.danhMuc.donViQl || []);
+      box.querySelector('select')?.focus();
+      return;
+    }
     if (act === 'cancel-new') { el.querySelector('[data-new]').innerHTML = ''; return; }
     if (act === 'back') {
       if (state.dirty && !confirm('Biên bản có thay đổi chưa lưu. Rời trang?')) e.preventDefault();
@@ -663,15 +655,6 @@ export function render(el, params = {}, { user = {}, call } = {}, opts = {}) {
 
   el.addEventListener('input', (e) => {
     const t = e.target;
-    if (t.matches('[data-unit-q]')) {
-      const form = t.closest('form');
-      const sel = form.querySelector('[name="don_vi_ql"]');
-      const units = state.danhMuc.donViQl || [];
-      sel.innerHTML = unitOptions(units, t.value, sel.value);
-      const n = filterUnits(units, t.value).length;
-      form.querySelector('.bb-unit-count').textContent = t.value.trim() ? `${n}/${units.length} đơn vị khớp` : `${units.length} đơn vị`;
-      return;
-    }
     if (t.matches('[data-pick-q]')) {
       state.pickQ = t.value; paint();
       const q = el.querySelector('[data-pick-q]');
@@ -709,7 +692,6 @@ export function render(el, params = {}, { user = {}, call } = {}, opts = {}) {
   });
 
   el.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && e.target.matches?.('[data-unit-q]')) { e.preventDefault(); e.target.closest('form').querySelector('[name="don_vi_ql"]').focus(); return; }
     if (e.key === 'Escape' && state.sheet) { state.sheet = false; paint(); el.querySelector('[data-act="sheet"]')?.focus(); return; }
     const menu = e.target.closest?.('.ent-menu[open]');
     if (e.key === 'Escape' && menu) { menu.open = false; menu.querySelector('summary')?.focus(); return; }
@@ -723,6 +705,7 @@ export function render(el, params = {}, { user = {}, call } = {}, opts = {}) {
     e.preventDefault();
     const alert = form.querySelector('[role="alert"]');
     const submit = e.submitter || form.querySelector('[type="submit"]');
+    if (form.dataset.form === 'new' && state.unitCombo && !state.unitCombo.validate()) return;
     const fd = new FormData(form);
     const fail = (err) => { if (alert) alert.textContent = err?.message || 'Không thực hiện được.'; };
     if (form.dataset.form === 'new') {

@@ -1,5 +1,5 @@
 // Trên điện thoại: người thí nghiệm mở trang Hiện trường, lập nháp, nhập kết quả, lưu.
-import { test, expect, openAs, seededSim } from './helpers.js';
+import { test, expect, openAs, pickUnit, seededSim } from './helpers.js';
 
 test('nhập kết quả hiện trường (điện thoại và màn hình rộng, không tràn ngang)', async ({ page }) => {
   const sim = seededSim();
@@ -7,7 +7,7 @@ test('nhập kết quả hiện trường (điện thoại và màn hình rộng
   await expect(page.getByRole('heading', { name: 'Nhập kết quả hiện trường' })).toBeVisible();
   await page.getByRole('button', { name: 'Lập biên bản mới' }).click();
   const nf = page.locator('[data-form="new"]');
-  await nf.getByLabel('Đơn vị quản lý').selectOption('ĐZKN');
+  await pickUnit(nf, 'krong', 'ĐZKN');
   await nf.getByRole('button', { name: 'Tạo bản nháp' }).click();
   const phone = page.viewportSize().width <= 760;
   if (phone) {
