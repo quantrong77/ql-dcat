@@ -125,3 +125,64 @@ describe('reminders', () => {
     expect(K.remindPlan([], units, [{ ...dots[0], han_dang_ky: '2027-03-01' }], {}, '2027-04-01')).toEqual([]);
   });
 });
+
+describe('nạp file đăng ký theo dụng cụ', () => {
+  const ctx = {
+    donVi: [{ ma: 'U1', ten: 'Truyền tải điện Một', ten_viet_tat: 'TTĐ Một' }, { ma: 'U2', ten: 'Truyền tải điện Hai' }],
+    loai: [{ ma: 'GANG', ten: 'Găng cách điện' }, { ma: 'SAO', ten: 'Sào cách điện' }],
+    tools, today
+  };
+  const row = (o) => ({ dong: 5, don_vi_ql: 'U1', loai: 'GANG', ma_hieu: 'G-99', ...o });
+
+  it('nhận mã hoặc tên đơn vị/loại, bỏ dòng trống, ngày mặc định hôm nay', () => {
+    const v = K.prepareDangKyDc([row({ don_vi_ql: 'truyền tải  điện một', loai: 'Găng cách điện', ngay_dk: '' }), {}, row({ dong: 7, don_vi_ql: 'TTĐ Một', ma_hieu: 'G-98', ngay_dk: '5/1/2027' })], ctx);
+    expect(v.errors).toEqual([]);
+    expect(v.items.map((i) => [i.don_vi_ql, i.loai, i.ngay_dk])).toEqual([['U1', 'GANG', today], ['U1', 'GANG', '2027-01-05']]);
+    expect(v.items[0].dung_cu).toBeNull();
+  });
+
+  it('báo lỗi theo số dòng Excel', () => {
+    const v = K.prepareDangKyDc([
+      row({ don_vi_ql: 'Không có' }), row({ dong: 6, loai: '' }), row({ dong: 7, ma_hieu: '' }),
+      row({ dong: 8, nam_sx: '22' }), row({ dong: 9, ngay_dk: '31/02/2027' }), row({ dong: 10, ma_hieu: 'X1' }), row({ dong: 11, ma_hieu: 'x1' }),
+      row({ dong: 12, ma_hieu: 'S-01' })
+    ], ctx);
+    expect(v.errors).toHaveLength(7);
+    expect(v.errors[0]).toMatch(/^Dòng 5: đơn vị "Không có"/);
+    expect(v.errors.join(' ')).toMatch(/Dòng 6: thiếu loại/);
+    expect(v.errors.join(' ')).toMatch(/Dòng 7: thiếu mã/);
+    expect(v.errors.join(' ')).toMatch(/Dòng 8: năm sản xuất/);
+    expect(v.errors.join(' ')).toMatch(/Dòng 9: ngày đăng ký/);
+    expect(v.errors.join(' ')).toMatch(/Dòng 11: trùng mã x1 với dòng 10/);
+    expect(v.errors.join(' ')).toMatch(/Dòng 12: mã S-01 đã có .*loại khác/);
+  });
+
+  it('dụng cụ đã có: khớp mã không phân biệt hoa thường, chỉ cập nhật trường khác', () => {
+    const v = K.prepareDangKyDc([row({ ma_hieu: 'g-01', ten: 'Găng 1', hieu_kieu: 'Salisbury - E011B', nam_sx: '2022' }), row({ dong: 6, ma_hieu: 'G-02' })], ctx);
+    expect(v.errors).toEqual([]);
+    expect(v.items[0].dung_cu.id).toBe('A');
+    expect(v.items[0].patch).toEqual({ ten: 'Găng 1', hieu: 'Salisbury', kieu: 'E011B', nam_sx: '2022' });
+    expect(v.items[1].patch).toBeNull();
+  });
+
+  it('mã của dụng cụ đã hủy được dùng lại thành dụng cụ mới', () => {
+    const v = K.prepareDangKyDc([row({ don_vi_ql: 'U2', ma_hieu: 'G-10' })], ctx);
+    expect(v.items[0].dung_cu).toBeNull();
+  });
+
+  it('hiệu - kiểu và ngày', () => {
+    expect(K.splitHieuKieu('Salisbury - E011B')).toEqual({ hieu: 'Salisbury', kieu: 'E011B' });
+    expect(K.splitHieuKieu('U26.5-KN')).toEqual({ hieu: 'U26.5-KN', kieu: '' });
+    expect(K.joinHieuKieu('A', '')).toBe('A');
+    expect(K.parseDkDate('2027-1-5')).toBe('2027-01-05');
+    expect(K.parseDkDate('05.01.2027')).toBe('2027-01-05');
+    expect(K.parseDkDate('hôm qua')).toBeNull();
+  });
+
+  it('đếm số lượng theo loại, giữ bổ sung/hủy cũ, đơn vị không có trong file không đổi', () => {
+    const items = [{ don_vi_ql: 'U1', loai: 'GANG' }, { don_vi_ql: 'U1', loai: 'GANG' }, { don_vi_ql: 'U1', loai: 'SAO' }];
+    const old = [{ don_vi_ql: 'U1', loai: 'GANG', so_luong: 9, bo_sung: 2, huy: 1, ghi_chu: 'cũ' }, { don_vi_ql: 'U1', loai: 'UNG', so_luong: 3, bo_sung: 0, huy: 0, ghi_chu: '' }, { don_vi_ql: 'U2', loai: 'GANG', so_luong: 4 }];
+    const out = K.dangKyCountsFromDc(items, old, 'D1', 'Admin', today);
+    expect(out.map((r) => [r.id, r.so_luong, r.bo_sung, r.huy, r.ghi_chu])).toEqual([['D1|U1|GANG', 2, 2, 1, 'cũ'], ['D1|U1|SAO', 1, 0, 0, '']]);
+  });
+});

@@ -230,7 +230,10 @@ function handleDangKyGet(payload, user) {
   var dk = dbFind('DangKy', function (r) {
     return str_(r.dot_id) === dot.id && (user.scope === '*' || inScope(user.scope, str_(r.don_vi_ql)));
   }).map(plainRow_);
-  return { dot: dot, today: today, mo: dangKyOpen(dot, today, permsOf(user)), dangKy: dk, goiY: suggestDangKy(rows, dot) };
+  var dc = dbFind('DangKyDC', function (r) {
+    return str_(r.dot_id) === dot.id && (user.scope === '*' || inScope(user.scope, str_(r.don_vi_ql)));
+  }).map(plainRow_);
+  return { dot: dot, today: today, mo: dangKyOpen(dot, today, permsOf(user)), dangKy: dk, dangKyDc: dc, goiY: suggestDangKy(rows, dot) };
 }
 
 /** payload: { dot_id, don_vi_ql, rows: [{ loai, so_luong, bo_sung, huy, ghi_chu }] } — thay toàn bộ đăng ký của đơn vị trong đợt. */
@@ -314,10 +317,174 @@ function handleRemindRun(payload, user) {
   };
 }
 
+/* ---------- Nạp file đăng ký theo từng dụng cụ (Excel do các đơn vị điền) ---------- */
+
+var DKDC_MAX_ROWS = 3000;
+var DKDC_TEXT_MAX = { ten: 120, hieu_kieu: 120, so_seri: 120, ghi_chu: 300 };
+
+function dkNorm_(v) { return str_(v).replace(/\s+/g, ' ').toLowerCase(); }
+
+/** "Salisbury - E011B" → { hieu, kieu }; không có " - " thì cả chuỗi là hiệu. */
+function splitHieuKieu(v) {
+  var s = str_(v);
+  var i = s.indexOf(' - ');
+  return i < 0 ? { hieu: s, kieu: '' } : { hieu: s.slice(0, i).trim(), kieu: s.slice(i + 3).trim() };
+}
+function joinHieuKieu(hieu, kieu) { return [str_(hieu), str_(kieu)].filter(Boolean).join(' - '); }
+
+/** Ngày dạng dd/mm/yyyy, d-m-yyyy hoặc yyyy-mm-dd → yyyy-mm-dd; sai → null; trống → ''. */
+function parseDkDate(v) {
+  var s = str_(v);
+  if (!s) return '';
+  var m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s);
+  var y, mo, d;
+  if (m) { y = +m[1]; mo = +m[2]; d = +m[3]; } else {
+    m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(s);
+    if (!m) return null;
+    d = +m[1]; mo = +m[2]; y = +m[3];
+  }
+  var t = new Date(Date.UTC(y, mo - 1, d));
+  if (t.getUTCFullYear() !== y || t.getUTCMonth() !== mo - 1 || t.getUTCDate() !== d) return null;
+  return y + '-' + (mo < 10 ? '0' : '') + mo + '-' + (d < 10 ? '0' : '') + d;
+}
+
+/**
+ * Kiểm tra các dòng của file đăng ký (hàm thuần, có test).
+ * rows = [{ dong, don_vi_ql, loai, ma_hieu, ten, hieu_kieu, nam_sx, so_seri, ngay_dk, ghi_chu }] (dong = số dòng trong Excel).
+ * ctx = { donVi: [{ ma, ten, ten_viet_tat }], loai: [{ ma, ten }], tools: [DungCu], today: yyyy-mm-dd }.
+ * Trả { errors, items }: item có don_vi_ql/loai là mã, dung_cu (dòng cũ hoặc null), patch (trường cần cập nhật ở dụng cụ cũ).
+ */
+function prepareDangKyDc(rows, ctx) {
+  var errors = [], items = [], seen = {};
+  var unitOf = {}, loaiOf = {};
+  (ctx.donVi || []).forEach(function (u) { [u.ma, u.ten, u.ten_viet_tat].forEach(function (k) { if (str_(k)) unitOf[dkNorm_(k)] = str_(u.ma); }); });
+  (ctx.loai || []).forEach(function (l) { [l.ma, l.ten].forEach(function (k) { if (str_(k)) loaiOf[dkNorm_(k)] = str_(l.ma); }); });
+  var byCode = {};
+  (ctx.tools || []).forEach(function (t) {
+    if (str_(t.trang_thai) === 'da_huy') return;
+    byCode[str_(t.don_vi_ql) + '|' + str_(t.ma_hieu).toUpperCase()] = t;
+  });
+  var list = (rows || []).filter(function (r) {
+    return r && ['don_vi_ql', 'loai', 'ma_hieu', 'ten', 'hieu_kieu', 'nam_sx', 'so_seri', 'ngay_dk', 'ghi_chu'].some(function (k) { return str_(r[k]); });
+  });
+  if (!list.length) return { errors: ['File không có dòng dụng cụ nào.'], items: [] };
+  if (list.length > DKDC_MAX_ROWS) return { errors: ['File quá ' + DKDC_MAX_ROWS + ' dòng, chia nhỏ rồi nạp.'], items: [] };
+  list.forEach(function (r, i) {
+    var at = 'Dòng ' + (r.dong || i + 1) + ': ';
+    var e = [];
+    var unit = unitOf[dkNorm_(r.don_vi_ql)];
+    if (!str_(r.don_vi_ql)) e.push('thiếu đơn vị quản lý');
+    else if (!unit) e.push('đơn vị "' + str_(r.don_vi_ql) + '" không có trong danh mục');
+    var loai = loaiOf[dkNorm_(r.loai)];
+    if (!str_(r.loai)) e.push('thiếu loại dụng cụ');
+    else if (!loai) e.push('loại "' + str_(r.loai) + '" không có trong danh mục');
+    var ma = str_(r.ma_hieu);
+    if (!ma) e.push('thiếu mã dụng cụ');
+    else if (ma.length > 60) e.push('mã dụng cụ quá dài');
+    var nam = str_(r.nam_sx);
+    if (nam && !/^(19|20)\d{2}$/.test(nam) && !/^\d{1,2}[-/](19|20)\d{2}$/.test(nam)) e.push('năm sản xuất dạng 2022 hoặc 11-2019');
+    var ngay = parseDkDate(r.ngay_dk);
+    if (ngay === null) e.push('ngày đăng ký "' + str_(r.ngay_dk) + '" không đúng dạng ngày/tháng/năm');
+    Object.keys(DKDC_TEXT_MAX).forEach(function (k) { if (str_(r[k]).length > DKDC_TEXT_MAX[k]) e.push('cột ' + ({ ten: 'tên', hieu_kieu: 'hiệu - kiểu', so_seri: 'số chế tạo', ghi_chu: 'ghi chú' })[k] + ' quá dài'); });
+    var key = unit && ma ? unit + '|' + ma.toUpperCase() : '';
+    if (key && seen[key]) e.push('trùng mã ' + ma + ' với dòng ' + seen[key]);
+    if (key && !seen[key]) seen[key] = r.dong || i + 1;
+    var old = key ? byCode[key] || null : null;
+    if (old && loai && str_(old.loai) !== loai) e.push('mã ' + ma + ' đã có trong Thiết bị với loại khác (' + str_(old.loai) + ')');
+    if (e.length) { errors.push(at + e.join('; ') + '.'); return; }
+    var hk = splitHieuKieu(r.hieu_kieu);
+    var item = {
+      dong: r.dong || i + 1, don_vi_ql: unit, loai: loai, ma_hieu: ma, ten: str_(r.ten), hieu_kieu: str_(r.hieu_kieu),
+      hieu: hk.hieu, kieu: hk.kieu, nam_sx: nam, so_seri: str_(r.so_seri), ngay_dk: ngay || ctx.today, ghi_chu: str_(r.ghi_chu), dung_cu: old, patch: null
+    };
+    if (old) {
+      var patch = {};
+      if (item.ten && item.ten !== str_(old.ten)) patch.ten = item.ten;
+      if (item.hieu_kieu && item.hieu_kieu !== joinHieuKieu(old.hieu, old.kieu)) { patch.hieu = item.hieu; patch.kieu = item.kieu; }
+      if (nam && nam !== str_(old.nam_sx)) patch.nam_sx = nam;
+      if (item.so_seri && item.so_seri !== str_(old.so_seri)) patch.so_seri = item.so_seri;
+      item.patch = Object.keys(patch).length ? patch : null;
+    }
+    items.push(item);
+  });
+  return { errors: errors, items: items };
+}
+
+/** Số lượng thí nghiệm theo loại của từng đơn vị trong file, giữ bổ sung/hủy/ghi chú đã đăng ký. */
+function dangKyCountsFromDc(items, oldRows, dotId, who, today) {
+  var by = {};
+  items.forEach(function (it) { var k = it.don_vi_ql + '|' + it.loai; by[k] = (by[k] || 0) + 1; });
+  var units = {};
+  items.forEach(function (it) { units[it.don_vi_ql] = true; });
+  var out = {};
+  (oldRows || []).forEach(function (r) {
+    if (!units[str_(r.don_vi_ql)]) return;
+    var k = str_(r.don_vi_ql) + '|' + str_(r.loai);
+    out[k] = { id: dotId + '|' + k, dot_id: dotId, don_vi_ql: str_(r.don_vi_ql), loai: str_(r.loai), so_luong: 0, bo_sung: Number(r.bo_sung) || 0, huy: Number(r.huy) || 0, ghi_chu: str_(r.ghi_chu), nguoi_dk: who, ngay_dk: today };
+  });
+  Object.keys(by).forEach(function (k) {
+    var p = k.split('|');
+    out[k] = out[k] || { id: dotId + '|' + k, dot_id: dotId, don_vi_ql: p[0], loai: p[1], so_luong: 0, bo_sung: 0, huy: 0, ghi_chu: '', nguoi_dk: who, ngay_dk: today };
+    out[k].so_luong = by[k];
+  });
+  return Object.keys(out).map(function (k) { return out[k]; }).filter(function (r) { return r.so_luong || r.bo_sung || r.huy || r.ghi_chu; });
+}
+
+/**
+ * payload: { dot_id, rows, dry_run }. Admin nạp file đăng ký: dry_run trả bản xem trước; nạp thật thì
+ * thêm/cập nhật dụng cụ, thay danh sách đăng ký của các đơn vị có trong file, tính lại số lượng đăng ký.
+ */
+function handleDangKyImport(payload, user) {
+  payload = payload || {};
+  var dot = findDot_(payload.dot_id);
+  var today = todayVn_();
+  var all = dbAll('DungCu').map(plainRow_);
+  var v = prepareDangKyDc(payload.rows, { donVi: dbAll('DonViQL').map(plainRow_), loai: dbAll('LoaiDC').map(plainRow_), tools: all, today: today });
+  var units = {};
+  v.items.forEach(function (it) { units[it.don_vi_ql] = (units[it.don_vi_ql] || 0) + 1; });
+  var summary = {
+    so_dong: v.items.length, them: v.items.filter(function (it) { return !it.dung_cu; }).length,
+    cap_nhat: v.items.filter(function (it) { return it.patch; }).length,
+    don_vi: Object.keys(units).map(function (ma) { return { ma: ma, so_dc: units[ma] }; }),
+    errors: v.errors.slice(0, 100), so_loi: v.errors.length
+  };
+  if (payload.dry_run) return summary;
+  if (v.errors.length) throw vError_(v.errors.slice(0, 20).concat(v.errors.length > 20 ? ['… và ' + (v.errors.length - 20) + ' lỗi khác.'] : []));
+  var now = new Date();
+  var who = str_(user.ho_ten) || str_(user.email);
+  var dcRows = [], bdRows = [];
+  v.items.forEach(function (it) {
+    if (!it.dung_cu) {
+      it.dung_cu_id = newId_('DC-');
+      dcRows.push({ id: it.dung_cu_id, don_vi_ql: it.don_vi_ql, ma_hieu: it.ma_hieu, loai: it.loai, ten: it.ten, hieu: it.hieu, kieu: it.kieu, nam_sx: it.nam_sx, so_seri: it.so_seri, trang_thai: 'chua_tn', updated_at: now });
+      bdRows.push({ id: newId_('BD-'), dung_cu_id: it.dung_cu_id, loai: 'cap_moi', tu_don_vi: '', den_don_vi: it.don_vi_ql, ngay: today, ghi_chu: 'Nạp từ file đăng ký ' + dot.ten, nguoi_ghi: user.email });
+    } else {
+      it.dung_cu_id = str_(it.dung_cu.id);
+      if (it.patch) { var p = { id: it.dung_cu_id, updated_at: now }; Object.keys(it.patch).forEach(function (k) { p[k] = it.patch[k]; }); dcRows.push(p); }
+    }
+  });
+  if (dcRows.length) dbUpsertMany('DungCu', 'id', dcRows, cell_, { created_at: now });
+  if (bdRows.length) dbUpsertMany('BienDong', 'id', bdRows, cell_);
+  var inFile = function (r) { return str_(r.dot_id) === dot.id && Object.prototype.hasOwnProperty.call(units, str_(r.don_vi_ql)); };
+  dbReplaceWhere('DangKyDC', inFile, v.items.map(function (it) {
+    var row = { id: dot.id + '|' + it.don_vi_ql + '|' + it.ma_hieu.toUpperCase(), dot_id: dot.id, don_vi_ql: it.don_vi_ql, dung_cu_id: it.dung_cu_id, loai: it.loai, ma_hieu: it.ma_hieu,
+      ten: it.ten, hieu_kieu: it.hieu_kieu, nam_sx: it.nam_sx, so_seri: it.so_seri, ngay_dk: it.ngay_dk, ghi_chu: it.ghi_chu, nguoi_nap: user.email, ngay_nap: now };
+    Object.keys(row).forEach(function (k) { row[k] = cell_(k, row[k]); });
+    return row;
+  }));
+  var counts = dangKyCountsFromDc(v.items, dbFind('DangKy', inFile).map(plainRow_), dot.id, who, today);
+  dbReplaceWhere('DangKy', inFile, counts.map(function (r) { var o = {}; Object.keys(r).forEach(function (k) { o[k] = cell_(k, r[k]); }); return o; }));
+  logAction_(user, 'dangky.import', dot.id, summary.so_dong + ' dụng cụ, thêm ' + summary.them + ', cập nhật ' + summary.cap_nhat);
+  var out = handleDangKyGet({ dot_id: dot.id }, user);
+  out.nap = summary;
+  return out;
+}
+
 if (typeof module !== 'undefined') {
   module.exports = {
     daysBetween: daysBetween, dueList: dueList, dueSummary: dueSummary, suggestDangKy: suggestDangKy,
     validateDot: validateDot, emailOn: emailOn, dangKyOpen: dangKyOpen, validateDangKy: validateDangKy, remindPlan: remindPlan,
-    DUE_BAND: DUE_BAND, DOT_STATE: DOT_STATE
+    DUE_BAND: DUE_BAND, DOT_STATE: DOT_STATE,
+    prepareDangKyDc: prepareDangKyDc, dangKyCountsFromDc: dangKyCountsFromDc, splitHieuKieu: splitHieuKieu, joinHieuKieu: joinHieuKieu, parseDkDate: parseDkDate
   };
 }

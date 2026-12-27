@@ -4,6 +4,9 @@ import { fmtDate, normalizeText } from './thietbi.js';
 import { statusIcon } from '../components/icons3d.js';
 import { skeleton } from '../components/skeleton.js';
 import { activeCount, compactRow, filterButton, filterSheet, isCompact, onCompactChange } from '../components/mobile.js';
+import { exportBytes, readDangKyXlsx, templateBytes } from '../report/dangky.js';
+import { XLSX_MIME } from '../report/xlsx.js';
+import { pickSaveTarget } from '../docgen/index.js';
 
 /** Màu và icon thống nhất theo mức hạn: quá hạn cam, gấp vàng, còn thời gian xanh. */
 const MUC_ICON = { qua_han: 'over', gap: 'soon', con: 'ok', chua_co: 'new' };
@@ -147,6 +150,34 @@ function dotsMarkup(state, user) {
     <tbody>${rows || `<tr><td colspan="6">Chưa có đợt thí nghiệm.${canPlan ? ' Bấm "Thêm đợt thí nghiệm" để lập đợt đầu tiên.' : ''}</td></tr>`}</tbody></table></div>`;
 }
 
+const fileSafe = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '');
+
+/** Danh sách dụng cụ đăng ký theo file Excel: tải mẫu, nạp (Quản trị), xuất. */
+export function dcMarkup(state, user) {
+  const { dk, dm } = state;
+  const list = dk.dangKyDc || [];
+  const admin = has(user, 'admin');
+  const per = new Map();
+  list.forEach((r) => per.set(r.don_vi_ql, (per.get(r.don_vi_ql) || 0) + 1));
+  const perText = [...per].map(([u, n]) => `${unitName(dm, u)} ${n}`).join(', ');
+  const p = state.dkdc;
+  let preview = '';
+  if (p?.error) preview = `<p role="alert" class="kh-dkdc-err">${esc(p.name)}: ${esc(p.error)}</p>`;
+  else if (p?.summary) {
+    const s = p.summary;
+    const units = s.don_vi.map((u) => `${esc(unitName(dm, u.ma))} (${u.so_dc})`).join(', ');
+    preview = `<div class="kh-dkdc-preview" role="region" aria-label="Xem trước file đăng ký">
+      <p><strong>${esc(p.name)}</strong>: ${s.so_dong} dụng cụ hợp lệ${s.so_dong ? `, trong đó ${s.them} dụng cụ mới sẽ thêm vào Thiết bị, ${s.cap_nhat} dụng cụ đã có được cập nhật thông tin` : ''}.</p>
+      ${units ? `<p>Đơn vị trong file: ${units}. Nạp sẽ thay danh sách đăng ký của các đơn vị này trong đợt và tính lại cột "Số lượng thí nghiệm".</p>` : ''}
+      ${s.so_loi ? `<div role="alert"><p class="kh-dkdc-err">${s.so_loi} dòng có lỗi. Sửa trong file rồi chọn lại file:</p><ul class="kh-dkdc-errs">${s.errors.map((e) => `<li>${esc(e)}</li>`).join('')}</ul>${s.so_loi > s.errors.length ? `<p>… và ${s.so_loi - s.errors.length} lỗi khác.</p>` : ''}</div>` : ''}
+      <div class="kh-dkdc-act">${s.so_loi || !s.so_dong ? '' : `<button class="btn btn-primary" type="button" data-act="dkdc-commit">Nạp ${s.so_dong} dụng cụ vào đợt</button>`}<button class="btn btn-secondary" type="button" data-act="dkdc-cancel">Bỏ file này</button></div></div>`;
+  }
+  return `<section class="kh-dkdc" aria-labelledby="kh-dkdc-h"><h3 id="kh-dkdc-h">Danh sách dụng cụ đăng ký</h3>
+    <p class="muted">${list.length ? `${list.length} dụng cụ đã đăng ký theo danh sách: ${esc(perText)}.` : `Chưa có danh sách dụng cụ. Các đơn vị điền file mẫu (mỗi dòng một dụng cụ)${admin ? ', rồi Quản trị nạp vào đợt' : ' rồi gửi Quản trị nạp vào đợt'}.`}</p>
+    <div class="kh-dkdc-act"><button class="btn btn-secondary" type="button" data-act="dkdc-template">Tải mẫu đăng ký</button>${admin ? '<button class="btn btn-secondary" type="button" data-act="dkdc-pick">Nạp file đăng ký</button><input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" data-dkdc-file hidden>' : ''}${list.length ? '<button class="btn btn-secondary" type="button" data-act="dkdc-export">Xuất Excel danh sách</button>' : ''}</div>
+    ${preview}</section>`;
+}
+
 function dangKyMarkup(state, user) {
   const { dk, dm } = state;
   const d = dk.dot;
@@ -172,11 +203,11 @@ function dangKyMarkup(state, user) {
     : 'Đợt đã hết hạn hoặc đã khóa đăng ký. Cần bổ sung, liên hệ người thí nghiệm.';
   return `<p><a href="#/ke-hoach" data-act="dk-close">← Danh sách đợt</a></p>
     <h2>${esc(d.ten)}: ${fmtDate(d.tu_ngay)} – ${fmtDate(d.den_ngay)}</h2>
-    <p class="muted">${esc(note)}</p>${sumTable}${cards || '<p>Không có đơn vị trong phạm vi của bạn.</p>'}`;
+    <p class="muted">${esc(note)}</p>${dcMarkup(state, user)}${sumTable}${cards || '<p>Không có đơn vị trong phạm vi của bạn.</p>'}`;
 }
 
 export function render(el, params = {}, { user = {}, call } = {}) {
-  const state = { tab: 'due', dm: {}, due: null, dots: null, dk: null, dotForm: null, filters: {}, notice: '', busy: false };
+  const state = { tab: 'due', dm: {}, due: null, dots: null, dk: null, dkdc: null, dotForm: null, filters: {}, notice: '', busy: false };
   const paint = () => {
     el.innerHTML = `<section class="page kh-page"><h1>Kế hoạch thí nghiệm, kiểm định</h1>
       <div class="kh-tabs" role="tablist">
@@ -210,7 +241,45 @@ export function render(el, params = {}, { user = {}, call } = {}) {
     if (act === 'dot-edit') { state.dotForm = { ...(state.dots || []).find((d) => d.id === t.dataset.id) }; paint(); el.querySelector('[data-form="dot"] input')?.focus(); return; }
     if (act === 'dot-cancel') { state.dotForm = null; paint(); return; }
     if (act === 'dk-open') { run(t, async () => { state.dk = await call('dangky.get', { dot_id: t.dataset.id }); state.notice = ''; paint(); }); return; }
-    if (act === 'dk-close') { e.preventDefault(); state.dk = null; paint(); run(null, async () => { await loadDots(); paint(); }); }
+    if (act === 'dkdc-template' || act === 'dkdc-export') {
+      const d = state.dk.dot;
+      const tpl = act === 'dkdc-template';
+      run(t, async () => {
+        const target = await pickSaveTarget(`${tpl ? 'Mau_dang_ky' : 'Dang_ky'}_${fileSafe(d.ten)}.xlsx`, XLSX_MIME, 'Bảng tính Excel');
+        if (!target) return;
+        await target.write(tpl ? templateBytes(state.dm, { dot: d, donVi: Array.isArray(user.scope) && user.scope.length === 1 ? user.scope[0] : '' }) : exportBytes(state.dk, state.dm));
+        setNotice(tpl ? 'Đã tải file mẫu đăng ký.' : `Đã xuất ${state.dk.dangKyDc.length} dụng cụ đăng ký.`);
+      });
+      return;
+    }
+    if (act === 'dkdc-pick') { el.querySelector('[data-dkdc-file]')?.click(); return; }
+    if (act === 'dkdc-cancel') { state.dkdc = null; paint(); el.querySelector('[data-act="dkdc-pick"]')?.focus(); return; }
+    if (act === 'dkdc-commit') {
+      run(t, async () => {
+        const res = await call('dangky.import', { dot_id: state.dk.dot.id, rows: state.dkdc.rows });
+        const s = res.nap || {};
+        state.dk = res; state.dkdc = null;
+        state.notice = `Đã nạp ${s.so_dong} dụng cụ đăng ký: thêm mới ${s.them}, cập nhật ${s.cap_nhat}.`;
+        paint();
+      });
+      return;
+    }
+    if (act === 'dk-close') { e.preventDefault(); state.dk = null; state.dkdc = null; paint(); run(null, async () => { await loadDots(); paint(); }); }
+  });
+
+  el.addEventListener('change', (e) => {
+    const inp = e.target.closest?.('[data-dkdc-file]');
+    if (!inp || !inp.files?.[0]) return;
+    const file = inp.files[0];
+    run(null, async () => {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const r = readDangKyXlsx(bytes);
+      if (r.error) { state.dkdc = { name: file.name, error: r.error }; paint(); return; }
+      const summary = await call('dangky.import', { dot_id: state.dk.dot.id, rows: r.rows, dry_run: true });
+      state.dkdc = { name: file.name, rows: r.rows, summary };
+      paint();
+      el.querySelector('.kh-dkdc-preview')?.focus?.();
+    });
   });
 
   el.addEventListener('mf-clear', () => { state.filters = { q: state.filters.q, muc: state.filters.muc }; paint(); });

@@ -165,6 +165,6 @@ describe('đổi mã đơn vị quản lý', () => {
     const ref = C.UNIT_REFS.find((r) => r.sheet === 'BienDong');
     const rows = [{ id: 'B1', tu_don_vi: 'A', den_don_vi: 'B' }, { id: 'B2', tu_don_vi: 'B', den_don_vi: 'B' }, { id: 'B3', tu_don_vi: 'C', den_don_vi: '' }];
     expect(C.unitRenamePatches(rows, ref, 'B', 'B2')).toEqual([{ id: 'B1', den_don_vi: 'B2' }, { id: 'B2', tu_don_vi: 'B2', den_don_vi: 'B2' }]);
-    expect(C.UNIT_REFS.map((r) => r.sheet)).toEqual(['DungCu', 'BienBan', 'DangKy', 'BienDong', 'Users']);
+    expect(C.UNIT_REFS.map((r) => r.sheet)).toEqual(['DungCu', 'BienBan', 'DangKy', 'DangKyDC', 'BienDong', 'Users']);
   });
 });

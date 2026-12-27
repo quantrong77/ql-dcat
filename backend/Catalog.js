@@ -2,7 +2,7 @@
  * Giai đoạn 5: dụng cụ (xem/thêm/sửa), lịch sử, biến động (hư hỏng, điều chuyển, hủy, đưa lại sử dụng; cấp mới tự ghi khi thêm),
  * danh mục đơn vị QL/TN và loại dụng cụ (ADMIN). Không xóa cứng: đơn vị/loại dùng active=false, dụng cụ dùng biến động "hủy".
  */
-var DC_FIELDS = ['vi_tri', 'ma_hieu', 'loai', 'cap_kv', 'hieu', 'kieu', 'nam_sx', 'so_seri'];
+var DC_FIELDS = ['vi_tri', 'ma_hieu', 'loai', 'ten', 'cap_kv', 'hieu', 'kieu', 'nam_sx', 'so_seri'];
 var TRANG_THAI = { chua_tn: 'Chưa thí nghiệm', dang_dung: 'Đang sử dụng', khong_dat: 'Không đạt', hu_hong: 'Hư hỏng', da_huy: 'Đã hủy' };
 var BIEN_DONG = { cap_moi: 'Cấp mới', hu_hong: 'Hư hỏng', dieu_chuyen: 'Điều chuyển', huy: 'Hủy', khoi_phuc: 'Đưa lại sử dụng', doi_ma: 'Đổi mã hiệu' };
 var MAU_BIEN_BAN = ['BBTN_GUB', 'BBTN_THAM', 'BBTN_GHE', 'BBTN_DAY', 'BBKD_SAO'];
@@ -66,7 +66,7 @@ function validateDungCu(input, ctx) {
   if (ma && unit && codeInUse(ctx.all, unit, ma, ctx.existing && ctx.existing.id)) errors.push('Đơn vị đã có dụng cụ mã ' + ma + '.');
   var nam = str_(input.nam_sx);
   if (nam && !/^(19|20)\d{2}$/.test(nam) && !/^\d{1,2}[-/](19|20)\d{2}$/.test(nam)) errors.push('Năm sản xuất dạng 2022 hoặc 11-2019.');
-  ['vi_tri', 'hieu', 'kieu', 'so_seri'].forEach(function (k) { if (str_(input[k]).length > 120) errors.push('Trường ' + k + ' quá dài.'); });
+  ['vi_tri', 'ten', 'hieu', 'kieu', 'so_seri'].forEach(function (k) { if (str_(input[k]).length > 120) errors.push('Trường ' + k + ' quá dài.'); });
   return errors;
 }
 
@@ -296,6 +296,7 @@ var UNIT_REFS = [
   { sheet: 'DungCu', key: 'id', cols: ['don_vi_ql'] },
   { sheet: 'BienBan', key: 'id', cols: ['don_vi_ql'] },
   { sheet: 'DangKy', key: 'id', cols: ['don_vi_ql'] },
+  { sheet: 'DangKyDC', key: 'id', cols: ['don_vi_ql'] },
   { sheet: 'BienDong', key: 'id', cols: ['tu_don_vi', 'den_don_vi'] },
   { sheet: 'Users', key: 'email', cols: ['don_vi_ql'] }
 ];

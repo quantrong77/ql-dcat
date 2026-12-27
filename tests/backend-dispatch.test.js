@@ -69,6 +69,7 @@ beforeEach(() => {
     handleDotSave: vi.fn(() => []),
     handleDangKyGet: vi.fn(() => ({})),
     handleDangKySave: vi.fn(() => ({})),
+    handleDangKyImport: vi.fn(() => ({})),
     handleRemindRun: vi.fn(() => ({})),
     handleBienBanImport: vi.fn(() => ({})),
     handleThongKe: vi.fn(() => ({}))

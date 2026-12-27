@@ -8,7 +8,8 @@ import { renderNav } from './components/nav.js';
 import { bindTopbar, renderTopbar } from './components/topbar.js';
 import { initBackToTop } from './components/backtotop.js';
 import { ensureIconDefs } from './components/icons3d.js';
-import { clearShared, trackingCall } from './shared.js';
+import { clearShared, onDataChange, trackingCall } from './shared.js';
+import { bindPrefetchLinks, prefetchIdle } from './prefetch.js';
 import { clearUser, getUser, hasPerm, loadUser } from './session.js';
 import { renderLogin } from './pages/login.js';
 import { renderRegister } from './pages/dangky.js';
@@ -37,12 +38,37 @@ function renderMessage(title, text) {
   app.innerHTML = `<div class="auth-screen"><div class="auth-card"><h1>${escapeHtml(title)}</h1><p class="auth-lead">${escapeHtml(text)}</p></div></div>`;
 }
 
-const pageCall = trackingCall(call);
+// Lệnh đọc trang đang mở đã dùng; người dùng đã thao tác trên trang chưa (để không vẽ lại giữa chừng).
+let routeKeys = new Set();
+let touched = false;
+let prefetched = false;
+const pageCall = trackingCall(call, { onRead: (k) => routeKeys.add(k) });
+const canOpen = (name) => { const p = PAGES[name]; return Boolean(p) && (!p.perm || hasPerm(p.perm)); };
+
+/** Tải ngầm thấy dữ liệu mới của trang đang mở: chưa thao tác thì vẽ lại tại chỗ, đã thao tác thì hiện nút Cập nhật. */
+let freshTimer = 0;
+onDataChange((key) => {
+  if (!routeKeys.has(key)) return;
+  clearTimeout(freshTimer);
+  freshTimer = setTimeout(() => {
+    if (!touched && !document.querySelector('dialog[open]')) return rerenderKeepScroll();
+    const main = app.querySelector('main.content');
+    if (!main || main.querySelector('.data-fresh')) return;
+    main.insertAdjacentHTML('afterbegin', '<div class="data-fresh" role="status"><span>Có dữ liệu mới hơn trên máy chủ.</span> <button class="btn btn-secondary" type="button" data-fresh-reload>Cập nhật</button></div>');
+  }, 300);
+});
+function rerenderKeepScroll() {
+  const y = window.scrollY;
+  renderRoute();
+  setTimeout(() => window.scrollTo(0, y), 60);
+}
+['input', 'change', 'keydown', 'pointerdown'].forEach((t) => app.addEventListener(t, (e) => { if (e.target.closest?.('#page-content')) touched = true; }, true));
 
 function handleSignOut() {
   signOut();
   clearUser();
   clearShared();
+  prefetched = false;
   renderRoute();
 }
 
@@ -82,16 +108,24 @@ async function renderRoute(notice = '') {
     target.innerHTML = '<h1>Không có quyền truy cập</h1><p>Tài khoản của bạn không được mở trang này.</p>';
     return;
   }
+  routeKeys = new Set();
+  touched = false;
   page.render(target, route.params, { user, call: pageCall });
+  if (!prefetched) { prefetched = true; prefetchIdle(pageCall, canOpen); }
 }
 
 // Nút Đăng xuất ở menu tài khoản và trang Thêm (điện thoại).
-app.addEventListener('click', (e) => { if (e.target.closest('[data-signout]')) handleSignOut(); });
+app.addEventListener('click', (e) => {
+  if (e.target.closest('[data-signout]')) handleSignOut();
+  if (e.target.closest('[data-fresh-reload]')) rerenderKeepScroll();
+});
+bindPrefetchLinks(app, pageCall, (n) => Boolean(getUser()) && canOpen(n));
 window.addEventListener('hashchange', () => renderRoute());
 window.addEventListener(THEME_EVENT, () => renderRoute());
 window.addEventListener(AUTH_EXPIRED_EVENT, () => {
   clearUser();
   clearShared();
+  prefetched = false;
   renderRoute('Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.');
 });
 applyTheme(getTheme());

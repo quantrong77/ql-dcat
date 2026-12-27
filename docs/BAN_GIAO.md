@@ -173,7 +173,7 @@ Quy tắc khi sửa mã:
 
 ## 9. Giới hạn đã biết
 
-- Apps Script trả lời chậm hơn máy chủ riêng (thường 1–3 giây mỗi yêu cầu). Để bớt chờ, giao diện gộp các lệnh phát ra cùng lúc thành một yêu cầu `batch` (`src/api.js`), máy chủ đọc mỗi sheet một lần mỗi yêu cầu. Thao tác chuyển PDF có thể tới 10 giây.
+- Apps Script trả lời chậm hơn máy chủ riêng (thường 1–3 giây mỗi yêu cầu). Để bớt chờ, giao diện gộp các lệnh phát ra cùng lúc thành một yêu cầu `batch` (`src/api.js`), máy chủ đọc mỗi sheet một lần mỗi yêu cầu. Thao tác chuyển PDF có thể tới 10 giây. Từ 1.26.0, trang nhớ dữ liệu đã đọc trong tab trình duyệt (`src/shared.js`): mở lại một trang trong 30 giây thì không gọi máy chủ; trong 10 phút thì hiện ngay bản đã nhớ và tải lại ngầm, dữ liệu khác thì tự vẽ lại (hoặc hiện nút "Cập nhật" nếu người dùng đang thao tác). Mọi thao tác ghi xóa toàn bộ bản nhớ. Lúc rảnh sau đăng nhập và khi rê chuột vào menu, `src/prefetch.js` tải trước dữ liệu các trang; thêm lệnh đọc mới cho một trang thì cập nhật `ROUTE_DATA` và danh sách `READS`/`PASS` trong `src/shared.js` (lệnh không có trong hai danh sách được coi là ghi).
 - Bản tạm: các sheet Users, PhanCong, DonViQL, DonViTN, LoaiDC, CauHinh, DotTN được giữ 3 phút trong CacheService (`backend/Db.js`). Sửa qua phần mềm thì thấy ngay; **sửa tay trên Google Sheets** thì tối đa 3 phút mới có hiệu lực, hoặc vào Quản trị bấm Đồng bộ danh mục để xóa bản tạm ngay. Trình duyệt giữ danh mục 5 phút và thông tin tài khoản 10 phút (đăng xuất để xóa).
 - Một lần chạy Apps Script tối đa 6 phút. Nạp dữ liệu rất lớn nên chia nhiều file.
 - Đọc số, ngày từ PDF đã ký dựa vào vị trí ô ký của D-Office. Nếu D-Office đổi bố cục, phải nhập tay và cập nhật bộ đọc (`src/import/`).
@@ -189,7 +189,9 @@ Quy tắc khi sửa mã:
 | `src/import/` | Đọc biên bản cũ DOCX/PDF |
 | `src/report/` | Thống kê, biểu đồ, thanh giá treo mũ (`rack.js`), xuất Excel |
 | `src/components/` | Menu chính (`nav.js`: menu trái ở giao diện Cổ điển, tab ngang trong header xanh ở giao diện Tem kiểm định; điện thoại là thanh dưới), icon 3D hoặc tròn phẳng theo giao diện (`icons3d.js`, màu theo biến `--st-*` trong `tokens.css`), giao diện thứ hai "Tem kiểm định" (`src/styles/tem.css`, `src/theme.js`, chọn ở `src/pages/giaodien.js`, mô tả trong `DESIGN.md`), nút về đầu trang (`backtotop.js`), thanh header (`topbar.js`): ngữ cảnh trang, trạng thái lưu, biên bản đang nhập, hướng dẫn, tài khoản; tủ dụng cụ trang Thiết bị (`cabinet.js`) và hình vẽ dụng cụ (`toolicons.js`, vẽ mới, không dùng ảnh có bản quyền); câu khẩu hiệu chạy dưới header (`slogan.js`); chân trang Công ty Truyền tải điện 3 và phiên bản (`footer.js`, trang Giới thiệu là `src/pages/gioithieu.js`, route `#/gioi-thieu`); giao diện riêng cho điện thoại ≤ 760px (`mobile.js`: bảng lọc trượt từ dưới lên, dòng gọn, vẽ lại khi đổi cỡ màn hình; mục Thêm là `src/pages/them.js`, route `#/them`); ảnh công nhân điện ở màn đăng nhập là `src/assets/cong-nhan.jpg` (ảnh do đơn vị cung cấp, đã cắt bỏ chữ) |
-| `src/shared.js` | Bản tạm dùng chung (danh sách biên bản, danh mục) trong 60 giây, tự bỏ khi có thao tác ghi biên bản |
+| `src/shared.js` | Nhớ dữ liệu đọc (30 giây dùng ngay, 10 phút dùng rồi tải lại ngầm), xóa khi có thao tác ghi hoặc đăng xuất |
+| `src/prefetch.js` | Tải trước dữ liệu trang lúc rảnh và khi rê chuột/chạm vào menu |
+| `src/report/dangky.js` | File Excel đăng ký theo dụng cụ: mẫu trống (danh sách chọn từ Danh mục), đọc file đã điền (theo tên cột), xuất danh sách đợt. Máy chủ: `dangky.import` trong `backend/Plan.js`, bảng `DangKyDC` |
 | `backend/Code.js` | Điểm vào, bảng định tuyến `getRoutes_()`, `API_VERSION` |
 | `backend/Auth.js`, `Permissions.js` | Xác thực token, vai trò, phạm vi |
 | `backend/Db.js`, `Schema.js` | Đọc ghi Sheet, định nghĩa bảng |

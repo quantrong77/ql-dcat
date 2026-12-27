@@ -187,6 +187,31 @@ Người quản lý DCAT mở đợt, chọn dụng cụ của đơn vị cần 
 
 Người thí nghiệm xem mục **Tổng đăng ký** của các đơn vị để chuẩn bị đợt.
 
+### 5.3. Đăng ký theo danh sách dụng cụ (file Excel)
+
+Ngoài cách nhập số lượng theo loại, các đơn vị có thể đăng ký **từng dụng cụ** bằng file Excel. Mở đợt, ở mục **Danh sách dụng cụ đăng ký**:
+
+1. Bấm **Tải mẫu đăng ký**. File mẫu có các cột: STT, Đơn vị quản lý, Loại dụng cụ, Mã dụng cụ, Tên dụng cụ, Hiệu - kiểu, Năm sản xuất, Số chế tạo, Ngày đăng ký, Ghi chú. Đơn vị và loại chọn trong danh sách (lấy theo Danh mục hiện tại); sheet **Hướng dẫn** ghi cách điền.
+2. Đơn vị điền mỗi dòng một dụng cụ, gửi file cho Quản trị.
+   - **Mã dụng cụ** bắt buộc.
+   - **Hiệu - kiểu** ghi dạng "Salisbury - E011B".
+   - **Năm sản xuất** ghi dạng 2022 hoặc 11-2019.
+   - **Ngày đăng ký** ghi ngày/tháng/năm; để trống thì lấy ngày nạp.
+3. Quản trị bấm **Nạp file đăng ký**, chọn file (.xlsx). Phần mềm cho xem trước:
+   - bao nhiêu dụng cụ hợp lệ;
+   - bao nhiêu dụng cụ mới sẽ thêm vào Thiết bị;
+   - bao nhiêu dụng cụ đã có được cập nhật thông tin;
+   - các dòng lỗi, ghi số dòng trong Excel và lý do. Ví dụ: đơn vị không có trong danh mục, thiếu mã, trùng mã, mã đã có nhưng khác loại.
+
+   Còn lỗi thì sửa file rồi chọn lại.
+4. Bấm **Nạp … dụng cụ vào đợt**. Phần mềm:
+   - thêm hoặc cập nhật dụng cụ trong Thiết bị. Dụng cụ mới có trạng thái "Chưa thí nghiệm".
+   - thay danh sách đăng ký của các đơn vị có trong file. Đơn vị không có trong file giữ nguyên.
+   - tính lại cột **Số lượng thí nghiệm** theo loại. Cột Bổ sung mới, Hủy sau đợt, Ghi chú đã nhập giữ nguyên.
+5. Bấm **Xuất Excel danh sách** để lấy danh sách tổng hợp của đợt: cùng các cột như file mẫu, sắp theo đơn vị, loại, mã, cuối file có tổng hợp theo loại và theo đơn vị. File xuất ra nạp lại được.
+
+Mọi người xem được danh sách và tải mẫu trong phạm vi đơn vị của mình; chỉ Quản trị nạp được file.
+
 ## 6. Ban hành biên bản
 
 Quy trình một biên bản:

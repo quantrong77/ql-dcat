@@ -1182,3 +1182,15 @@ body:has(.bb-actions) .btt { bottom: calc(96px + var(--foot-h)); }
 .cab-tall-bay .cab-shelf-head { flex-direction: column; align-items: flex-start; }
 .cab-tall-bay .cab-cnts { margin-left: 0; }
 @media (max-width: 760px) { .cab-grid { grid-template-columns: minmax(0, 1fr); } .cab-tall-bays { max-width: none; } .cab-tall-bay .cab-shelf-head { flex-direction: row; align-items: center; } .cab-tall-bay .cab-cnts { margin-left: auto; } }
+
+/* Báo dữ liệu mới (tải ngầm sau khi hiện bản đã nhớ) */
+.data-fresh { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0 0 14px; padding: 10px 14px; border: 1px solid var(--brand-200); border-radius: 8px; background: var(--brand-50); color: var(--ink); font-weight: 500; }
+
+/* Danh sách dụng cụ đăng ký theo file Excel (Kế hoạch → đợt) */
+.kh-dkdc { margin: 14px 0 22px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+.kh-dkdc h3 { margin: 0 0 6px; }
+.kh-dkdc-act { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.kh-dkdc-preview { margin-top: 12px; padding: 12px 14px; border-radius: 8px; background: var(--brand-50); border: 1px solid var(--brand-200); }
+.kh-dkdc-preview p { margin: 0 0 6px; }
+.kh-dkdc-err { color: var(--fail); font-weight: 600; }
+.kh-dkdc-errs { margin: 4px 0 8px; padding-left: 20px; max-height: 240px; overflow: auto; }
