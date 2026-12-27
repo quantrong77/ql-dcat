@@ -40,7 +40,7 @@ export function render(el) {
           <li>Dữ liệu lưu trên Google Sheets, biên bản lưu trên Google Drive của đơn vị.</li>
           <li>Dùng được trên máy tính và điện thoại, không cần cài đặt.</li>
         </ul>
-        <p><a href="${GUIDE_URL}" target="_blank" rel="noopener">Xem hướng dẫn sử dụng đầy đủ</a></p>
+        <p><a href="${GUIDE_URL}">Xem hướng dẫn sử dụng đầy đủ</a></p>
       </section>
     </div>
     <p class="about-ver muted">Phiên bản ${APP_VERSION}. Phát triển cho ${COMPANY}.</p>

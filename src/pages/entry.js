@@ -135,7 +135,7 @@ function topMarkup(ctx, s) {
       <details class="ent-menu"><summary aria-label="Thao tác khác">${DOTS}</summary>
         <div class="ent-menu-list">
           <button type="button" data-act="docx">Tải DOCX nháp</button>
-          <a href="${esc(ctx.guideHref)}" target="_blank" rel="noopener">Hướng dẫn nhập hiện trường</a>
+          <a href="${esc(ctx.guideHref)}" data-guide="7. Hiện trường (điện thoại)">Hướng dẫn nhập hiện trường</a>
           <button type="button" class="bb-danger" data-act="delete">Xóa nháp</button>
         </div></details>
     </div>

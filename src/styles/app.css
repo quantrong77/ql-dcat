@@ -1194,3 +1194,53 @@ body:has(.bb-actions) .btt { bottom: calc(96px + var(--foot-h)); }
 .kh-dkdc-preview p { margin: 0 0 6px; }
 .kh-dkdc-err { color: var(--fail); font-weight: 600; }
 .kh-dkdc-errs { margin: 4px 0 8px; padding-left: 20px; max-height: 240px; overflow: auto; }
+
+/* Hướng dẫn sử dụng trong app (#/huong-dan) và khung xem nhanh một mục */
+.gd-page { display: grid; grid-template-columns: 248px minmax(0, 1fr); gap: 32px; align-items: start; max-width: 1180px; }
+.gd-toc { position: sticky; top: 132px; max-height: calc(100vh - 160px); overflow: auto; padding: 14px 10px 14px 0; border-right: 1px solid var(--line); }
+.gd-toc-title { margin: 0 0 8px 10px; font-weight: 700; color: var(--brand-900); }
+.gd-toc ol, .gd-toc-m ol { list-style: none; margin: 0; padding: 0; }
+.gd-toc a, .gd-toc-m a { display: block; padding: 6px 10px; border-left: 3px solid transparent; border-radius: 4px; color: var(--ink-2); line-height: 1.35; text-decoration: none; }
+.gd-toc a:hover, .gd-toc-m a:hover { background: var(--brand-50); color: var(--brand-700); }
+.gd-toc a[aria-current] { background: var(--brand-100); color: var(--brand-700); border-left-color: var(--spark); font-weight: 600; }
+.gd-toc-2 > a { font-weight: 600; color: var(--ink); margin-top: 4px; }
+.gd-toc-3 > a { padding-left: 22px; font-size: .9rem; }
+.gd-toc-m { display: none; }
+.gd-doc { max-width: 78ch; line-height: 1.65; color: var(--ink); }
+.gd-doc h1 { margin: 0 0 12px; font-size: 1.6rem; color: var(--brand-900); line-height: 1.3; }
+.gd-doc h2 { margin: 36px 0 10px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 1.3rem; color: var(--brand-900); }
+.gd-doc h3 { margin: 26px 0 8px; font-size: 1.08rem; color: var(--brand-700); }
+.gd-doc h2, .gd-doc h3 { scroll-margin-top: 132px; }
+.gd-doc p, .gd-doc ul, .gd-doc ol { margin: 0 0 12px; }
+.gd-doc li { margin: 4px 0; }
+.gd-doc li > ul, .gd-doc li > ol { margin: 4px 0 0; }
+.gd-doc code { padding: 1px 5px; border-radius: 4px; background: var(--brand-50); font-size: .92em; }
+.gd-fig { margin: 16px 0 20px; }
+.gd-fig img { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+.gd-fig figcaption { margin-top: 6px; font-size: .88rem; color: var(--ink-2); }
+.gd-table { overflow-x: auto; margin: 0 0 16px; }
+.gd-table table { border-collapse: collapse; min-width: 100%; font-size: .94rem; line-height: 1.45; }
+.gd-table th, .gd-table td { padding: 8px 10px; border: 1px solid var(--line); text-align: left; vertical-align: top; }
+.gd-table th { background: var(--brand-50); color: var(--brand-900); }
+.gd-dlg { width: min(760px, calc(100vw - 32px)); max-height: calc(100vh - 48px); padding: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); display: none; flex-direction: column; }
+.gd-dlg[open] { display: flex; }
+.gd-dlg::backdrop { background: rgba(8, 28, 56, .45); }
+.gd-dlg-head { display: flex; align-items: center; gap: 12px; padding: 14px 16px 12px 22px; border-bottom: 1px solid var(--line); }
+.gd-dlg-head h2 { flex: 1; margin: 0; font-size: 1.15rem; color: var(--brand-900); }
+.gd-dlg-x { width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 6px; background: none; color: var(--ink-2); cursor: pointer; }
+.gd-dlg-x:hover { background: var(--brand-50); }
+.gd-dlg-body { flex: 1; overflow: auto; padding: 8px 22px 12px; }
+.gd-dlg-body h3:first-child { margin-top: 10px; }
+.gd-dlg-foot { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; padding: 12px 16px; border-top: 1px solid var(--line); }
+@media (max-width: 760px) {
+  .gd-page { display: block; }
+  .gd-toc { display: none; }
+  .gd-toc-m { display: block; margin: 0 0 16px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+  .gd-toc-m summary { min-height: 44px; display: flex; align-items: center; padding: 0 14px; font-weight: 600; cursor: pointer; }
+  .gd-toc-m ol { padding: 0 6px 8px; max-height: 60vh; overflow: auto; }
+  .gd-toc-m a { padding: 9px 10px; }
+  .gd-doc h1 { font-size: 1.3rem; }
+  .gd-doc h2, .gd-doc h3 { scroll-margin-top: 72px; }
+  .gd-dlg { width: 100vw; max-width: 100vw; max-height: 88vh; margin: auto 0 0; border-radius: 12px 12px 0 0; }
+  .gd-dlg-foot .btn { flex: 1; }
+}

@@ -68,7 +68,7 @@ Thanh trên cùng của mọi trang:
 
 - **Bên trái**: tên trang và phạm vi của bạn. Khi đang mở một biên bản, chỗ này hiện loại biên bản, đơn vị, ngày thí nghiệm và nhãn trạng thái lưu: **Đã lưu 10:42** (xanh), **Có thay đổi chưa lưu** (vàng), **Đang lưu…**.
 - **Đang nhập**: số biên bản nháp trong phạm vi của bạn. Bấm vào để xem từng biên bản (đơn vị, số dụng cụ đã nhập kết quả, lần cập nhật cuối, người lập) và mở lại để nhập tiếp.
-- **Nút ?**: mở mục hướng dẫn của trang đang xem, hướng dẫn đầy đủ, quy trình ban hành và câu hỏi thường gặp.
+- **Nút ?**: mở mục hướng dẫn của trang đang xem, quy trình ban hành hoặc câu hỏi thường gặp trong một khung ngay trên trang (không rời trang, dữ liệu đang nhập giữ nguyên); **Hướng dẫn sử dụng đầy đủ** mở trang hướng dẫn trong phần mềm, có mục lục bên trái (trên điện thoại là nút **Mục lục** gập lại), bấm mục nào thì tới ngay mục đó.
 - **Thẻ tài khoản** (chữ viết tắt tên, chấm xanh là đang kết nối): bấm vào để xem email, vai trò, đơn vị, phạm vi, thời gian còn lại của phiên đăng nhập và nút **Đăng xuất**.
 
 ![Thanh header: danh sách biên bản đang nhập](img/18-header-dang-nhap.png)

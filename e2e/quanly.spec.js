@@ -94,7 +94,15 @@ test('Tổng quan lọc theo đơn vị và xuất Excel', async ({ page }) => {
   await expect(page.locator('#tb-pop-user')).toContainText('admin@example.com');
   await page.getByRole('button', { name: 'Hướng dẫn sử dụng' }).click();
   await expect(page.locator('#tb-pop-user')).toBeHidden();
-  await expect(page.getByRole('link', { name: 'Hướng dẫn sử dụng đầy đủ' })).toHaveAttribute('href', /HUONG_DAN_SU_DUNG\.md$/);
+  await expect(page.getByRole('link', { name: 'Hướng dẫn sử dụng đầy đủ' })).toHaveAttribute('href', '#/huong-dan');
+  // Hướng dẫn của trang đang mở hiện ngay trong app, không rời trang.
+  await page.locator('#tb-pop-help .tb-link-ctx').click();
+  await expect(page.locator('.gd-dlg')).toBeVisible();
+  await expect(page.locator('.gd-dlg h2')).toHaveText('Tổng quan và thống kê');
+  await expect(page.locator('.gd-dlg img').first()).toBeVisible();
+  await page.locator('.gd-dlg').getByRole('button', { name: 'Đóng', exact: true }).click();
+  await expect(page.locator('.gd-dlg')).toBeHidden();
+  await expect(page.locator('.kpi-total .kpi-value')).toHaveText('6');
   await page.keyboard.press('Escape');
   await page.locator('select[name="donVi"]').selectOption('ĐZKN');
   await expect(page.locator('.kpi-total .kpi-value')).toHaveText('2');

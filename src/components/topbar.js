@@ -7,17 +7,16 @@ import { getBienBanList, getDanhMuc, onBienBanChange } from '../shared.js';
 import { version as APP_VERSION } from '../../package.json';
 import { sloganBar } from './slogan.js';
 
-export const GUIDE_URL = 'https://github.com/quantrong77/ql-dcat/blob/main/docs/HUONG_DAN_SU_DUNG.md';
+import { GUIDE_HASH, guideLink } from './guide.js';
+import { slugify as guideAnchor } from '../util/markdown.js';
 
-/** Neo của một tiêu đề Markdown trên GitHub: chữ thường, bỏ dấu câu, khoảng trắng thành "-". */
-export function guideAnchor(heading) {
-  return String(heading).trim().toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s_-]/gu, '').replace(/\s/g, '-');
-}
-export const guideLink = (heading) => (heading ? `${GUIDE_URL}#${encodeURIComponent(guideAnchor(heading))}` : GUIDE_URL);
+export { guideAnchor, guideLink };
+/** Hướng dẫn sử dụng nằm ngay trong phần mềm (trang #/huong-dan). */
+export const GUIDE_URL = GUIDE_HASH;
 
 export const PAGE_TITLES = {
   dashboard: 'Tổng quan', thietbi: 'Thiết bị', kehoach: 'Kế hoạch', banhanh: 'Ban hành', napbienban: 'Nạp biên bản cũ',
-  hientruong: 'Hiện trường', tracuu: 'Tra cứu biên bản', tieuchuan: 'Tra cứu tiêu chuẩn', quantri: 'Quản trị', gioithieu: 'Giới thiệu', them: 'Thêm', notfound: 'Không tìm thấy trang'
+  hientruong: 'Hiện trường', tracuu: 'Tra cứu biên bản', tieuchuan: 'Tra cứu tiêu chuẩn', quantri: 'Quản trị', gioithieu: 'Giới thiệu', huongdan: 'Hướng dẫn sử dụng', them: 'Thêm', notfound: 'Không tìm thấy trang'
 };
 
 /** Mục hướng dẫn theo trang: [tiêu đề mục trong HUONG_DAN_SU_DUNG.md, mô tả ngắn]. */
@@ -120,11 +119,11 @@ export function renderTopbar(route, user = {}, nav = '') {
     </section>
     <section class="tb-pop tb-pop-help" id="tb-pop-help" data-pop="help" aria-label="Hướng dẫn sử dụng" hidden>
       ${help ? `<p class="tb-pop-label">Trang đang mở</p>
-      <a class="tb-link tb-link-ctx" href="${esc(guideLink(help[0]))}" target="_blank" rel="noopener"><strong>${esc(help[0].replace(/^[\d.]+\s*/, ''))}</strong><span>${esc(help[1])}</span></a>
+      <a class="tb-link tb-link-ctx" href="${esc(guideLink(help[0]))}" data-guide="${esc(help[0])}"><strong>${esc(help[0].replace(/^[\d.]+\s*/, ''))}</strong><span>${esc(help[1])}</span></a>
       <hr>` : ''}
-      <a class="tb-link" href="${esc(GUIDE_URL)}" target="_blank" rel="noopener">Hướng dẫn sử dụng đầy đủ</a>
-      <a class="tb-link" href="${esc(guideLink('6. Ban hành biên bản'))}" target="_blank" rel="noopener">Quy trình ban hành một biên bản</a>
-      <a class="tb-link" href="${esc(guideLink('10. Câu hỏi thường gặp'))}" target="_blank" rel="noopener">Câu hỏi thường gặp</a>
+      <a class="tb-link" href="${esc(GUIDE_URL)}">Hướng dẫn sử dụng đầy đủ</a>
+      <a class="tb-link" href="${esc(guideLink('6. Ban hành biên bản'))}" data-guide="6. Ban hành biên bản">Quy trình ban hành một biên bản</a>
+      <a class="tb-link" href="${esc(guideLink('10. Câu hỏi thường gặp'))}" data-guide="10. Câu hỏi thường gặp">Câu hỏi thường gặp</a>
       <p class="tb-pop-note">Phiên bản ${esc(APP_VERSION)} · Cần hỗ trợ: liên hệ Quản trị</p>
     </section>
     <section class="tb-pop tb-pop-user" id="tb-pop-user" data-pop="user" aria-label="Tài khoản" hidden>

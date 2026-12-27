@@ -26,11 +26,13 @@ import * as quantri from './pages/quantri.js';
 import * as tieuchuan from './pages/tieuchuan.js';
 import * as gioithieu from './pages/gioithieu.js';
 import * as them from './pages/them.js';
+import * as huongdan from './pages/huongdan.js';
+import { initGuideLinks } from './components/guide.js';
 import { closeFilterSheet, initFilterSheet } from './components/mobile.js';
 import * as notfound from './pages/notfound.js';
 import { renderFooter } from './components/footer.js';
 
-const PAGES = { dashboard, thietbi, kehoach, banhanh, hientruong, napbienban, tracuu, tieuchuan, quantri, gioithieu, them, notfound };
+const PAGES = { dashboard, thietbi, kehoach, banhanh, hientruong, napbienban, tracuu, tieuchuan, quantri, gioithieu, them, huongdan, notfound };
 const app = document.querySelector('#app');
 let renderSeq = 0;
 
@@ -133,3 +135,4 @@ renderRoute();
 ensureIconDefs();
 initBackToTop();
 initFilterSheet();
+initGuideLinks();

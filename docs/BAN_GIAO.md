@@ -198,4 +198,4 @@ Quy tắc khi sửa mã:
 | `backend/Catalog.js`, `Issue.js`, `Plan.js`, `OldBB.js`, `Report.js`, `Docs.js`, `Admin.js`, `Import.js`, `Standard.js`, `Account.js` | Nghiệp vụ theo nhóm (`Account.js`: đăng ký tài khoản, bảng `YeuCauTK`, thao tác `taikhoan.*` chỉ cần token Google, `yeucau.*` cho Quản trị, duyệt = lưu người dùng; `Standard.js`: tiêu chuẩn; `loaidc.save` với `ap_dung_lai` tính lại hạn TN tiếp trong `Catalog.js`) |
 | `scripts/` | Công cụ chuyển dữ liệu Excel/PDF cũ, chèn trường vào mẫu DOCX |
 | `tests/`, `e2e/` | Kiểm thử đơn vị và đầu cuối |
-| `docs/` | Hướng dẫn sử dụng, tài liệu này, ảnh minh họa. Nút ? trên header mở `docs/HUONG_DAN_SU_DUNG.md` trên GitHub (`GUIDE_URL` trong `topbar.js`); đổi tên kho hoặc tên mục thì sửa theo |
+| `docs/` | Hướng dẫn sử dụng, tài liệu này, ảnh minh họa. Hướng dẫn hiển thị ngay trong app ở trang `#/huong-dan` (`src/pages/huongdan.js`, khung xem nhanh trong `src/components/guide.js`): nội dung đọc từ `docs/HUONG_DAN_SU_DUNG.md` và ảnh `docs/img` lúc build, nên sửa file .md rồi build lại là app cập nhật. Đổi tên mục thì sửa `PAGE_HELP` trong `topbar.js` (bài kiểm tra `tests/markdown.test.js` báo nếu mục không còn) |

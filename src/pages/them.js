@@ -16,7 +16,7 @@ export function moreItems(user = {}) {
     { href: '#/ban-hanh', icon: menuIcon('banhanh'), title: 'Ban hành biên bản', sub: 'Lập, nhập kết quả, trình ký, nạp biên bản cũ' },
     { href: '#/tieu-chuan', icon: menuIcon('tieuchuan'), title: 'Tiêu chuẩn', sub: 'Tra cứu tiêu chuẩn, chu kỳ thí nghiệm' },
     perms.includes('admin') ? { href: '#/quan-tri', icon: menuIcon('quantri'), title: 'Quản trị', sub: 'Người dùng, phân công, mẫu biên bản' } : null,
-    { href: guideLink(), icon: HELP, title: 'Hướng dẫn sử dụng', sub: 'Mở tài liệu trong thẻ mới', external: true },
+    { href: guideLink(), icon: HELP, title: 'Hướng dẫn sử dụng', sub: 'Cách dùng từng trang, câu hỏi thường gặp' },
     { href: '#/gioi-thieu', icon: INFO, title: 'Giới thiệu', sub: 'Tính năng của phần mềm' }
   ].filter(Boolean);
 }

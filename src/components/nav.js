@@ -14,7 +14,7 @@ const ITEMS = [
   ['them', '#/them', 'Thêm', null, 'narrow']
 ];
 /** Trang nằm trong mục "Thêm" của thanh menu dưới (điện thoại). */
-export const MORE_PAGES = ['banhanh', 'napbienban', 'tieuchuan', 'quantri', 'gioithieu', 'tracuu', 'them'];
+export const MORE_PAGES = ['banhanh', 'napbienban', 'tieuchuan', 'quantri', 'gioithieu', 'huongdan', 'tracuu', 'them'];
 
 // Icon nét 2px, cùng một bộ: chỉ hiện ở thanh menu dưới (điện thoại).
 const PATHS = {

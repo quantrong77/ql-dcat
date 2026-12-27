@@ -24,5 +24,8 @@ export function parseRoute(hash = '') {
   if (path === '/quan-tri') return { name: 'quantri', params: {} };
   if (path === '/gioi-thieu') return { name: 'gioithieu', params: {} };
   if (path === '/them') return { name: 'them', params: {} };
+  if (path === '/huong-dan') return { name: 'huongdan', params: {} };
+  match = path.match(/^\/huong-dan\/([^/]+)$/);
+  if (match) return { name: 'huongdan', params: { muc: safeDecode(match[1]) } };
   return { name: 'notfound', params: {} };
 }

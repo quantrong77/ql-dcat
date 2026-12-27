@@ -11,6 +11,7 @@ const PAGES = [
   ['admin', '#/tieu-chuan', 'Tiêu chuẩn'],
   ['admin', '#/quan-tri', 'Quản trị'],
   ['admin', '#/gioi-thieu', 'Giới thiệu'],
+  ['admin', '#/huong-dan', 'Hướng dẫn sử dụng'],
   ['ntn', '#/hien-truong', 'Hiện trường']
 ];
 
@@ -28,7 +29,9 @@ for (const theme of ['co_dien', 'tem']) {
     for (const [user, hash, name] of PAGES) {
       if (user !== who) { await openAs(page, sim, user, hash); who = user; } else { await page.goto('/' + hash); }
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-      await expect(page.locator('#page-content')).not.toContainText('Đang tải', { timeout: 10_000 });
+      // Nội dung hướng dẫn có chữ "Đang tải", nên trang này chờ bài viết hiện ra.
+      if (hash === '#/huong-dan') await expect(page.locator('.gd-doc h1')).toBeVisible({ timeout: 10_000 });
+      else await expect(page.locator('#page-content')).not.toContainText('Đang tải', { timeout: 10_000 });
       await page.waitForTimeout(300);
       found.push(...report(await scan(page)).map((x) => `${name}: ${x}`));
     }

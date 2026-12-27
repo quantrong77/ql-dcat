@@ -12,6 +12,8 @@ describe('parseRoute', () => {
     ['#/ban-hanh/bb-7', 'banhanh', { id: 'bb-7' }],
     ['#/hien-truong', 'hientruong', {}],
     ['#/tra-cuu/bb-8', 'tracuu', { id: 'bb-8' }],
+    ['#/huong-dan', 'huongdan', {}],
+    ['#/huong-dan/9-qu%E1%BA%A3n-tr%E1%BB%8B', 'huongdan', { muc: '9-quản-trị' }],
     ['#/khong-co', 'notfound', {}]
   ])('%s', (hash, name, params) => expect(parseRoute(hash)).toEqual({ name, params }));
   it('decodes route params', () => expect(parseRoute('#/thiet-bi/Điện%20lực')).toEqual({ name: 'thietbi', params: { donVi: 'Điện lực' } }));
