@@ -7,7 +7,7 @@ const BB = { BBTN_GUB: 'BBTN găng, ủng, bút', BBTN_THAM: 'BBTN thảm', BBTN
 const e = escapeHtml;
 export function renderCatalog(data = {}, editing = null) {
   const sections = [
-    ['donViQl','Đơn vị quản lý','Đơn vị quản lý','Mã','Tên','Trực thuộc','Email nhận cảnh báo','Trạng thái', (x)=>`${e(GROUP[x.truc_thuoc]||x.truc_thuoc||'')} · ${e(x.emails||'')}`],
+    ['donViQl','Đơn vị quản lý','Đơn vị quản lý','Mã','Tên','Trực thuộc','Email nhận cảnh báo','Trạng thái'],
     ['donViTn','Đơn vị thí nghiệm','Đơn vị thí nghiệm','Mã','Tên','Trạng thái'],
     ['loaiDc','Loại dụng cụ','Loại dụng cụ','Mã','Tên','Chu kỳ (tháng)','Mẫu biên bản','Trạng thái']
   ];
