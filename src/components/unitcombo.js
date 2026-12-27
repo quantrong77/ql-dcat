@@ -65,7 +65,7 @@ export function bindUnitCombo(root, getUnits) {
     const o = opts();
     active = !o.length || (i < 0 && !wrap) ? -1 : (i + o.length) % o.length;
     o.forEach((x, k) => x.classList.toggle('ucb-active', k === active));
-    if (active >= 0) { input.setAttribute('aria-activedescendant', o[active].id); o[active].scrollIntoView({ block: 'nearest' }); }
+    if (active >= 0) { input.setAttribute('aria-activedescendant', o[active].id); o[active].scrollIntoView?.({ block: 'nearest' }); }
     else input.removeAttribute('aria-activedescendant');
   }
   function paint() {
