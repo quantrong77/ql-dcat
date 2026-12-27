@@ -49,7 +49,7 @@ function accountMail_(to, subject, lines) {
     var url = (typeof planConfig_ === 'function' ? planConfig_().app_url : '') || '';
     var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
     var html = lines.map(function (l) { return '<p>' + esc(l) + '</p>'; }).join('') + (url ? '<p><a href="' + esc(url) + '">Mở phần mềm</a></p>' : '');
-    MailApp.sendEmail({ to: to, subject: subject, htmlBody: html, name: 'Quản lý đăng ký thí nghiệm định kỳ DCAT' });
+    MailApp.sendEmail({ to: to, subject: subject, htmlBody: html, name: 'Quản lý, đăng ký thí nghiệm định kỳ DCAT' });
   } catch (err) {
     console.error('Không gửi được email đăng ký tài khoản: ' + err);
   }
@@ -145,7 +145,7 @@ function accountApproved_(email, user, roles) {
   dbUpdate('YeuCauTK', 'email', old.email, { trang_thai: 'da_duyet', nguoi_duyet: cell_('', user.email), ngay_duyet: new Date() });
   logAction_(user, 'taikhoan.approve', email, roles);
   accountMail_(email, '[DCAT] Tài khoản đã được duyệt', [
-    'Tài khoản ' + email + ' đã được cấp quyền sử dụng phần mềm Quản lý đăng ký thí nghiệm định kỳ DCAT.',
+    'Tài khoản ' + email + ' đã được cấp quyền sử dụng phần mềm Quản lý, đăng ký thí nghiệm định kỳ DCAT.',
     'Mở phần mềm, bấm Đăng nhập bằng Google và chọn đúng email này.'
   ]);
   return true;

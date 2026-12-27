@@ -274,7 +274,7 @@ function reminderHtml_(m, loaiMap, today, appUrl) {
       '<table cellpadding="6" style="border-collapse:collapse" border="1"><tr style="background:#f3f6fa"><th>Mã hiệu</th><th>Loại</th><th>TN gần nhất</th><th>Hạn TN</th><th>Tình trạng</th></tr>' + rows + '</table>' : '') +
     (dk ? '<p>Đơn vị chưa đăng ký số lượng dụng cụ cho đợt thí nghiệm:</p><ul>' + dk + '</ul>' : '') +
     (appUrl ? '<p>Xem chi tiết và đăng ký trên phần mềm: <a href="' + e(appUrl) + '#/ke-hoach">' + e(appUrl) + '</a></p>' : '') +
-    '<p style="color:#5b6b7f">Email tự động từ phần mềm Quản lý đăng ký thí nghiệm định kỳ DCAT. Đổi danh sách nhận tại Quản trị → Danh mục → Đơn vị quản lý.</p></div>';
+    '<p style="color:#5b6b7f">Email tự động từ phần mềm Quản lý, đăng ký thí nghiệm định kỳ DCAT. Đổi danh sách nhận tại Quản trị → Danh mục → Đơn vị quản lý.</p></div>';
 }
 
 function buildReminders_(today) {
@@ -294,7 +294,7 @@ function sendDueReminders() {
   var loai = loaiMap_();
   var sent = 0;
   b.list.forEach(function (m) {
-    MailApp.sendEmail({ to: m.to.join(','), subject: m.subject, htmlBody: reminderHtml_(m, loai, today, b.cfg.app_url), name: 'Quản lý đăng ký thí nghiệm định kỳ DCAT' });
+    MailApp.sendEmail({ to: m.to.join(','), subject: m.subject, htmlBody: reminderHtml_(m, loai, today, b.cfg.app_url), name: 'Quản lý, đăng ký thí nghiệm định kỳ DCAT' });
     sent++;
   });
   logAction_({ email: 'trigger' }, 'remind.send', today, sent + ' email');

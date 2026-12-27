@@ -1,17 +1,24 @@
 /* Tăng tốc đọc:
  * - Trong một yêu cầu: mở bảng tính một lần, mỗi sheet chỉ đọc một lần (ghi xong thì đọc lại).
- * - Giữa các yêu cầu: các sheet nhỏ, ít đổi (người dùng, phân công, danh mục, cấu hình, đợt) được giữ trong
- *   CacheService DB_CACHE_TTL_ giây; ghi qua phần mềm thì xóa ngay. Sửa tay trên Google Sheets thì chậm tối đa
- *   chừng ấy giây mới thấy, hoặc bấm Đồng bộ danh mục (admin.sync) để xóa ngay.
+ * - Giữa các yêu cầu: các sheet trong DB_CACHED_ được giữ trong CacheService (số giây ghi kèm). Sheet lớn
+ *   (dụng cụ, biên bản…) được chia thành nhiều mẩu vì mỗi mục CacheService tối đa 100 KB.
+ *   Ghi qua phần mềm thì xóa ngay. Sửa tay trên Google Sheets thì chậm tối đa chừng ấy giây mới thấy,
+ *   hoặc bấm Đồng bộ danh mục (admin.sync) để xóa ngay.
+ * - Mỗi sheet có số "thế hệ" trong bộ nhớ tạm: xóa bản tạm thì đổi thế hệ; yêu cầu đọc sheet trước khi có
+ *   thao tác ghi sẽ không lưu đè bản cũ vào bộ nhớ tạm.
  * Ghi luôn đọc thẳng từ sheet trong khóa, không dùng bản tạm. */
-var DB_MEMO_ = { ss: null, sheets: {}, values: {} };
-var DB_CACHED_ = { Users: 1, PhanCong: 1, DonViQL: 1, DonViTN: 1, LoaiDC: 1, CauHinh: 1, DotTN: 1 };
-var DB_CACHE_TTL_ = 180;
-var DB_CACHE_MAX_ = 95000;
+var DB_MEMO_ = { ss: null, sheets: {}, values: {}, gens: {} };
+var DB_CACHED_ = {
+  Users: 180, PhanCong: 180, DonViQL: 180, DonViTN: 180, LoaiDC: 180, CauHinh: 180, DotTN: 180,
+  DungCu: 600, BienBan: 600, KetQua: 600, GiayCN: 600, DangKy: 600, DangKyDC: 600, BienDong: 600, DeXuat: 600, TieuChuan: 600, Template: 600
+};
+/** Ký tự mỗi mẩu: chữ tiếng Việt tới 3 byte, 30 000 ký tự vẫn dưới giới hạn 100 KB. */
+var DB_CHUNK_ = 30000;
+var DB_CHUNKS_MAX_ = 60;
 
 /** Gọi đầu mỗi yêu cầu (dispatch_) để không mang dữ liệu cũ sang yêu cầu sau. */
 function dbResetMemo_() {
-  DB_MEMO_ = { ss: null, sheets: {}, values: {} };
+  DB_MEMO_ = { ss: null, sheets: {}, values: {}, gens: {} };
 }
 
 function dbSpreadsheet_() {
@@ -46,30 +53,71 @@ function dbPack_(values) {
 function dbUnpack_(text) {
   return JSON.parse(text).map(function (row) { return row.map(function (v) { return v && typeof v === 'object' && typeof v.$d === 'number' ? new Date(v.$d) : v; }); });
 }
-function dbCacheKey_(name) { return 'db1_' + name; }
+function dbCacheKey_(name) { return 'db2_' + name; }
+function dbGenKey_(name) { return 'db2g_' + name; }
+function dbToken_() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+
+/** Đọc bản tạm: mục chính { t, n } trỏ tới n mẩu khóa db2_<sheet>_<t>_<i>. Thiếu mẩu nào thì coi như không có. */
+function dbCacheGet_(cache, name) {
+  var meta = cache.get(dbCacheKey_(name));
+  if (!meta) return null;
+  try {
+    var m = JSON.parse(meta);
+    var keys = [];
+    for (var i = 0; i < m.n; i++) keys.push(dbCacheKey_(name) + '_' + m.t + '_' + i);
+    var got = cache.getAll(keys);
+    var parts = [];
+    for (var j = 0; j < keys.length; j++) { if (typeof got[keys[j]] !== 'string') return null; parts.push(got[keys[j]]); }
+    return dbUnpack_(parts.join(''));
+  } catch (e) { return null; }
+}
+
+/** Lưu bản tạm theo mẩu; ghi mục chính sau cùng nên người đọc không thấy bản lưu dở. */
+function dbCachePut_(cache, name, values, gen) {
+  var packed = dbPack_(values);
+  var n = Math.ceil(packed.length / DB_CHUNK_) || 1;
+  if (n > DB_CHUNKS_MAX_) return false;
+  // Có thao tác ghi trong lúc đọc sheet (thế hệ đã đổi): không lưu dữ liệu có thể đã cũ.
+  if ((cache.get(dbGenKey_(name)) || '') !== gen) return false;
+  var t = dbToken_();
+  var ttl = DB_CACHED_[name];
+  var items = {};
+  for (var i = 0; i < n; i++) items[dbCacheKey_(name) + '_' + t + '_' + i] = packed.slice(i * DB_CHUNK_, (i + 1) * DB_CHUNK_);
+  cache.putAll(items, ttl + 60);
+  cache.put(dbCacheKey_(name), JSON.stringify({ t: t, n: n }), ttl);
+  return true;
+}
 
 /** Xóa bản tạm của sheet sau khi ghi (hoặc mọi sheet khi không nêu tên). */
 function dbInvalidate_(name) {
   var names = name ? [name] : Object.keys(DB_CACHED_);
   names.forEach(function (n) { delete DB_MEMO_.values[n]; });
-  var keys = names.filter(function (n) { return DB_CACHED_[n]; }).map(dbCacheKey_);
-  if (keys.length) { try { CacheService.getScriptCache().removeAll(keys); } catch (e) { /* bản tạm tự hết hạn */ } }
+  var cachedNames = names.filter(function (n) { return DB_CACHED_[n]; });
+  if (!cachedNames.length) return;
+  try {
+    var cache = CacheService.getScriptCache();
+    cache.removeAll(cachedNames.map(dbCacheKey_));
+    var gens = {};
+    cachedNames.forEach(function (n) { gens[dbGenKey_(n)] = dbToken_(); });
+    cache.putAll(gens, 21600);
+  } catch (e) { /* bản tạm tự hết hạn */ }
 }
 
 function dbValues_(name, fresh) {
   if (!fresh && DB_MEMO_.values[name]) return DB_MEMO_.values[name];
   var values = null;
-  var cache = !fresh && DB_CACHED_[name] ? CacheService.getScriptCache() : null;
-  if (cache) {
-    var hit = cache.get(dbCacheKey_(name));
-    if (hit) { try { values = dbUnpack_(hit); } catch (e) { values = null; } }
+  var cache = null;
+  var gen = '';
+  if (DB_CACHED_[name]) {
+    try { cache = CacheService.getScriptCache(); } catch (e) { cache = null; }
   }
+  if (cache && !fresh) values = dbCacheGet_(cache, name);
   if (!values) {
+    // Đọc để ghi (fresh) thì không lưu tạm: ghi xong bản tạm cũng bị xóa.
+    if (cache && fresh) cache = null;
+    if (cache) { try { gen = cache.get(dbGenKey_(name)) || ''; } catch (e) { cache = null; } }
     values = dbSheet_(name).getDataRange().getValues();
-    if (DB_CACHED_[name]) {
-      var packed = dbPack_(values);
-      try { if (packed.length < DB_CACHE_MAX_) CacheService.getScriptCache().put(dbCacheKey_(name), packed, DB_CACHE_TTL_); } catch (e) { /* không lưu tạm được thì thôi */ }
-    }
+    if (cache) { try { dbCachePut_(cache, name, values, gen); } catch (e) { /* không lưu tạm được thì thôi */ } }
   }
   DB_MEMO_.values[name] = values;
   return values;
@@ -202,4 +250,4 @@ function dbFind(name, pred) {
   return dbAll(name).filter(pred);
 }
 
-if (typeof module !== 'undefined') module.exports = { dbResetMemo_: dbResetMemo_, dbUpsertMany: dbUpsertMany, dbReplaceWhere: dbReplaceWhere, dbAll: dbAll, dbInsert: dbInsert, dbUpdate: dbUpdate, dbFind: dbFind };
+if (typeof module !== 'undefined') module.exports = { dbCacheGet_: dbCacheGet_, dbCachePut_: dbCachePut_, dbInvalidate_: dbInvalidate_, dbValues_: dbValues_, DB_CACHED_: DB_CACHED_, dbResetMemo_: dbResetMemo_, dbUpsertMany: dbUpsertMany, dbReplaceWhere: dbReplaceWhere, dbAll: dbAll, dbInsert: dbInsert, dbUpdate: dbUpdate, dbFind: dbFind };

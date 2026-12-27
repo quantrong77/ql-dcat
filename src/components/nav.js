@@ -44,5 +44,5 @@ export function renderNav(active, user = null) {
       return `<a href="${href}"${cls ? ` class="${cls}"` : ''}${active === name ? ' aria-current="page"' : ''}>${name === 'them' && !isTem() ? MORE_ICON : menuIcon(name)}<span>${label}</span></a>`;
     })
     .join('');
-  return `<aside class="sidebar"><a class="brand" href="#/">${LOGO}<span>Quản lý đăng ký<br><span class="brand-l2">thí nghiệm định kỳ DCAT</span></span></a><nav class="nav" aria-label="Điều hướng chính">${links}</nav></aside>`;
+  return `<aside class="sidebar"><a class="brand" href="#/">${LOGO}<span>Quản lý, đăng ký<br><span class="brand-l2">thí nghiệm định kỳ DCAT</span></span></a><nav class="nav" aria-label="Điều hướng chính">${links}</nav></aside>`;
 }

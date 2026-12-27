@@ -39,7 +39,7 @@ Gắn với quy trình thật của Công ty Truyền tải điện 3: chu kỳ 
 
 ## Brand Commitments
 
-- Tên phần mềm: **Quản lý đăng ký thí nghiệm định kỳ DCAT**. Đơn vị: Trung tâm Sửa chữa, thí nghiệm điện 3; chân trang Công ty Truyền tải điện 3.
+- Tên phần mềm: **Quản lý, đăng ký thí nghiệm định kỳ DCAT**. Đơn vị: Trung tâm Sửa chữa, thí nghiệm điện 3; chân trang Công ty Truyền tải điện 3.
 - Câu khẩu hiệu **"An toàn để phát triển bền vững"** chạy dưới header.
 - Ảnh công nhân điện mặc đủ bảo hộ (ảnh người dùng cung cấp) trên màn đăng nhập.
 - Ý nghĩa màu tình trạng giữ nguyên ở mọi trang: xanh lá đang dùng, vàng sắp đến hạn, cam quá hạn, đỏ không đạt, đỏ sẫm hư hỏng, xám xanh chưa thí nghiệm, xám đã hủy; luôn kèm icon và chữ.

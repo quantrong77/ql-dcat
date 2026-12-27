@@ -101,7 +101,7 @@ export function renderTopbar(route, user = {}, nav = '') {
   const help = PAGE_HELP[route];
   const name = user.ho_ten || user.email || '';
   return `<header class="topbar" data-topbar>
-    <a class="tb-logo" href="#/" aria-label="QL DCAT, Tổng quan">${LOGO}<span class="tb-app" aria-hidden="true">Quản lý đăng ký<br>thí nghiệm định kỳ DCAT</span></a>
+    <a class="tb-logo" href="#/" aria-label="QL DCAT, Tổng quan">${LOGO}<span class="tb-app" aria-hidden="true">Quản lý, đăng ký<br>thí nghiệm định kỳ DCAT</span></a>
     ${nav}
     <div class="tb-ctx" data-tb-ctx data-default>${defaultContext(route, user)}</div>
     <div class="tb-tools">
