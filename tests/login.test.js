@@ -37,7 +37,7 @@ describe('màn đăng nhập', () => {
     const el = document.createElement('div');
     renderLogin(el, () => {});
     expect(el.querySelector('#gsi-button')).not.toBeNull();
-    expect(el.querySelector('.auth-foot').textContent).toContain('quản trị viên');
+    expect(el.querySelector('.auth-foot').textContent).toContain('Vẫn bấm Đăng nhập bằng Google');
   });
   it('màn chưa được cấp quyền giữ nút đăng nhập tài khoản khác', () => {
     const el = document.createElement('div');

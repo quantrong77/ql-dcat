@@ -2,6 +2,8 @@ node_modules/
 dist/
 .npm-cache/
 .env
+.env.local
+.env.*.local
 .clasp.json
 backend/Local.js
 migration_*.json
