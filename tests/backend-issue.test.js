@@ -100,3 +100,18 @@ describe('signed copy from D-Office', () => {
     expect(I.driveIdFromUrl('')).toBe('');
   });
 });
+
+describe('giấy chứng nhận', () => {
+  it('trạng thái: đang soạn, chờ số, đã cấp; giấy cũ chưa có số là chờ số', () => {
+    expect([{ so_giay: '5/G', trang_thai: 'soan' }, { trang_thai: 'soan' }, { trang_thai: 'cho_so' }, {}].map(I.giayCnState)).toEqual(['da_cap', 'soan', 'cho_so', 'cho_so']);
+  });
+  it('kiểm tra số và hiệu lực trước khi lưu', () => {
+    const ctx = { ngay_tn: '2026-12-10', admin: false };
+    const ok = { so_giay: '5/G', hieu_luc_den: '2027-12-10' };
+    expect(I.validateGiayCn({}, ok, ctx)).toEqual([]);
+    expect(I.validateGiayCn({}, { ...ok, so_giay: 'x'.repeat(61) }, ctx)).toHaveLength(1);
+    expect(I.validateGiayCn({ so_giay: '5/G' }, { ...ok, so_giay: '' }, ctx)).toEqual(['Chỉ Quản trị được bỏ số của giấy đã ký.']);
+    expect(I.validateGiayCn({ so_giay: '5/G' }, { ...ok, so_giay: '' }, { ...ctx, admin: true })).toEqual([]);
+    expect(I.validateGiayCn({}, { so_giay: '', base64: 'x', hieu_luc_den: '' }, ctx)).toHaveLength(2);
+  });
+});

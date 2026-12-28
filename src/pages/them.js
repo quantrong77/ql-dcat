@@ -14,6 +14,7 @@ export function moreItems(user = {}) {
   const perms = user.perms || [];
   return [
     { href: '#/ban-hanh', icon: menuIcon('banhanh'), title: 'Ban hành biên bản', sub: 'Lập, nhập kết quả, trình ký, nạp biên bản cũ' },
+    { href: '#/giay-cn', icon: menuIcon('banhanh'), title: 'Giấy chứng nhận', sub: 'Giấy kiểm định sào: tìm, ghi số, nạp bản đã ký' },
     { href: '#/tieu-chuan', icon: menuIcon('tieuchuan'), title: 'Tiêu chuẩn', sub: 'Tra cứu tiêu chuẩn, chu kỳ thí nghiệm' },
     perms.includes('admin') ? { href: '#/quan-tri', icon: menuIcon('quantri'), title: 'Quản trị', sub: 'Người dùng, phân công, mẫu biên bản' } : null,
     { href: guideLink(), icon: HELP, title: 'Hướng dẫn sử dụng', sub: 'Cách dùng từng trang, câu hỏi thường gặp' },

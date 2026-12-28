@@ -12,7 +12,7 @@ var SCHEMA = {
   DangKyDC: ['id', 'dot_id', 'don_vi_ql', 'dung_cu_id', 'loai', 'ma_hieu', 'ten', 'hieu_kieu', 'nam_sx', 'so_seri', 'ngay_dk', 'ghi_chu', 'nguoi_nap', 'ngay_nap'],
   BienBan: ['id', 'so_bb', 'loai_bb', 'don_vi_ql', 'dot_id', 'ngay_tn', 'ngay_ban_hanh', 'trang_thai', 'nhiet_do', 'do_am', 'ly_do', 'nguoi_lap', 'file_docx', 'file_pdf', 'nguon', 'ghi_chu', 'ket_luan', 'truong', 'lanh_dao', 'updated_at'],
   KetQua: ['id', 'bien_ban_id', 'dung_cu_id', 'kiem_tra_ngoai', 'r_truoc', 'r_sau', 'dien_ap_thoi_gian', 'dong_ro', 'ket_qua', 'nguyen_nhan'],
-  GiayCN: ['id', 'dung_cu_id', 'bien_ban_id', 'so_giay', 'hieu_luc_den', 'file_docx', 'file_pdf'],
+  GiayCN: ['id', 'dung_cu_id', 'bien_ban_id', 'so_giay', 'hieu_luc_den', 'file_docx', 'file_pdf', 'trang_thai'],
   BienDong: ['id', 'dung_cu_id', 'loai', 'tu_don_vi', 'den_don_vi', 'ngay', 'ghi_chu', 'nguoi_ghi'],
   DeXuat: ['id', 'bien_ban_id', 'nguoi_de_xuat', 'noi_dung', 'trang_thai', 'tra_loi', 'ngay'],
   Template: ['id', 'loai_bb', 'ten', 'file_id', 'active', 'ngay_nap'],

@@ -15,7 +15,7 @@ export { guideAnchor, guideLink };
 export const GUIDE_URL = GUIDE_HASH;
 
 export const PAGE_TITLES = {
-  dashboard: 'Tổng quan', thietbi: 'Thiết bị', kehoach: 'Kế hoạch', banhanh: 'Ban hành', napbienban: 'Nạp biên bản cũ',
+  dashboard: 'Tổng quan', thietbi: 'Thiết bị', kehoach: 'Kế hoạch', banhanh: 'Ban hành', napbienban: 'Nạp biên bản cũ', giaycn: 'Giấy chứng nhận',
   hientruong: 'Hiện trường', tracuu: 'Tra cứu biên bản', tieuchuan: 'Tra cứu tiêu chuẩn', quantri: 'Quản trị', gioithieu: 'Giới thiệu', huongdan: 'Hướng dẫn sử dụng', them: 'Thêm', notfound: 'Không tìm thấy trang'
 };
 
@@ -26,6 +26,7 @@ const PAGE_HELP = {
   kehoach: ['5. Kế hoạch thí nghiệm', 'Dụng cụ đến hạn, đợt thí nghiệm và đăng ký'],
   banhanh: ['6. Ban hành biên bản', 'Lập nháp, nhập kết quả, hoàn tất, nạp PDF đã ký'],
   napbienban: ['6.8. Nạp biên bản cũ', 'Đưa biên bản PDF đã có vào phần mềm'],
+  giaycn: ['6.6. Giấy chứng nhận kiểm định sào', 'Cấp, ghi số, nạp bản đã ký, cấp lại, xóa'],
   hientruong: ['7. Hiện trường (điện thoại)', 'Nhập kết quả ngay tại nơi thí nghiệm'],
   tracuu: ['6.7. Mã QR và tra cứu', 'Xem biên bản từ mã QR'],
   tieuchuan: ['8. Tra cứu tiêu chuẩn', 'Tiêu chuẩn áp dụng theo từng loại dụng cụ'],

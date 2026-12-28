@@ -24,6 +24,7 @@ import * as kehoach from './pages/kehoach.js';
 import * as banhanh from './pages/banhanh.js';
 import * as hientruong from './pages/hientruong.js';
 import * as napbienban from './pages/napbienban.js';
+import * as giaycn from './pages/giaycn.js';
 import * as tracuu from './pages/tracuu.js';
 import * as quantri from './pages/quantri.js';
 import * as tieuchuan from './pages/tieuchuan.js';
@@ -35,7 +36,7 @@ import { closeFilterSheet, initFilterSheet } from './components/mobile.js';
 import * as notfound from './pages/notfound.js';
 import { renderFooter } from './components/footer.js';
 
-const PAGES = { dashboard, thietbi, kehoach, banhanh, hientruong, napbienban, tracuu, tieuchuan, quantri, gioithieu, them, huongdan, notfound };
+const PAGES = { dashboard, thietbi, kehoach, banhanh, hientruong, napbienban, giaycn, tracuu, tieuchuan, quantri, gioithieu, them, huongdan, notfound };
 const app = document.querySelector('#app');
 let renderSeq = 0;
 
@@ -110,7 +111,7 @@ async function renderRoute(notice = '') {
   let page = PAGES[route.name] || notfound;
   const allowed = !page.perm || hasPerm(page.perm);
   const user = getUser();
-  app.innerHTML = `<div class="shell"><div class="main-col">${renderTopbar(route.name, user, renderNav(route.name === 'napbienban' ? 'banhanh' : route.name, user))}<main class="content"><section class="page" id="page-content"></section></main>${renderFooter()}</div></div>`;
+  app.innerHTML = `<div class="shell"><div class="main-col">${renderTopbar(route.name, user, renderNav(['napbienban', 'giaycn'].includes(route.name) ? 'banhanh' : route.name, user))}<main class="content"><section class="page" id="page-content"></section></main>${renderFooter()}</div></div>`;
   bindTopbar(app, { route: route.name, user, call: quietCall });
   const target = app.querySelector('#page-content');
   if (!allowed) {

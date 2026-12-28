@@ -10,13 +10,13 @@ export const STALE_MS = 10 * 60_000;
 
 /** Lệnh đọc được nhớ (theo lệnh + tham số). */
 const READS = new Set([
-  'danhmuc.get', 'danhmuc.all', 'dungcu.list', 'bienban.list', 'kehoach.due', 'thongke.data', 'dot.list',
+  'danhmuc.get', 'danhmuc.all', 'dungcu.list', 'bienban.list', 'giaycn.list', 'kehoach.due', 'thongke.data', 'dot.list',
   'tieuchuan.list', 'users.list', 'phancong.list', 'yeucau.list', 'cauhinh.get', 'template.list'
 ]);
 /** Lệnh đọc khác: không nhớ, cũng không làm mất bản nhớ. */
 const PASS = new Set(['me', 'ping', 'bienban.get', 'dungcu.detail', 'dungcu.gop.xem', 'template.get', 'bienban.pdf', 'doc.toPdf', 'tieuchuan.file', 'admin.stats', 'biendong.list', 'dangky.get', 'taikhoan.trangthai']);
 /** Ghi biên bản xong thì header phải đếm lại số "Đang nhập". */
-const CHANGES_BIENBAN = /^(bienban\.(save|delete|issue|signed|import|dontrung)|dexuat\.(save|reply)|giaycn\.issue)$/;
+const CHANGES_BIENBAN = /^(bienban\.(save|delete|issue|signed|import|dontrung)|dexuat\.(save|reply)|giaycn\.(issue|trangthai|reissue|save|delete))$/;
 
 const cache = new Map();
 const bbListeners = new Set();

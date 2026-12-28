@@ -10,7 +10,7 @@ import {
 } from '../docgen/index.js';
 import { openDocPreview } from '../components/docpreview.js';
 import { skeleton } from '../components/skeleton.js';
-import { capGiayMarkup, capGiayNotice, certCandidates, runCapGiay } from './capgiay.js';
+import { CERT_STATUS, certCandidates, certStatus } from './capgiay.js';
 import { duplicateGroups } from '../import/oldbb.js';
 import { bindUnitCombo, filterUnits, unitComboMarkup } from '../components/unitcombo.js';
 import { defaultDienAp, judgeLeak, ketLuanMismatch, ketLuanOptions, leakHint, nextTestDate, rulesOf } from '../report/mucthu.js';
@@ -152,8 +152,8 @@ function listMarkup(state, user, opts) {
     ${(user.perms || []).includes('bbtn.write') && !opts.onlyDraft ? '<a class="btn btn-secondary" href="#/nap-bien-ban">Nạp biên bản cũ (DOCX/PDF)</a>' : ''}
     ${dups && !opts.onlyDraft ? `<a class="btn btn-secondary" href="#/nap-bien-ban">Dọn ${dups} biên bản trùng số</a>` : ''}
     ${pending.length ? `<button class="btn btn-secondary" type="button" data-act="bulk-signed">Lấy số, ngày D-Office cho ${pending.length} biên bản chờ ký</button>` : ''}
-    ${certs.length && !state.bulk ? `<button class="btn btn-secondary" type="button" data-act="cg-open">Cấp giấy chứng nhận cho ${certs.length} BBKĐ đã có số</button>` : ''}
-    ${certs.length && state.bulk ? capGiayMarkup(certs, state.bulk, (ma) => unitName(state.danhMuc, ma)) : ''}
+    ${opts.onlyDraft ? '' : '<a class="btn btn-secondary" href="#/giay-cn">Giấy chứng nhận sào</a>'}
+    ${certs.length ? `<a class="btn btn-secondary" href="#/cap-giay">Cấp giấy chứng nhận: ${certs.length} BBKĐ còn thiếu giấy</a>` : ''}
     <div data-new></div>
     <div class="tool-filters bb-filters"><p class="bb-count" aria-hidden="true">${rows.length} biên bản</p>${filterButton(activeCount(state.filters, ['trang_thai', 'loai_bb', 'don_vi_ql']))}${filterSheet(`
       ${sel('trang_thai', Object.entries(BB_STATE), 'Trạng thái')}
@@ -286,8 +286,8 @@ function issuedMarkup(state, user) {
   const certRows = passing.map((it) => {
     const g = certs.find((c) => c.dung_cu_id === it.dung_cu_id);
     const drive = g ? [link(g.file_docx, 'DOCX trên Drive'), link(g.file_pdf, 'PDF trên Drive')].filter(Boolean).join(' · ') : '';
-    return `<li><strong>${esc(it.ma_hieu)}</strong> · ${g ? `đã cấp, hiệu lực đến ${fmtDate(g.hieu_luc_den)}` : 'chưa cấp'}
-      ${bb.so_bb ? `<button class="btn btn-secondary btn-sm" type="button" data-act="cert-local" data-dc="${esc(it.dung_cu_id)}">Lưu DOCX về máy</button>` : ''}${drive ? ' ' + drive : ''}</li>`;
+    return `<li><strong>${esc(it.ma_hieu)}</strong> · ${g ? `${CERT_STATUS[certStatus(g)][0].toLowerCase()}${g.so_giay ? ` số ${esc(g.so_giay)}` : ''}, hiệu lực đến ${fmtDate(g.hieu_luc_den)}` : 'chưa cấp'}
+      ${bb.so_bb ? `<button class="btn btn-secondary btn-sm" type="button" data-act="cert-local" data-dc="${esc(it.dung_cu_id)}">Lưu DOCX về máy</button>` : ''}${drive ? ' ' + drive : ''}${g?.id ? ` <a href="#/giay-cn/${encodeURIComponent(g.id)}">${canCert ? 'Trạng thái, số, cấp lại, xóa' : 'Xem giấy'}</a>` : ''}</li>`;
   }).join('');
   const certList = bb.loai_bb === 'BBKD_SAO' ? `<section><h2>Giấy chứng nhận kiểm định</h2>
     <ul class="bb-certs">${certRows || '<li>Biên bản không có sào đạt.</li>'}</ul>
@@ -392,7 +392,7 @@ export function render(el, params = {}, { user = {}, call } = {}, opts = {}) {
   const state = {
     list: [], danhMuc: {}, filters: { trang_thai: options.onlyDraft ? 'nhap' : '' }, visible: 50, notice: '',
     bb: null, draft: null, dirty: false, picker: false, tools: null, pickQ: '', issue: null, signed: null, busy: false, savedAt: '',
-    compact: isCompact(), active: null, filter: 'all', genOpen: false, sheet: false, quick: null, bulk: null
+    compact: isCompact(), active: null, filter: 'all', genOpen: false, sheet: false, quick: null
   };
   /** Trạng thái lưu: header chung và header gọn của màn nhập trên điện thoại. */
   const saveStatus = (kind, at = '') => {
@@ -717,31 +717,6 @@ export function render(el, params = {}, { user = {}, call } = {}, opts = {}) {
       });
       return;
     }
-    if (act === 'cg-open') {
-      state.bulk = { pick: new Set(certCandidates(state.list, state.danhMuc.loaiDc).filter((x) => x.chon).map((x) => x.id)), busy: false, stop: false };
-      paint();
-      reveal(el.querySelector('.cg-panel'), el.querySelector('#cg-h'));
-      return;
-    }
-    if (act === 'cg-close') { state.bulk = null; paint(); el.querySelector('[data-act="cg-open"]')?.focus(); return; }
-    if (act === 'cg-stop') { state.bulk.stop = true; b.disabled = true; b.textContent = 'Đang dừng…'; return; }
-    if (act === 'cg-run') {
-      run(null, async () => {
-        const bulk = state.bulk;
-        const todo = certCandidates(state.list, state.danhMuc.loaiDc).filter((x) => bulk.pick.has(x.id));
-        bulk.busy = true; bulk.stop = false;
-        setNotice('Đang tải mẫu giấy chứng nhận…'); paint();
-        try {
-          const r = await runCapGiay(todo, { call, progress: setNotice, stopped: () => bulk.stop || !el.isConnected });
-          state.notice = capGiayNotice(r);
-          state.list = await call('bienban.list');
-          state.bulk = r.done === r.total ? null : bulk;
-        } catch (err) { state.notice = err?.message || 'Không cấp được giấy.'; }
-        bulk.busy = false;
-        if (el.isConnected) { paint(); el.querySelector('.tool-notice')?.scrollIntoView?.({ block: 'center' }); }
-      });
-      return;
-    }
     if (act === 'bulk-signed') {
       run(b, async () => {
         const todo = needsSignedInfo(state.list).filter((x) => canWrite(user, x.loai_bb));
@@ -821,12 +796,6 @@ export function render(el, params = {}, { user = {}, call } = {}, opts = {}) {
   el.addEventListener('mf-clear', () => { state.filters = { trang_thai: options.onlyDraft ? 'nhap' : '' }; state.visible = 50; paint(); });
   el.addEventListener('change', (e) => {
     const t = e.target;
-    if (t.name === 'cap_giay' && state.bulk) {
-      if (t.checked) state.bulk.pick.add(t.value); else state.bulk.pick.delete(t.value);
-      paint();
-      el.querySelector(`[name="cap_giay"][value="${CSS.escape(t.value)}"]`)?.focus();
-      return;
-    }
     if (t.matches('[data-signed-file]') && t.files?.[0]) {
       const file = t.files[0];
       run(null, async () => {

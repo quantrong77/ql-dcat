@@ -157,7 +157,13 @@ function dbRead_(name, retried, forWrite) {
   if (SCHEMA[name].some(function (h) { return headers.indexOf(h) < 0; })) {
     if (retried) throw new Error('Không bổ sung được cột cho sheet ' + name);
     // Schema mới có thêm cột: bổ sung tiêu đề rồi đọc lại.
-    addMissingColumns_(dbSheet_(name), name);
+    // Đọc thường thì phải khóa: hai yêu cầu cùng lúc sẽ thêm trùng cột. Đọc để ghi (forWrite) đã ở trong khóa.
+    var lock = forWrite ? null : LockService.getScriptLock();
+    if (lock) lock.waitLock(20000);
+    try {
+      addMissingColumns_(dbSheet_(name), name);
+      if (typeof SpreadsheetApp.flush === 'function') SpreadsheetApp.flush();
+    } finally { if (lock) lock.releaseLock(); }
     dbInvalidate_(name);
     return dbRead_(name, true, forWrite);
   }

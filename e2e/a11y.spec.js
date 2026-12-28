@@ -8,6 +8,8 @@ const PAGES = [
   ['admin', '#/thiet-bi', 'Thiết bị'],
   ['admin', '#/ke-hoach', 'Kế hoạch'],
   ['admin', '#/ban-hanh', 'Ban hành'],
+  ['admin', '#/giay-cn', 'Giấy chứng nhận'],
+  ['admin', '#/cap-giay', 'Cấp giấy chứng nhận'],
   ['admin', '#/tieu-chuan', 'Tiêu chuẩn'],
   ['admin', '#/quan-tri', 'Quản trị'],
   ['admin', '#/gioi-thieu', 'Giới thiệu'],
@@ -67,7 +69,7 @@ test('giao diện điện thoại không có lỗi trợ năng nghiêm trọng',
   const sim = seededSim();
   const found = [];
   await openAs(page, sim, 'admin', '#/');
-  for (const [hash, name] of [['#/', 'Tổng quan'], ['#/thiet-bi', 'Thiết bị'], ['#/ke-hoach', 'Kế hoạch'], ['#/ban-hanh', 'Ban hành'], ['#/quan-tri', 'Quản trị'], ['#/them', 'Thêm']]) {
+  for (const [hash, name] of [['#/', 'Tổng quan'], ['#/thiet-bi', 'Thiết bị'], ['#/ke-hoach', 'Kế hoạch'], ['#/ban-hanh', 'Ban hành'], ['#/giay-cn', 'Giấy chứng nhận'], ['#/quan-tri', 'Quản trị'], ['#/them', 'Thêm']]) {
     await page.goto('/' + hash);
     await expect(page.locator('#page-content')).not.toContainText('Đang tải', { timeout: 10_000 });
     await page.waitForTimeout(300);

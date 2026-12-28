@@ -1,4 +1,4 @@
-var API_VERSION = '1.36.0';
+var API_VERSION = '1.37.0';
 
 /**
  * Bảng định tuyến. auth:false = không cần đăng nhập; auth:'token' = chỉ cần đăng nhập Google (chưa cần có trong Users,
@@ -49,7 +49,12 @@ function getRoutes_() {
     'bienban.issue': { perm: 'bbtn.write', fn: handleBienBanIssue },
     'bienban.pdf': { perm: 'read', fn: handleBienBanPdf },
     'bienban.signed': { perm: 'bbtn.write', fn: handleBienBanSigned },
+    'giaycn.list': { perm: 'read', fn: handleGiayCnList },
     'giaycn.issue': { perm: 'cnkd.write', fn: handleGiayCnIssue },
+    'giaycn.save': { perm: 'cnkd.write', fn: handleGiayCnSave },
+    'giaycn.trangthai': { perm: 'cnkd.write', fn: handleGiayCnTrangThai },
+    'giaycn.reissue': { perm: 'cnkd.write', fn: handleGiayCnReissue },
+    'giaycn.delete': { perm: 'cnkd.write', fn: handleGiayCnDelete },
     'dexuat.save': { perm: 'dexuat.write', fn: handleDeXuatSave },
     'dexuat.reply': { perm: 'bbtn.write', fn: handleDeXuatReply },
     'kehoach.due': { perm: 'read', fn: handleKeHoachDue },

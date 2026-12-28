@@ -403,6 +403,37 @@ h1 { margin: 0 0 12px; font-size: clamp(1.5rem, 3vw, 2rem); }
 .bb-signed-form [role="alert"] { flex-basis: 100%; color: var(--fail); }
 .btn-sm { padding: 4px 10px; font-size: .875rem; min-height: 32px; }
 .bb-certs li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 6px 0; }
+/* Giấy chứng nhận kiểm định sào */
+/* Hai mục của trang, dạng liên kết */
+.gcn-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 12px 0; border-bottom: 1px solid var(--line); }
+.gcn-tabs a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-bottom: 3px solid transparent; color: var(--ink-2); font-weight: 600; text-decoration: none; }
+.gcn-tabs a[aria-current] { color: var(--brand-700); border-bottom-color: var(--spark); }
+.gcn-over { color: var(--fail); white-space: nowrap; }
+.cg-steps { max-width: 720px; margin: 8px 0; padding-left: 1.4em; }
+.cg-steps li { margin: 2px 0; }
+.cg-state { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.cg-none { color: var(--ink-2); background: var(--brand-50); border: 1px solid var(--line-strong); }
+.cg-act { position: sticky; bottom: 46px; padding: 10px 0; }
+.gcn-page :is(p, td, dd) a { color: var(--brand-700); text-decoration: underline; text-underline-offset: 2px; }
+@media (max-width: 760px) {
+  .cg-table, .cg-table tbody { display: block; min-width: 0; }
+  .cg-table thead { display: none; }
+  .cg-table tr { display: block; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+  .cg-table td { display: block; padding: 4px 0; border: 0; }
+  .cg-act { bottom: calc(64px + env(safe-area-inset-bottom)); }
+}
+.gcn-search { margin: 16px 0 0; }
+.gcn-filters { grid-template-columns: repeat(2, minmax(180px, 320px)); }
+.gcn-total { margin: 0 0 8px; color: var(--muted); }
+.gcn-dl { max-width: 720px; grid-template-columns: minmax(120px, 180px) 1fr; }
+.gcn-form { max-width: 720px; }
+.gcn-form p { margin: 0; }
+.gcn-pdf { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.gcn-pdf [data-pdf-info] { overflow-wrap: anywhere; }
+.gcn-form [role="alert"]:empty { display: none; }
+.gcn-form [role="alert"] { color: var(--fail); }
+.gcn-redo { max-width: 720px; }
+@media (max-width: 760px) { .gcn-total { display: none; } .gcn-search { max-width: none; } }
 /* Kế hoạch thí nghiệm */
 .kh-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin: 12px 0 4px; flex-wrap: wrap; }
 .kh-tabs button { min-height: 44px; padding: 0 16px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--ink-2); font-weight: 600; cursor: pointer; }

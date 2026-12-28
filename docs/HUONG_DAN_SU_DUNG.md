@@ -313,7 +313,25 @@ Nếu PDF đã ký được đặt sẵn trên Drive, bấm **Đọc số, ngày
 
 Với BBKĐ sào đã có số và ngày, kiểm định viên bấm **Cấp … giấy chứng nhận còn thiếu (lưu Drive)** để cấp giấy cho các sào đạt. Mỗi giấy ghi số, ngày của BBKĐ và có mã QR dẫn tới PDF biên bản. Bấm **Lưu DOCX về máy** cho từng giấy, hoặc **Lưu tất cả … giấy về máy (ZIP)**.
 
-**Cấp cho nhiều biên bản cùng lúc:** ở trang Ban hành bấm **Cấp giấy chứng nhận cho … BBKĐ đã có số**. Bỏ chọn biên bản chưa muốn cấp, bấm **Mở PDF** để chắc đó là bản đã ký, rồi bấm **Cấp … giấy chứng nhận** và giữ trang mở đến khi xong. Biên bản mà giấy cấp ra đã hết hiệu lực, hoặc chưa có PDF, không được chọn sẵn. Bấm **Dừng** để ngừng sau giấy đang làm; cấp lại sau thì phần mềm chỉ làm những giấy còn thiếu.
+**Chọn từng biên bản để cấp:** ở trang Ban hành bấm **Giấy chứng nhận sào**, mở mục **Cấp giấy theo BBKĐ**. Danh sách gồm các BBKĐ đã có số, kèm số giấy theo trạng thái. Đánh dấu biên bản cần cấp, bấm **Mở PDF** để chắc đó là bản đã ký, rồi bấm **Cấp … giấy** và giữ trang mở đến khi xong. Mỗi sào đạt có một giấy riêng. Bấm **Dừng** để ngừng sau giấy đang làm; cấp lại sau thì phần mềm chỉ làm những giấy còn thiếu.
+
+| Trạng thái | Ý nghĩa | Chuyển sang bước sau |
+|---|---|---|
+| Đang soạn | Phần mềm đã tạo file, chưa đưa lên D-Office | Ban hành trên D-Office xong, bấm **Chuyển sang chờ số** |
+| Chờ số | Đã ban hành trên D-Office, chưa ghi số vào phần mềm | Ghi số giấy hoặc nạp PDF đã ký |
+| Đã cấp | Đã có số | |
+
+Giấy có từ trước mà chưa có số được xếp vào Chờ số.
+
+**Xem và quản lý giấy đã cấp:** ở trang Ban hành bấm **Giấy chứng nhận sào** (điện thoại: **Thêm → Giấy chứng nhận**). Mục **Danh sách giấy** tìm theo mã sào, số giấy, số biên bản; lọc theo trạng thái, đơn vị. Bấm mã hiệu để mở giấy. Kiểm định viên làm được:
+
+- **Đổi trạng thái:** giấy đang soạn đã ban hành trên D-Office thì chuyển sang chờ số; chuyển nhầm thì trả về đang soạn.
+- **Ghi số và bản đã ký:** bấm **Nạp PDF đã ký**, phần mềm đọc số trên bản ký D-Office; không đọc được thì nhập tay. Kiểm tra rồi bấm **Lưu**. Số trùng với giấy khác cùng năm thì phần mềm hỏi lại.
+- **Sửa ngày hiệu lực:** đổi ngày rồi bấm **Lưu**. Ngày in trên file cũ không tự đổi; cần file mới thì cấp lại.
+- **Cấp lại giấy:** tạo file mới theo thông tin sào, biên bản và mẫu hiện tại. Dùng khi biên bản hoặc thông tin sào đã sửa, khi đổi mẫu, hoặc khi giấy chưa có file trên Drive.
+- **Xóa giấy:** sào trở lại chưa có giấy và cấp mới được. File cũ vẫn còn trên Drive.
+
+Giấy đã có số thì chỉ Quản trị được cấp lại, xóa hoặc bỏ số. Mọi thay đổi được ghi nhật ký.
 
 ### 6.7. Mã QR và tra cứu
 

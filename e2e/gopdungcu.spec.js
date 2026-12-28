@@ -3,7 +3,8 @@ import { test, expect, openAs, seededSim, USERS } from './helpers.js';
 
 function mergeSim() {
   const sim = seededSim();
-  const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
+  // Ngày theo giờ máy, giống trang web (toISOString lệch 1 ngày từ 0 đến 7 giờ sáng).
+  const day = (n) => { const d = new Date(); return new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate() + n)).toISOString().slice(0, 10); };
   const row = (id, ma, truoc, tiep, extra) => ({ id, don_vi_ql: 'ĐZLH', vi_tri: 'Kho thử', ma_hieu: ma, loai: 'THAM', cap_kv: 22, trang_thai: 'dang_dung', ngay_tn_gan_nhat: truoc, ngay_tn_tiep: tiep, ...extra });
   sim.insert('DungCu', [
     row('DC-CU', 'T-CU', day(-900), day(-170), { so_seri: '10/3', nam_sx: '11-2019' }),

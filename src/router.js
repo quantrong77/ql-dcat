@@ -15,6 +15,10 @@ export function parseRoute(hash = '') {
   match = path.match(/^\/ban-hanh\/([^/]+)$/);
   if (match) return { name: 'banhanh', params: { id: safeDecode(match[1]) } };
   if (path === '/nap-bien-ban') return { name: 'napbienban', params: {} };
+  if (path === '/cap-giay') return { name: 'giaycn', params: { cap: true } };
+  if (path === '/giay-cn') return { name: 'giaycn', params: {} };
+  match = path.match(/^\/giay-cn\/([^/]+)$/);
+  if (match) return { name: 'giaycn', params: { id: safeDecode(match[1]) } };
   if (path === '/hien-truong') return { name: 'hientruong', params: {} };
   match = path.match(/^\/tra-cuu\/([^/]+)$/);
   if (match) return { name: 'tracuu', params: { id: safeDecode(match[1]) } };

@@ -165,6 +165,15 @@ function decodeDocx_(b64) {
   return bytes;
 }
 
+/** PDF đã ký gửi từ trình duyệt (base64) → mảng byte; sai định dạng hoặc quá 15 MB thì báo lỗi. */
+function decodePdf_(b64) {
+  var bytes = [];
+  try { bytes = Utilities.base64Decode(String(b64 || '')); } catch (e) { bytes = []; }
+  var head = bytes.length >= 4 ? String.fromCharCode(bytes[0] & 255, bytes[1] & 255, bytes[2] & 255, bytes[3] & 255) : '';
+  if (head !== '%PDF' || bytes.length > 15 * 1024 * 1024) throw appError_('VALIDATION', 'File PDF đã ký không hợp lệ (tối đa 15 MB).');
+  return bytes;
+}
+
 /** Lưu DOCX + PDF vào thư mục; trả link hai file. */
 function saveDocPair_(folderNames, name, bytes) {
   var folder = folderPath_(folderNames);
@@ -305,10 +314,7 @@ function handleBienBanSigned(payload, user) {
   chanTrungSo_({ so_bb: so, ngay_ban_hanh: ngay, ngay_tn: bb.ngay_tn }, bb.id, user);
   var patch = { id: bb.id, so_bb: so, ngay_ban_hanh: ngay, updated_at: new Date().toISOString() };
   if (payload.base64) {
-    var bytes = [];
-    try { bytes = Utilities.base64Decode(String(payload.base64)); } catch (e) { bytes = []; }
-    var head = bytes.length >= 4 ? String.fromCharCode(bytes[0] & 255, bytes[1] & 255, bytes[2] & 255, bytes[3] & 255) : '';
-    if (head !== '%PDF' || bytes.length > 15 * 1024 * 1024) throw appError_('VALIDATION', 'File PDF đã ký không hợp lệ (tối đa 15 MB).');
+    var bytes = decodePdf_(payload.base64);
     var donVi = dbFind('DonViQL', function (d) { return str_(d.ma) === bb.don_vi_ql; })[0] || {};
     var name = safeName_(so.split('/')[0] + ' ' + bb.loai_bb + ' ' + (donVi.ten_viet_tat || bb.don_vi_ql) + ' ' + bb.ngay_tn + ' da ky') + '.pdf';
     patch.file_pdf = folderPath_(['Bien ban', ngay.slice(0, 4)]).createFile(Utilities.newBlob(bytes, 'application/pdf', name)).getUrl();
@@ -318,26 +324,164 @@ function handleBienBanSigned(payload, user) {
   return handleBienBanGet({ id: bb.id }, user);
 }
 
+/* ---------- Giấy chứng nhận kiểm định sào ---------- */
+
+/**
+ * Trạng thái giấy: soan (đang soạn, chưa đưa lên D-Office), cho_so (đã đưa lên D-Office, chờ số), da_cap (có số).
+ * Giấy có từ trước khi có cột trang_thai mà chưa có số thì coi là chờ số.
+ */
+function giayCnState(g) {
+  return str_(g.so_giay) ? 'da_cap' : str_(g.trang_thai) === 'soan' ? 'soan' : 'cho_so';
+}
+
+/** Sào trong BBKĐ được cấp giấy: biên bản đã ban hành, có số, sào đạt. Trả dòng kết quả của sào. */
+function giayCnItem_(bb, dcId) {
+  if (bb.loai_bb !== 'BBKD_SAO' || bb.trang_thai !== 'ban_hanh') throw appError_('VALIDATION', 'Chỉ cấp giấy cho biên bản kiểm định sào đã ban hành.');
+  if (!str_(bb.so_bb)) throw appError_('VALIDATION', 'Biên bản chưa có số D-Office: nạp bản đã ký trước khi cấp giấy.');
+  var item = joinBienBanItems(bb.id, dbAll('KetQua'), dbAll('DungCu')).filter(function (i) { return str_(i.dung_cu_id) === dcId; })[0];
+  if (!item || item.ket_qua !== 'dat') throw appError_('VALIDATION', 'Sào này không đạt hoặc không có trong biên bản.');
+  return item;
+}
+
+/** Lưu DOCX, PDF của giấy vào Drive; trả { hieu_luc_den, file_docx, file_pdf }. */
+function giayCnFiles_(bb, item, payload) {
+  var hieuLuc = str_(payload.hieu_luc_den);
+  if (!isIso_(hieuLuc)) throw appError_('VALIDATION', 'Thiếu ngày hiệu lực.');
+  var bytes = decodeDocx_(payload.base64);
+  var files = saveDocPair_(['Giay CN', str_(bb.ngay_ban_hanh).slice(0, 4)], safeName_('GCN ' + item.ma_hieu + ' ' + str_(bb.ngay_ban_hanh)), bytes);
+  return { hieu_luc_den: hieuLuc, file_docx: files.file_docx, file_pdf: files.file_pdf };
+}
+
+/**
+ * Giấy kèm biên bản và dụng cụ của nó. Phạm vi theo đơn vị của biên bản; biên bản không còn thì theo đơn vị của dụng cụ.
+ */
+function findGiayCn_(id, user) {
+  var g = dbFind('GiayCN', function (x) { return str_(x.id) === str_(id); })[0];
+  var bb = g && dbFind('BienBan', function (b) { return str_(b.id) === str_(g.bien_ban_id); })[0];
+  var dc = g && dbFind('DungCu', function (d) { return str_(d.id) === str_(g.dung_cu_id); })[0];
+  if (!g || !str_(id) || !inScope(user.scope, str_((bb || dc || {}).don_vi_ql))) throw appError_('VALIDATION', 'Không tìm thấy giấy chứng nhận trong phạm vi của bạn.');
+  return { giay: plainRow_(g), bb: bb ? plainRow_(bb) : null, dc: dc ? plainRow_(dc) : {} };
+}
+
+/** Sửa đúng dòng của giấy; giấy vừa bị người khác xóa thì báo, không tạo lại. */
+function updateGiayCn_(id, patch) {
+  var out = {};
+  Object.keys(patch).forEach(function (k) { out[k] = cell_(k, patch[k]); });
+  if (!dbUpdate('GiayCN', 'id', id, out)) throw appError_('VALIDATION', 'Giấy chứng nhận này vừa bị xóa. Tải lại danh sách.');
+}
+
+/** Giấy trong phạm vi (đơn vị của biên bản hoặc của dụng cụ), kèm mã sào và biên bản. */
+function handleGiayCnList(payload, user) {
+  var bbs = {}, dcs = {};
+  dbAll('BienBan').forEach(function (b) { bbs[str_(b.id)] = b; });
+  dbAll('DungCu').forEach(function (d) { dcs[str_(d.id)] = d; });
+  return dbAll('GiayCN').filter(function (g) {
+    var bb = bbs[str_(g.bien_ban_id)], dc = dcs[str_(g.dung_cu_id)];
+    return (bb && inScope(user.scope, str_(bb.don_vi_ql))) || (dc && inScope(user.scope, str_(dc.don_vi_ql))) || (!bb && !dc && inScope(user.scope, ''));
+  }).map(function (g) {
+    var bb = bbs[str_(g.bien_ban_id)] || {}, dc = dcs[str_(g.dung_cu_id)] || {};
+    var r = plainRow_(g);
+    var b = plainRow_({ ngay_tn: bb.ngay_tn, ngay_ban_hanh: bb.ngay_ban_hanh });
+    return { id: r.id, dung_cu_id: r.dung_cu_id, bien_ban_id: r.bien_ban_id, so_giay: str_(r.so_giay), trang_thai: giayCnState(r), hieu_luc_den: str_(r.hieu_luc_den),
+      file_docx: str_(r.file_docx), file_pdf: str_(r.file_pdf), ma_hieu: str_(dc.ma_hieu), loai: str_(dc.loai),
+      don_vi_ql: str_(bb.don_vi_ql || dc.don_vi_ql), so_bb: str_(bb.so_bb), ngay_tn: str_(b.ngay_tn), ngay_ban_hanh: str_(b.ngay_ban_hanh) };
+  }).sort(function (a, b) {
+    return a.ngay_tn !== b.ngay_tn ? (a.ngay_tn < b.ngay_tn ? 1 : -1) : a.ma_hieu < b.ma_hieu ? -1 : a.ma_hieu > b.ma_hieu ? 1 : 0;
+  });
+}
+
+/** Kiểm tra số, hiệu lực trước khi lưu (hàm thuần). ctx = { ngay_tn, admin }. */
+function validateGiayCn(giay, input, ctx) {
+  var errors = [];
+  var so = str_(input.so_giay);
+  if (so.length > 60) errors.push('Số giấy tối đa 60 ký tự.');
+  if (!so && input.base64) errors.push('Nhập số giấy trên bản đã ký.');
+  if (!so && str_(giay.so_giay) && !ctx.admin) errors.push('Chỉ Quản trị được bỏ số của giấy đã ký.');
+  var han = str_(input.hieu_luc_den);
+  if (!isIso_(han)) errors.push('Nhập ngày hiệu lực.');
+  else if (ctx.ngay_tn && han <= str_(ctx.ngay_tn)) errors.push('Ngày hiệu lực phải sau ngày thí nghiệm.');
+  return errors;
+}
+
+/** Giấy đã có số là văn bản đã ký: chỉ Quản trị cấp lại hoặc xóa. */
+function chanGiayDaKy_(giay, user, viec) {
+  if (str_(giay.so_giay) && !can(user, 'admin')) throw appError_('FORBIDDEN', 'Giấy đã có số ' + str_(giay.so_giay) + ': chỉ Quản trị được ' + viec + '.');
+}
+
+/** Ghi số D-Office, hạn hiệu lực và PDF đã ký: payload { id, so_giay, hieu_luc_den, base64? }. */
+function handleGiayCnSave(payload, user) {
+  payload = payload || {};
+  var f = findGiayCn_(payload.id, user);
+  var errors = validateGiayCn(f.giay, payload, { ngay_tn: f.bb && f.bb.ngay_tn, admin: can(user, 'admin') });
+  if (errors.length) throw vError_(errors);
+  var patch = { so_giay: str_(payload.so_giay), hieu_luc_den: str_(payload.hieu_luc_den) };
+  // Có số tức là đã ký trên D-Office; Quản trị bỏ số thì giấy về chờ số.
+  if (patch.so_giay || str_(f.giay.so_giay)) patch.trang_thai = 'cho_so';
+  if (payload.base64) {
+    var bytes = decodePdf_(payload.base64);
+    var ngay = str_(f.bb && (f.bb.ngay_ban_hanh || f.bb.ngay_tn)) || patch.hieu_luc_den;
+    var name = safeName_('GCN ' + str_(f.dc.ma_hieu) + ' ' + ngay + ' da ky') + '.pdf';
+    patch.file_pdf = folderPath_(['Giay CN', ngay.slice(0, 4)]).createFile(Utilities.newBlob(bytes, 'application/pdf', name)).getUrl();
+  }
+  updateGiayCn_(f.giay.id, patch);
+  logAction_(user, 'giaycn.save', f.giay.id, str_(f.dc.ma_hieu) + ' · số: ' + (str_(f.giay.so_giay) || 'chưa có') + ' → ' + (patch.so_giay || 'chưa có') +
+    ' · hiệu lực: ' + str_(f.giay.hieu_luc_den) + ' → ' + patch.hieu_luc_den + (patch.file_pdf ? ' · PDF đã ký, thay ' + str_(f.giay.file_pdf) : ''));
+  return { id: f.giay.id };
+}
+
+/** Đánh dấu đã đưa lên D-Office (cho_so) hoặc trả về đang soạn (soan): payload { ids, trang_thai }. */
+function handleGiayCnTrangThai(payload, user) {
+  payload = payload || {};
+  var tt = str_(payload.trang_thai);
+  if (tt !== 'soan' && tt !== 'cho_so') throw appError_('VALIDATION', 'Trạng thái giấy không hợp lệ.');
+  var ids = Array.isArray(payload.ids) ? payload.ids.map(str_) : [];
+  if (!ids.length || ids.length > 300) throw appError_('VALIDATION', 'Chọn từ 1 đến 300 giấy.');
+  var rows = ids.map(function (id) {
+    var f = findGiayCn_(id, user);
+    if (str_(f.giay.so_giay)) throw appError_('VALIDATION', 'Giấy của sào ' + str_(f.dc.ma_hieu) + ' đã có số, không đổi trạng thái.');
+    return { id: f.giay.id, trang_thai: tt };
+  });
+  dbUpsertMany('GiayCN', 'id', rows, cell_);
+  logAction_(user, 'giaycn.trangthai', ids[0], tt + ' · ' + ids.length + ' giấy: ' + ids.join(', '));
+  return { so_giay: rows.length, trang_thai: tt };
+}
+
+/** Cấp lại: sinh lại file theo biên bản và mẫu hiện tại, bỏ số cũ vì phải ký lại. payload { id, hieu_luc_den, base64 (DOCX) }. */
+function handleGiayCnReissue(payload, user) {
+  payload = payload || {};
+  var f = findGiayCn_(payload.id, user);
+  chanGiayDaKy_(f.giay, user, 'cấp lại');
+  if (!f.bb) throw appError_('VALIDATION', 'Biên bản của giấy này không còn, không cấp lại được.');
+  var patch = giayCnFiles_(f.bb, giayCnItem_(f.bb, f.giay.dung_cu_id), payload);
+  patch.so_giay = '';
+  patch.trang_thai = 'soan';
+  updateGiayCn_(f.giay.id, patch);
+  logAction_(user, 'giaycn.reissue', f.giay.id, str_(f.dc.ma_hieu) + ' · số cũ: ' + (str_(f.giay.so_giay) || 'chưa có') + ' · file cũ: ' + str_(f.giay.file_pdf) + ' ' + str_(f.giay.file_docx));
+  return { id: f.giay.id };
+}
+
+/** Xóa giấy khỏi danh sách: payload { id }. File trên Drive giữ nguyên, đường dẫn ghi trong nhật ký. */
+function handleGiayCnDelete(payload, user) {
+  var f = findGiayCn_(payload && payload.id, user);
+  chanGiayDaKy_(f.giay, user, 'xóa');
+  dbReplaceWhere('GiayCN', function (g) { return str_(g.id) === f.giay.id; }, []);
+  logAction_(user, 'giaycn.delete', f.giay.id, str_(f.dc.ma_hieu) + ' · số: ' + (str_(f.giay.so_giay) || 'chưa có') + ' · biên bản ' + f.giay.bien_ban_id +
+    ' · hiệu lực ' + str_(f.giay.hieu_luc_den) + ' · ' + str_(f.giay.file_pdf) + ' ' + str_(f.giay.file_docx));
+  return { id: f.giay.id, deleted: true };
+}
+
 /** Cấp Giấy CN cho một sào đạt: payload { bien_ban_id, dung_cu_id, hieu_luc_den, base64 }. Số giấy do D-Office cấp. */
 function handleGiayCnIssue(payload, user) {
   payload = payload || {};
   var bb = findBb_(payload.bien_ban_id, user);
-  if (bb.loai_bb !== 'BBKD_SAO' || bb.trang_thai !== 'ban_hanh') throw appError_('VALIDATION', 'Chỉ cấp giấy cho biên bản kiểm định sào đã ban hành.');
-  if (!str_(bb.so_bb)) throw appError_('VALIDATION', 'Biên bản chưa có số D-Office: nạp bản đã ký trước khi cấp giấy.');
   var dcId = str_(payload.dung_cu_id);
-  var item = joinBienBanItems(bb.id, dbAll('KetQua'), dbAll('DungCu')).filter(function (i) { return str_(i.dung_cu_id) === dcId; })[0];
-  if (!item || item.ket_qua !== 'dat') throw appError_('VALIDATION', 'Sào này không đạt hoặc không có trong biên bản.');
+  var item = giayCnItem_(bb, dcId);
   var giay = dbAll('GiayCN').map(plainRow_);
   if (giay.some(function (g) { return str_(g.bien_ban_id) === bb.id && str_(g.dung_cu_id) === dcId; })) {
     throw appError_('VALIDATION', 'Sào ' + item.ma_hieu + ' đã có giấy chứng nhận.');
   }
-  var year = str_(bb.ngay_ban_hanh).slice(0, 4);
-  var hieuLuc = str_(payload.hieu_luc_den);
-  if (!isIso_(hieuLuc)) throw appError_('VALIDATION', 'Thiếu ngày hiệu lực.');
-  var bytes = decodeDocx_(payload.base64);
-  var name = safeName_('GCN ' + item.ma_hieu + ' ' + str_(bb.ngay_ban_hanh));
-  var files = saveDocPair_(['Giay CN', year], name, bytes);
-  var row = { id: newId_('GCN-'), dung_cu_id: dcId, bien_ban_id: bb.id, so_giay: '', hieu_luc_den: hieuLuc, file_docx: files.file_docx, file_pdf: files.file_pdf };
+  var files = giayCnFiles_(bb, item, payload);
+  var row = { id: newId_('GCN-'), dung_cu_id: dcId, bien_ban_id: bb.id, so_giay: '', hieu_luc_den: files.hieu_luc_den, file_docx: files.file_docx, file_pdf: files.file_pdf, trang_thai: 'soan' };
   dbUpsertMany('GiayCN', 'id', [row], cell_);
   logAction_(user, 'giaycn.issue', row.id, item.ma_hieu);
   return row;
@@ -375,7 +519,7 @@ if (typeof module !== 'undefined') {
   module.exports = {
     bbWritePerm: bbWritePerm, addMonthsIso: addMonthsIso,
     validateBienBanDraft: validateBienBanDraft, validateIssue: validateIssue, issuePatches: issuePatches,
-    validateSigned: validateSigned, driveIdFromUrl: driveIdFromUrl,
+    validateSigned: validateSigned, validateGiayCn: validateGiayCn, giayCnState: giayCnState, driveIdFromUrl: driveIdFromUrl,
     BB_STATE: BB_STATE, DEXUAT_STATE: DEXUAT_STATE
   };
 }

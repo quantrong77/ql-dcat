@@ -8,6 +8,7 @@ export const ROUTE_DATA = {
   thietbi: ['danhmuc.get', 'dungcu.list'],
   kehoach: ['danhmuc.get', 'kehoach.due', 'dot.list'],
   banhanh: ['danhmuc.get', 'bienban.list', 'dungcu.list'],
+  giaycn: ['danhmuc.get', 'giaycn.list', 'bienban.list'],
   tieuchuan: ['danhmuc.get', 'tieuchuan.list'],
   quantri: ['danhmuc.get', 'users.list', 'phancong.list', 'yeucau.list']
 };
