@@ -57,7 +57,8 @@ for (const [theme, width] of [['co_dien', 1280], ['tem', 390], ['mem', 390], ['m
     await noOverflow(page, width);
     // Danh sách giấy của biên bản, mở một giấy, ghi số.
     await row.getByRole('link', { name: 'Xem giấy của biên bản 102/BBTN-X' }).click();
-    await expect(page.getByRole('searchbox')).toHaveValue('102/BBTN-X');
+    await expect(page.locator('.gcn-only')).toContainText('102/BBTN-X');
+    await expect(page.getByRole('link', { name: /S220-E2E-0/ })).toHaveCount(2);
     await shot('ds');
     await noOverflow(page, width);
     await page.getByRole('link', { name: /S220-E2E-03/ }).click();
@@ -90,7 +91,8 @@ test('nạp PDF đã ký, đổi hiệu lực, cảnh báo trùng số, cấp l�
   await expect(page.locator('.gcn-form [role="alert"]')).toHaveText('Nhập số giấy trên bản đã ký.');
   await page.getByLabel('Số giấy', { exact: true }).fill('50/GCN-X');
   await page.getByRole('button', { name: 'Lưu', exact: true }).click();
-  expect(dialogs[0]).toContain('đã ghi cho giấy của sào S220-E2E-02');
+  await expect.poll(() => dialogs[0]).toContain('đã ghi cho giấy của sào S220-E2E-02');
+  await expect(page.getByRole('button', { name: 'Lưu', exact: true })).toBeEnabled();
   expect(row().so_giay).toBeFalsy();
   await page.getByLabel('Số giấy', { exact: true }).fill('51/GCN-X');
   await page.getByRole('button', { name: 'Lưu', exact: true }).click();
@@ -184,4 +186,111 @@ test('bảng giấy chứng nhận cũ chưa có cột trạng thái: tự thêm
   expect(sim.call('giaycn.list').ok).toBe(true);
   expect(sheet.data[0].filter((h) => h === 'trang_thai')).toHaveLength(1);
   expect(sheet.data.map((r) => r.slice(0, 7))).toEqual(before);
+});
+
+test('hai người cùng sửa một giấy: không ghi đè số vừa lưu, không tạo dòng ma', () => {
+  const sim = simWithReports();
+  const row = () => sim.rows('GiayCN').find((g) => g.id === 'CN-CU');
+  const save = sim.ctx.saveDocPair_;
+  // Trong lúc máy chủ đổi PDF để cấp lại, người khác ghi số.
+  sim.ctx.saveDocPair_ = (...a) => { const out = save(...a); sim.ctx.dbUpdate('GiayCN', 'id', 'CN-CU', { so_giay: "'5/GCN", file_pdf: 'https://drive.example.com/da-ky' }); return out; };
+  for (const who of [USERS.kdv, USERS.admin]) {
+    sim.ctx.dbUpdate('GiayCN', 'id', 'CN-CU', { so_giay: '', file_pdf: '' });
+    const r = sim.call('giaycn.reissue', { id: 'CN-CU', hieu_luc_den: '2027-12-10', base64: gcnTemplate() }, who);
+    expect(r.error.message).toContain('vừa được người khác sửa (số 5/GCN)');
+    expect(row()).toMatchObject({ so_giay: '5/GCN', file_pdf: 'https://drive.example.com/da-ky' });
+  }
+  sim.ctx.saveDocPair_ = save;
+  sim.ctx.dbUpdate('GiayCN', 'id', 'CN-CU', { so_giay: '', file_pdf: '' });
+  // Giữa lúc tìm và lúc ghi: người khác ghi số (xóa bị chặn), rồi xóa giấy (đổi trạng thái không tạo lại dòng).
+  const find = sim.ctx.findGiayCn_;
+  sim.ctx.findGiayCn_ = (...a) => { const f = find(...a); sim.ctx.dbUpdate('GiayCN', 'id', 'CN-CU', { so_giay: "'6/GCN" }); return f; };
+  expect(sim.call('giaycn.delete', { id: 'CN-CU' }, USERS.kdv).error.message).toContain('vừa được người khác sửa');
+  expect(row().so_giay).toBe('6/GCN');
+  sim.ctx.findGiayCn_ = find;
+  sim.ctx.dbUpdate('GiayCN', 'id', 'CN-CU', { so_giay: '' });
+  sim.insert('GiayCN', [{ id: 'CN-2', dung_cu_id: 'DC-S2', bien_ban_id: 'BB-1', hieu_luc_den: '2027-12-10' }]);
+  let n = 0;
+  sim.ctx.findGiayCn_ = (...a) => { const f = find(...a); if (++n === 2) sim.ctx.dbReplaceWhere('GiayCN', (g) => g.id === 'CN-CU', []); return f; };
+  expect(sim.call('giaycn.trangthai', { ids: ['CN-2', 'CN-CU'], trang_thai: 'soan' }, USERS.kdv).error.message).toContain('vừa bị xóa');
+  expect(sim.rows('GiayCN').map((g) => [g.id, g.trang_thai])).toEqual([['CN-2', '']]);
+});
+
+test('cột do phiên bản mới hơn thêm vào thì bỏ qua và giữ nguyên; tiêu đề bị đổi tên thì dừng', () => {
+  const sim = simWithReports();
+  const sheet = sim.ss.getSheetByName('GiayCN');
+  sheet.data[0].push('cot_moi'); sheet.data[1].push('giữ lại');
+  sim.ctx.dbInvalidate_();
+  expect(sim.call('bienban.list').ok).toBe(true);
+  expect(sim.call('giaycn.save', { id: 'CN-CU', so_giay: '8/G', hieu_luc_den: '2027-12-10' }).ok).toBe(true);
+  expect(sim.call('giaycn.issue', { bien_ban_id: 'BB-1', dung_cu_id: 'DC-S2', hieu_luc_den: '2027-12-10', base64: gcnTemplate() }).ok).toBe(true);
+  expect(sim.rows('GiayCN')[0]).toMatchObject({ id: 'CN-CU', so_giay: '8/G', cot_moi: 'giữ lại' });
+  sheet.data[0][3] = 'Số giấy';
+  sim.ctx.dbInvalidate_();
+  expect(sim.call('giaycn.list').ok).toBe(false);
+  expect(sheet.data[0]).not.toContain('so_giay');
+});
+
+test('giấy của sào đã điều chuyển chỉ xem; trùng số ở đơn vị khác vẫn được hỏi lại', async ({ page }) => {
+  const sim = simWithReports();
+  sim.insert('DonViTN', [{ ma: 'DOI2', ten: 'Đội hai', active: true }]);
+  sim.insert('Users', [{ email: 'kdv2@example.com', ho_ten: 'Kiểm Định Hai', roles: 'KDV', don_vi_tn: 'DOI2', don_vi_ql: '', active: true }]);
+  sim.insert('PhanCong', [{ don_vi_tn: 'DOI2', don_vi_ql: 'ĐZKN' }]);
+  sim.ctx.dbUpdate('DungCu', 'id', 'DC-S1', { don_vi_ql: 'ĐZKN' });
+  sim.ctx.dbUpdate('GiayCN', 'id', 'CN-CU', { so_giay: "'50/GCN-X" });
+  sim.insert('BienBan', [{ id: 'BB-KN', so_bb: '900/BBTN-X', loai_bb: 'BBKD_SAO', don_vi_ql: 'ĐZKN', ngay_tn: '2026-12-10', ngay_ban_hanh: '2026-12-10', trang_thai: 'ban_hanh' },
+    { id: 'BB-KN5', so_bb: '9/BBTN-X', loai_bb: 'BBKD_SAO', don_vi_ql: 'ĐZKN', ngay_tn: '2025-12-10', ngay_ban_hanh: '2025-12-10', trang_thai: 'ban_hanh' }]);
+  sim.insert('GiayCN', [{ id: 'CN-KN', dung_cu_id: 'DC-E2E-06', bien_ban_id: 'BB-KN', hieu_luc_den: '2027-12-10' }, { id: 'CN-KN5', dung_cu_id: 'DC-E2E-06', bien_ban_id: 'BB-KN5', hieu_luc_den: '2026-12-10' }]);
+  const kdv2 = 'kdv2@example.com';
+  const list = sim.call('giaycn.list', {}, kdv2).data;
+  expect(list.map((g) => [g.id, g.sua]).sort()).toEqual([['CN-CU', false], ['CN-KN', true], ['CN-KN5', true]]);
+  // Khác năm thì không trùng.
+  expect(sim.call('giaycn.save', { id: 'CN-KN5', so_giay: '50/GCN-X', hieu_luc_den: '2026-12-10' }, kdv2).ok).toBe(true);
+  const msgs = []; let accept = false;
+  page.on('dialog', (d) => { msgs.push(d.message()); return accept ? d.accept() : d.dismiss(); });
+  await openAs(page, sim, kdv2, '#/giay-cn/CN-CU');
+  await expect(page.locator('.gcn-page')).toContainText('ngoài phạm vi của bạn, nên chỉ xem được');
+  await expect(page.locator('.gcn-page form, .gcn-page button')).toHaveCount(0);
+  await page.goto('/#/giay-cn/CN-KN');
+  await page.getByLabel('Số giấy', { exact: true }).fill('50 / gcn-x');
+  await page.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await expect.poll(() => msgs.length).toBe(1);
+  expect(msgs[0]).toContain('một sào ở đơn vị khác');
+  expect(sim.rows('GiayCN').find((g) => g.id === 'CN-KN').so_giay).toBeFalsy();
+  await expect(page.getByRole('button', { name: 'Lưu', exact: true })).toBeEnabled();
+  accept = true;
+  await page.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await expect(page.locator('.tool-notice')).toHaveText('Đã lưu.');
+  expect(sim.rows('GiayCN').find((g) => g.id === 'CN-KN').so_giay).toBe('50 / gcn-x');
+});
+
+test('thay đổi chưa lưu không bị mất khi bấm cấp lại, chuyển trạng thái; ô tìm kiếm không bị vẽ lại khi gõ', async ({ page }) => {
+  const sim = simWithReports();
+  // Số 1101 chứa 101: "Xem giấy" của 101 không được lẫn giấy của 1101.
+  sim.insert('BienBan', [{ id: 'BB-5', so_bb: '1101/BBTN-X', loai_bb: 'BBKD_SAO', don_vi_ql: 'ĐZLH', ngay_tn: '2026-12-13', ngay_ban_hanh: '2026-12-13', trang_thai: 'ban_hanh' }]);
+  sim.insert('GiayCN', [{ id: 'CN-5', dung_cu_id: 'DC-S4', bien_ban_id: 'BB-5', hieu_luc_den: '2027-12-13' }]);
+  const calls = await openAs(page, sim, 'kdv', '#/giay-cn/CN-CU');
+  await page.getByLabel('Hiệu lực đến').fill('2027-11-30');
+  for (const name of ['Cấp lại giấy', 'Chuyển về đang soạn']) {
+    await page.getByRole('button', { name }).click();
+    await expect(page.locator('.tool-notice')).toContainText('Có thay đổi chưa lưu');
+  }
+  await expect(page.getByLabel('Hiệu lực đến')).toHaveValue('2027-11-30');
+  expect(calls.filter((c) => /giaycn\.(reissue|trangthai)/.test(c))).toEqual([]);
+  await page.getByRole('button', { name: 'Bỏ thay đổi' }).click();
+  await expect(page.getByLabel('Hiệu lực đến')).toHaveValue('2027-12-10');
+  await page.getByRole('button', { name: 'Chuyển về đang soạn' }).click();
+  await expect(page.locator('.tool-notice')).toHaveText('Giấy đã về trạng thái đang soạn.');
+
+  await page.goto('/#/cap-giay');
+  await page.getByRole('link', { name: 'Xem giấy của biên bản 101/BBTN-X' }).click();
+  await expect(page.getByRole('link', { name: /S220-E2E-0/ })).toHaveText(['S220-E2E-01']);
+  await page.getByRole('button', { name: 'Hiện mọi biên bản' }).click();
+  await expect(page.getByRole('link', { name: /S220-E2E-0/ })).toHaveCount(2);
+  const q = page.getByRole('searchbox');
+  await q.evaluate((n) => { n.dataset.goc = '1'; });
+  await q.pressSequentially('1101');
+  await expect(page.getByRole('link', { name: /S220-E2E-0/ })).toHaveText(['S220-E2E-04']);
+  await expect(q).toHaveAttribute('data-goc', '1');
+  await expect(q).toBeFocused();
 });

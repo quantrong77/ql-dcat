@@ -331,7 +331,7 @@ Giấy có từ trước mà chưa có số được xếp vào Chờ số.
 - **Cấp lại giấy:** tạo file mới theo thông tin sào, biên bản và mẫu hiện tại. Dùng khi biên bản hoặc thông tin sào đã sửa, khi đổi mẫu, hoặc khi giấy chưa có file trên Drive.
 - **Xóa giấy:** sào trở lại chưa có giấy và cấp mới được. File cũ vẫn còn trên Drive.
 
-Giấy đã có số thì chỉ Quản trị được cấp lại, xóa hoặc bỏ số. Mọi thay đổi được ghi nhật ký.
+Giấy đã có số thì chỉ Quản trị được cấp lại, xóa hoặc bỏ số. Mọi thay đổi được ghi nhật ký. Sào đã điều chuyển sang đơn vị khác thì đơn vị mới xem được giấy, còn sửa giấy vẫn theo đơn vị của biên bản.
 
 ### 6.7. Mã QR và tra cứu
 

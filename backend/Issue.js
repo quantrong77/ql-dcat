@@ -352,22 +352,48 @@ function giayCnFiles_(bb, item, payload) {
   return { hieu_luc_den: hieuLuc, file_docx: files.file_docx, file_pdf: files.file_pdf };
 }
 
-/**
- * Giấy kèm biên bản và dụng cụ của nó. Phạm vi theo đơn vị của biên bản; biên bản không còn thì theo đơn vị của dụng cụ.
- */
+/** Đơn vị quyết định ai được sửa giấy: đơn vị của biên bản; biên bản không còn thì theo dụng cụ. */
+function giayCnUnit_(bb, dc) { return str_((bb || dc || {}).don_vi_ql); }
+
+/** Giấy kèm biên bản và dụng cụ của nó, trong phạm vi được sửa. */
 function findGiayCn_(id, user) {
   var g = dbFind('GiayCN', function (x) { return str_(x.id) === str_(id); })[0];
   var bb = g && dbFind('BienBan', function (b) { return str_(b.id) === str_(g.bien_ban_id); })[0];
   var dc = g && dbFind('DungCu', function (d) { return str_(d.id) === str_(g.dung_cu_id); })[0];
-  if (!g || !str_(id) || !inScope(user.scope, str_((bb || dc || {}).don_vi_ql))) throw appError_('VALIDATION', 'Không tìm thấy giấy chứng nhận trong phạm vi của bạn.');
+  if (!g || !str_(id) || !inScope(user.scope, giayCnUnit_(bb, dc))) throw appError_('VALIDATION', 'Không tìm thấy giấy chứng nhận trong phạm vi của bạn.');
   return { giay: plainRow_(g), bb: bb ? plainRow_(bb) : null, dc: dc ? plainRow_(dc) : {} };
 }
 
-/** Sửa đúng dòng của giấy; giấy vừa bị người khác xóa thì báo, không tạo lại. */
-function updateGiayCn_(id, patch) {
-  var out = {};
-  Object.keys(patch).forEach(function (k) { out[k] = cell_(k, patch[k]); });
-  if (!dbUpdate('GiayCN', 'id', id, out)) throw appError_('VALIDATION', 'Giấy chứng nhận này vừa bị xóa. Tải lại danh sách.');
+/**
+ * Chạy trong khóa, ngay trước khi ghi: giấy (cur) phải còn và số, file vẫn như lúc kiểm tra quyền (seen).
+ * Người khác vừa ghi số trong lúc máy chủ đang đổi PDF thì dừng, không ghi đè.
+ */
+function giayCnUnchanged_(cur, seen) {
+  if (!cur) throw appError_('VALIDATION', 'Giấy chứng nhận này vừa bị xóa. Tải lại danh sách.');
+  if (str_(cur.so_giay) !== str_(seen.so_giay) || str_(cur.file_pdf) !== str_(seen.file_pdf)) {
+    throw appError_('VALIDATION', 'Giấy này vừa được người khác sửa' + (str_(cur.so_giay) ? ' (số ' + str_(cur.so_giay) + ')' : '') + '. Tải lại trang rồi làm lại.');
+  }
+}
+
+/** Sửa các giấy đã đọc bằng findGiayCn_; một giấy đã đổi hoặc bị xóa thì không giấy nào bị sửa. */
+function updateGiayCn_(giays, patch) {
+  var seen = {};
+  giays.forEach(function (g) { seen[g.id] = g; });
+  dbPatchMany('GiayCN', 'id', giays.map(function (g) {
+    var out = { id: g.id };
+    Object.keys(patch).forEach(function (k) { out[k] = cell_(k, patch[k]); });
+    return out;
+  }), function (cur, p) { giayCnUnchanged_(cur, seen[p.id]); });
+}
+
+/** Giấy khác (mọi đơn vị) đã ghi cùng số trong cùng năm ban hành: D-Office đánh lại số từ đầu mỗi năm. */
+function giayCnTrungSo_(f, so) {
+  var key = function (v) { return str_(v).replace(/\s+/g, '').toUpperCase(); };
+  var bbs = {};
+  dbAll('BienBan').forEach(function (b) { bbs[str_(b.id)] = plainRow_({ ngay_tn: b.ngay_tn, ngay_ban_hanh: b.ngay_ban_hanh, don_vi_ql: b.don_vi_ql }); });
+  var year = function (g) { var b = bbs[str_(g.bien_ban_id)] || {}; return str_(b.ngay_ban_hanh || b.ngay_tn).slice(0, 4); };
+  return dbFind('GiayCN', function (g) { return str_(g.id) !== f.giay.id && key(g.so_giay) === key(so) && year(g) === year(f.giay); })
+    .map(function (g) { return { dung_cu_id: str_(g.dung_cu_id), don_vi_ql: str_((bbs[str_(g.bien_ban_id)] || {}).don_vi_ql) }; });
 }
 
 /** Giấy trong phạm vi (đơn vị của biên bản hoặc của dụng cụ), kèm mã sào và biên bản. */
@@ -382,7 +408,8 @@ function handleGiayCnList(payload, user) {
     var bb = bbs[str_(g.bien_ban_id)] || {}, dc = dcs[str_(g.dung_cu_id)] || {};
     var r = plainRow_(g);
     var b = plainRow_({ ngay_tn: bb.ngay_tn, ngay_ban_hanh: bb.ngay_ban_hanh });
-    return { id: r.id, dung_cu_id: r.dung_cu_id, bien_ban_id: r.bien_ban_id, so_giay: str_(r.so_giay), trang_thai: giayCnState(r), hieu_luc_den: str_(r.hieu_luc_den),
+    // sua: giấy của sào đã điều chuyển đến vẫn xem được, nhưng chỉ sửa được trong phạm vi đơn vị của biên bản.
+    return { id: r.id, dung_cu_id: r.dung_cu_id, bien_ban_id: r.bien_ban_id, sua: inScope(user.scope, giayCnUnit_(bbs[str_(g.bien_ban_id)], dcs[str_(g.dung_cu_id)])), so_giay: str_(r.so_giay), trang_thai: giayCnState(r), hieu_luc_den: str_(r.hieu_luc_den),
       file_docx: str_(r.file_docx), file_pdf: str_(r.file_pdf), ma_hieu: str_(dc.ma_hieu), loai: str_(dc.loai),
       don_vi_ql: str_(bb.don_vi_ql || dc.don_vi_ql), so_bb: str_(bb.so_bb), ngay_tn: str_(b.ngay_tn), ngay_ban_hanh: str_(b.ngay_ban_hanh) };
   }).sort(function (a, b) {
@@ -408,13 +435,25 @@ function chanGiayDaKy_(giay, user, viec) {
   if (str_(giay.so_giay) && !can(user, 'admin')) throw appError_('FORBIDDEN', 'Giấy đã có số ' + str_(giay.so_giay) + ': chỉ Quản trị được ' + viec + '.');
 }
 
-/** Ghi số D-Office, hạn hiệu lực và PDF đã ký: payload { id, so_giay, hieu_luc_den, base64? }. */
+/**
+ * Ghi số D-Office, hạn hiệu lực và PDF đã ký: payload { id, so_giay, hieu_luc_den, base64?, trung_ok? }.
+ * Số mới trùng giấy khác thì trả lỗi mã TRUNG_SO; người dùng xác nhận thì gửi lại kèm trung_ok.
+ */
 function handleGiayCnSave(payload, user) {
   payload = payload || {};
   var f = findGiayCn_(payload.id, user);
   var errors = validateGiayCn(f.giay, payload, { ngay_tn: f.bb && f.bb.ngay_tn, admin: can(user, 'admin') });
   if (errors.length) throw vError_(errors);
   var patch = { so_giay: str_(payload.so_giay), hieu_luc_den: str_(payload.hieu_luc_den) };
+  if (patch.so_giay && patch.so_giay !== str_(f.giay.so_giay) && payload.trung_ok !== true) {
+    var trung = giayCnTrungSo_(f, patch.so_giay);
+    if (trung.length) {
+      throw appError_('TRUNG_SO', 'Số ' + patch.so_giay + ' đã ghi cho giấy của ' + trung.slice(0, 3).map(function (t) {
+        if (!inScope(user.scope, t.don_vi_ql)) return 'một sào ở đơn vị khác';
+        return 'sào ' + str_((dbFind('DungCu', function (d) { return str_(d.id) === t.dung_cu_id; })[0] || {}).ma_hieu);
+      }).join(', ') + '.');
+    }
+  }
   // Có số tức là đã ký trên D-Office; Quản trị bỏ số thì giấy về chờ số.
   if (patch.so_giay || str_(f.giay.so_giay)) patch.trang_thai = 'cho_so';
   if (payload.base64) {
@@ -423,7 +462,7 @@ function handleGiayCnSave(payload, user) {
     var name = safeName_('GCN ' + str_(f.dc.ma_hieu) + ' ' + ngay + ' da ky') + '.pdf';
     patch.file_pdf = folderPath_(['Giay CN', ngay.slice(0, 4)]).createFile(Utilities.newBlob(bytes, 'application/pdf', name)).getUrl();
   }
-  updateGiayCn_(f.giay.id, patch);
+  updateGiayCn_([f.giay], patch);
   logAction_(user, 'giaycn.save', f.giay.id, str_(f.dc.ma_hieu) + ' · số: ' + (str_(f.giay.so_giay) || 'chưa có') + ' → ' + (patch.so_giay || 'chưa có') +
     ' · hiệu lực: ' + str_(f.giay.hieu_luc_den) + ' → ' + patch.hieu_luc_den + (patch.file_pdf ? ' · PDF đã ký, thay ' + str_(f.giay.file_pdf) : ''));
   return { id: f.giay.id };
@@ -439,9 +478,9 @@ function handleGiayCnTrangThai(payload, user) {
   var rows = ids.map(function (id) {
     var f = findGiayCn_(id, user);
     if (str_(f.giay.so_giay)) throw appError_('VALIDATION', 'Giấy của sào ' + str_(f.dc.ma_hieu) + ' đã có số, không đổi trạng thái.');
-    return { id: f.giay.id, trang_thai: tt };
+    return f.giay;
   });
-  dbUpsertMany('GiayCN', 'id', rows, cell_);
+  updateGiayCn_(rows, { trang_thai: tt });
   logAction_(user, 'giaycn.trangthai', ids[0], tt + ' · ' + ids.length + ' giấy: ' + ids.join(', '));
   return { so_giay: rows.length, trang_thai: tt };
 }
@@ -455,7 +494,7 @@ function handleGiayCnReissue(payload, user) {
   var patch = giayCnFiles_(f.bb, giayCnItem_(f.bb, f.giay.dung_cu_id), payload);
   patch.so_giay = '';
   patch.trang_thai = 'soan';
-  updateGiayCn_(f.giay.id, patch);
+  updateGiayCn_([f.giay], patch);
   logAction_(user, 'giaycn.reissue', f.giay.id, str_(f.dc.ma_hieu) + ' · số cũ: ' + (str_(f.giay.so_giay) || 'chưa có') + ' · file cũ: ' + str_(f.giay.file_pdf) + ' ' + str_(f.giay.file_docx));
   return { id: f.giay.id };
 }
@@ -464,7 +503,14 @@ function handleGiayCnReissue(payload, user) {
 function handleGiayCnDelete(payload, user) {
   var f = findGiayCn_(payload && payload.id, user);
   chanGiayDaKy_(f.giay, user, 'xóa');
-  dbReplaceWhere('GiayCN', function (g) { return str_(g.id) === f.giay.id; }, []);
+  var con = false;
+  dbReplaceWhere('GiayCN', function (g) {
+    if (str_(g.id) !== f.giay.id) return false;
+    giayCnUnchanged_(g, f.giay); // báo lỗi thì chưa có dòng nào bị ghi
+    con = true;
+    return true;
+  }, []);
+  if (!con) giayCnUnchanged_(null, f.giay);
   logAction_(user, 'giaycn.delete', f.giay.id, str_(f.dc.ma_hieu) + ' · số: ' + (str_(f.giay.so_giay) || 'chưa có') + ' · biên bản ' + f.giay.bien_ban_id +
     ' · hiệu lực ' + str_(f.giay.hieu_luc_den) + ' · ' + str_(f.giay.file_pdf) + ' ' + str_(f.giay.file_docx));
   return { id: f.giay.id, deleted: true };

@@ -108,6 +108,7 @@ Bản build có Content-Security-Policy (`vite.config.js`). Chỉ cho phép scri
 ### 4.3. Quay lại bản trước
 
 - **Backend**: `npx clasp update-deployment <deployment id> -V <phiên bản cũ>`.
+- **Cột mới trên Google Sheets**: phiên bản mới có thể thêm cột vào bảng. Từ 1.37.1, máy chủ bỏ qua cột nó không biết nên quay lại được ngay. Quay về **1.36.0 trở về trước** thì phải xóa cột `trang_thai` ở bảng `GiayCN` trước (chép bảng ra bản dự phòng rồi mới xóa: mất trạng thái Đang soạn, không mất số giấy), sau đó bấm Đồng bộ danh mục hoặc chờ 10 phút cho hết bộ nhớ tạm. Bỏ qua bước này thì trang Ban hành và chi tiết dụng cụ báo lỗi.
 - **Giao diện**: `git revert` commit lỗi rồi push, hoặc chạy lại workflow của commit cũ trong tab Actions.
 
 ## 5. Việc cần làm khi bàn giao

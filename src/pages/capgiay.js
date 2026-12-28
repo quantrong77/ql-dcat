@@ -58,7 +58,7 @@ export function capGiayMarkup(reports, bulk, unitName, waiting = 0) {
       <td>${esc(unitName(b.don_vi_ql))}, ${fmtDate(b.ngay_tn)}${isUrl(b.file_pdf) ? ` <a href="${esc(b.file_pdf)}" target="_blank" rel="noopener">Mở PDF</a>` : ''}${b.ly_do ? `<br><strong>${esc(b.ly_do)}.</strong>` : ''}</td>
       <td><div class="cg-state">${thieu ? `<span class="tool-status cg-none">${thieu} chưa cấp</span>` : ''}${Object.keys(CERT_STATUS).filter((k) => g[k].length).map((k) => badge(k, g[k].length)).join('')}
         ${g.soan.length ? `<button class="btn btn-secondary btn-sm" type="button" data-act="cg-sent" data-id="${esc(b.id)}" aria-label="Chuyển ${g.soan.length} giấy của biên bản ${esc(b.so_bb)} sang chờ số"${dis}>Chuyển sang chờ số</button>` : ''}
-        ${g.soan.length + g.cho_so.length + g.da_cap.length ? `<a href="#/giay-cn" data-show-bb="${esc(b.so_bb)}" aria-label="Xem giấy của biên bản ${esc(b.so_bb)}">Xem giấy</a>` : ''}</div></td></tr>`;
+        ${g.soan.length + g.cho_so.length + g.da_cap.length ? `<a href="#/giay-cn" data-show-bb="${esc(b.id)}" data-so="${esc(b.so_bb)}" aria-label="Xem giấy của biên bản ${esc(b.so_bb)}">Xem giấy</a>` : ''}</div></td></tr>`;
   }).join('') || '<tr><td colspan="3">Mọi BBKĐ đã có số đều đã cấp đủ giấy.</td></tr>'}</tbody></table></div>
     <div class="nb-dup-act cg-act">${bulk.busy
     ? `<button class="btn btn-secondary" type="button" data-act="cg-stop"${bulk.stop ? ' disabled' : ''}>${bulk.stop ? 'Đang dừng…' : 'Dừng'}</button><span>Giữ trang này mở đến khi xong.</span>`

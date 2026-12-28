@@ -424,6 +424,7 @@ h1 { margin: 0 0 12px; font-size: clamp(1.5rem, 3vw, 2rem); }
 }
 .gcn-search { margin: 16px 0 0; }
 .gcn-filters { grid-template-columns: repeat(2, minmax(180px, 320px)); }
+.gcn-only { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 12px 0 0; }
 .gcn-total { margin: 0 0 8px; color: var(--muted); }
 .gcn-dl { max-width: 720px; grid-template-columns: minmax(120px, 180px) 1fr; }
 .gcn-form { max-width: 720px; }

@@ -153,8 +153,10 @@ function dbRead_(name, retried, forWrite) {
   var lazySheet = function () { return dbSheet_(name); };
   if (!values.length) return { sheet: forWrite ? lazySheet() : null, headers: SCHEMA[name], rows: [] };
   var headers = values[0].map(String);
-  headers.forEach(function (header) { if (SCHEMA[name].indexOf(header) < 0) throw new Error('Cột lạ trong ' + name + ': ' + header); });
   if (SCHEMA[name].some(function (h) { return headers.indexOf(h) < 0; })) {
+    // Vừa thiếu cột vừa có cột lạ: có thể ai đó đổi tên tiêu đề, thêm cột trống sẽ che mất dữ liệu nên dừng lại.
+    // Chỉ có cột lạ (do phiên bản mới hơn thêm vào) thì bỏ qua, để quay lại bản cũ vẫn chạy được.
+    headers.forEach(function (header) { if (SCHEMA[name].indexOf(header) < 0) throw new Error('Cột lạ trong ' + name + ': ' + header); });
     if (retried) throw new Error('Không bổ sung được cột cho sheet ' + name);
     // Schema mới có thêm cột: bổ sung tiêu đề rồi đọc lại.
     // Đọc thường thì phải khóa: hai yêu cầu cùng lúc sẽ thêm trùng cột. Đọc để ghi (forWrite) đã ở trong khóa.
@@ -179,7 +181,7 @@ function dbAll(name) {
   var data = dbRead_(name);
   return data.rows.filter(function (row) { return row.some(function (value) { return value !== '' && value !== null; }); }).map(function (row) {
     var item = {};
-    data.headers.forEach(function (header, index) { item[header] = row[index]; });
+    data.headers.forEach(function (header, index) { if (SCHEMA[name].indexOf(header) >= 0) item[header] = row[index]; });
     return item;
   });
 }
@@ -239,6 +241,34 @@ function dbUpdate(name, idField, id, patch) {
     }
   }
   return null;
+  }, name);
+}
+
+/**
+ * Sửa vài cột của các dòng đang có, trong một lần khóa; không bao giờ thêm dòng. patches: [{ <key>, cột: giá trị đã qua cell_ }].
+ * guard(dòng hiện tại hoặc null, patch) chạy cho mọi dòng trước khi ghi: báo lỗi thì không dòng nào bị đổi.
+ */
+function dbPatchMany(name, key, patches, guard) {
+  patches.forEach(function (p) { dbValidate_(name, p); });
+  return dbWithLock_(function () {
+    var data = dbRead_(name, false, true);
+    var keyIndex = data.headers.indexOf(key);
+    var at = {};
+    data.rows.forEach(function (row, i) { if (row[keyIndex] !== '') at[String(row[keyIndex])] = i; });
+    var found = patches.map(function (p) {
+      var i = Object.prototype.hasOwnProperty.call(at, String(p[key])) ? at[String(p[key])] : -1;
+      var item = null;
+      if (i >= 0) { item = {}; data.headers.forEach(function (h, c) { item[h] = data.rows[i][c]; }); }
+      if (guard) guard(item, p);
+      return i;
+    });
+    var n = 0;
+    patches.forEach(function (p, k) {
+      if (found[k] < 0) return;
+      Object.keys(p).forEach(function (c) { if (c !== key) data.sheet.getRange(found[k] + 2, data.headers.indexOf(c) + 1).setValue(p[c]); });
+      n++;
+    });
+    return n;
   }, name);
 }
 
