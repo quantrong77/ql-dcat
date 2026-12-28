@@ -61,7 +61,9 @@ for (const [theme, width] of [['co_dien', 1280], ['tem', 390], ['mem', 390], ['m
     await shot('ds');
     await noOverflow(page, width);
     await page.getByRole('link', { name: /S220-E2E-03/ }).click();
-    await page.getByLabel('Số giấy').fill('77/GCN-X');
+    // Chờ trang giấy mở: ô tìm kiếm của danh sách cũng có chữ "số giấy".
+    await expect(page.getByRole('heading', { name: 'Giấy chứng nhận sào S220-E2E-03' })).toBeVisible();
+    await page.getByLabel('Số giấy', { exact: true }).fill('77/GCN-X');
     await shot('chi-tiet');
     await noOverflow(page, width);
     await page.getByRole('button', { name: 'Lưu', exact: true }).click();
@@ -86,11 +88,11 @@ test('nạp PDF đã ký, đổi hiệu lực, cảnh báo trùng số, cấp l�
   await expect(page.locator('[data-pdf-info]')).toContainText('không thấy số, nhập tay');
   await page.getByRole('button', { name: 'Lưu', exact: true }).click();
   await expect(page.locator('.gcn-form [role="alert"]')).toHaveText('Nhập số giấy trên bản đã ký.');
-  await page.getByLabel('Số giấy').fill('50/GCN-X');
+  await page.getByLabel('Số giấy', { exact: true }).fill('50/GCN-X');
   await page.getByRole('button', { name: 'Lưu', exact: true }).click();
   expect(dialogs[0]).toContain('đã ghi cho giấy của sào S220-E2E-02');
   expect(row().so_giay).toBeFalsy();
-  await page.getByLabel('Số giấy').fill('51/GCN-X');
+  await page.getByLabel('Số giấy', { exact: true }).fill('51/GCN-X');
   await page.getByRole('button', { name: 'Lưu', exact: true }).click();
   await expect(page.locator('.tool-notice')).toHaveText('Đã lưu.');
   expect(row()).toMatchObject({ so_giay: '51/GCN-X' });
