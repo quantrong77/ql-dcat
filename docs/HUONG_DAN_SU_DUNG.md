@@ -267,7 +267,7 @@ Vào **Ban hành** → **Lập biên bản mới**. Chọn loại biên bản (B
 
 Với mỗi dụng cụ, nhập các giá trị đo và chọn **Đạt** hoặc **Không đạt**. Nếu không đạt, ghi nguyên nhân.
 
-- **Điện áp/thời gian** (kV/phút) được điền sẵn khi thêm dụng cụ theo bảng Mức thử (mục 9.4): găng 1kV **5/3**, găng 26,5kV **10/3**, ủng và thảm **20/3**. Sửa được nếu thử khác.
+- **Điện áp/thời gian** (kV/phút) được điền sẵn khi lập biên bản hoặc thêm dụng cụ, theo cấp điện áp của dụng cụ và bảng Mức thử (mục 9.4): găng 1kV **5/3**, găng 26,5kV **10/3**, ủng và thảm **20/3**. Dụng cụ để trống cấp điện áp thì phần mềm đoán theo mã: **G1…** là 5/3, **G26.5…** là 10/3, **U26.5…** là 20/3. Sửa được nếu thử khác.
 - **Dòng rò (mA)**: ô dòng rò hiện mức cho phép (ví dụ *≤ 9 mA*) nếu Quản trị đã điền dòng rò tối đa cho loại và cấp điện áp đó. Nhập dòng rò xong, phần mềm tự chọn **Đạt** (trong mức) hoặc **Không đạt** (vượt mức, tự ghi nguyên nhân "Dòng rò … mA vượt mức … mA"). Trên điện thoại, kết quả được chọn khi rời ô. Kiểm tra bên ngoài không bình thường thì phần mềm không tự chọn Đạt. Vẫn đổi được kết quả bằng tay.
 - **Ngày thí nghiệm lần sau** hiện dưới Thông tin chung: ngày thí nghiệm + chu kỳ của loại dụng cụ (mục 9.4), tự đưa vào biên bản. Các loại cùng chu kỳ (găng, ủng, bút 6 tháng) ban hành chung một biên bản. Nếu biên bản có loại khác chu kỳ, phần mềm lấy chu kỳ ngắn nhất và nhắc lập biên bản riêng.
 - **Kết luận** được điền sẵn *"Các dụng cụ an toàn đạt yêu cầu kỹ thuật./."* (sửa được). Nút **Đạt yêu cầu** và **Có dụng cụ không đạt** điền nhanh kết luận soạn sẵn (nút sau tự đếm số dụng cụ không đạt). Kết luận còn ghi đạt mà có dụng cụ không đạt thì phần mềm cảnh báo và không cho hoàn tất cho đến khi sửa.

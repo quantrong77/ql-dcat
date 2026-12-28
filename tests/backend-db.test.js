@@ -95,6 +95,11 @@ describe('ô chữ bị Sheets đổi thành ngày', () => {
     }
   });
 
+  it('chữ dạng ngày do trang cũ lưu lại cũng đổi về đúng; cột khác giữ nguyên', () => {
+    data = [SCHEMA.KetQua, row({ id: 'a', dien_ap_thoi_gian: '2026-03-10', dong_ro: '2026-08-07', nguyen_nhan: '2026-03-10' })];
+    expect(D.dbAll('KetQua')[0]).toMatchObject({ dien_ap_thoi_gian: '10/3', dong_ro: '7.8', nguyen_nhan: '2026-03-10' });
+  });
+
   it('ghi sang biên bản khác thì ô cũ được lưu lại thành chữ', () => {
     data = [SCHEMA.KetQua, row({ id: 'a', bien_ban_id: 'BB1', dien_ap_thoi_gian: vn(3, 10) })];
     let written;

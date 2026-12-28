@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createRequire } from 'node:module';
-import { DEFAULT_MUC_THU, defaultDienAp, judgeLeak, ketLuanMismatch, ketLuanOptions, leakHint, mucFor, nextTestDate, rulesOf, toNum } from '../src/report/mucthu.js';
+import { capFromCode, DEFAULT_MUC_THU, defaultDienAp, judgeLeak, ketLuanMismatch, ketLuanOptions, leakHint, mucFor, nextTestDate, rulesOf, toNum } from '../src/report/mucthu.js';
 import { applyLeak, newItem } from '../src/pages/banhanh.js';
 
 const require = createRequire(import.meta.url);
@@ -22,6 +22,20 @@ describe('mức thử', () => {
     expect(defaultDienAp(DEFAULT_MUC_THU, { loai: 'BUT', cap_kv: 500 })).toBe('');
     expect(rulesOf({})).toBe(DEFAULT_MUC_THU);
     expect(rulesOf({ mucThu: RULES })).toBe(RULES);
+  });
+  it('ô cấp điện áp trống thì điền sẵn theo cấp ghi trên mã; có cấp điện áp thì ưu tiên cấp điện áp', () => {
+    const da = (loai, ma_hieu, cap_kv = '') => newItem({ id: 'x', loai, ma_hieu, cap_kv }, DEFAULT_MUC_THU).dien_ap_thoi_gian;
+    expect(['G1', 'G1-01', 'G1.0-THU-01', 'YOTSUGI G1.0-THU-01', 'g1,0-02'].map((m) => da('GANG', m))).toEqual(Array(5).fill('5/3'));
+    expect(['G26.5-01', 'NOVAX G26.5-THU-06', 'G26,5-02'].map((m) => da('GANG', m))).toEqual(Array(3).fill('10/3'));
+    expect(['U26.5-01', 'YOTSUGI U26.5-THU-01'].map((m) => da('UNG', m))).toEqual(['20/3', '20/3']);
+    expect(da('GANG', 'G26.5-01', 1)).toBe('5/3');
+    expect(da('GANG', 'G1-01', 22)).toBe(''); // cấp chưa có mức: không đoán sang cấp khác
+    expect(da('GANG', 'G-01', 1)).toBe('5/3');
+    expect(da('GANG', 'G12', 26.5)).toBe('10/3');
+    expect(da('GANG', 'G-01')).toBe('');
+    expect(capFromCode('BUT', 'SEW B220-01')).toBe('');
+    expect(capFromCode('GANG', 'U26.5-01')).toBe('');
+    expect(leakHint({ loai: 'GANG', ma_hieu: 'G1-01', cap_kv: '' }, RULES)).toBe('≤ 6 mA');
   });
   it('khớp đúng cấp kV trước, không có thì dòng để trống cấp kV', () => {
     expect(mucFor(RULES, 'GANG', '26.5').dong_ro_max).toBe('9');

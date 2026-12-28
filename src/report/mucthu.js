@@ -28,8 +28,21 @@ export function mucFor(rules = [], loai, capKv) {
     || same.find((r) => String(r.cap_kv ?? '').trim() === '') || null;
 }
 
+const CODE_LETTER = { GANG: 'G', UNG: 'U' };
+
+/** Cấp kV ghi trong mã găng, ủng: "G1-01" → '1', "YOTSUGI U26.5-THU-01" → '26.5'; mã không ghi thì ''. */
+export function capFromCode(loai, maHieu) {
+  const m = /(?:^|\s)([GU])\s?(\d+(?:[.,]\d+)?)(?=[-\s]|$)/i.exec(String(maHieu ?? ''));
+  return m && m[1].toUpperCase() === CODE_LETTER[loai] ? m[2].replace(',', '.') : '';
+}
+
+/** Mức thử của dụng cụ: theo ô cấp điện áp; ô trống (hoặc không phải số) thì theo cấp ghi trong mã. */
+export function mucOf(rules = [], tool = {}) {
+  return mucFor(rules, tool.loai, toNum(tool.cap_kv) > 0 ? tool.cap_kv : capFromCode(tool.loai, tool.ma_hieu));
+}
+
 /** Điện áp/thời gian điền sẵn cho dụng cụ mới thêm vào biên bản. */
-export const defaultDienAp = (rules, tool = {}) => mucFor(rules, tool.loai, tool.cap_kv)?.dien_ap_thoi_gian || '';
+export const defaultDienAp = (rules, tool = {}) => mucOf(rules, tool)?.dien_ap_thoi_gian || '';
 
 const BINH_THUONG = new Set(['', '-', 'bình thường', 'binh thuong', 'tốt', 'đạt']);
 const AUTO_REASON = /^Dòng rò [\d.,]+ mA vượt mức [\d.,]+ mA$/;
@@ -39,7 +52,7 @@ const AUTO_REASON = /^Dòng rò [\d.,]+ mA vượt mức [\d.,]+ mA$/;
  * (chưa có mức tối đa, ô trống hoặc không phải số). Kiểm tra bên ngoài không bình thường thì không tự chuyển sang Đạt.
  */
 export function judgeLeak(item = {}, rules = []) {
-  const rule = mucFor(rules, item.loai, item.cap_kv);
+  const rule = mucOf(rules, item);
   const max = toNum(rule?.dong_ro_max);
   const v = toNum(item.dong_ro);
   if (!(max > 0) || Number.isNaN(v)) return null;
@@ -53,7 +66,7 @@ export function judgeLeak(item = {}, rules = []) {
 
 /** Mức tối đa để hiện gợi ý cạnh ô dòng rò (vd "≤ 9 mA"), hoặc ''. */
 export function leakHint(item = {}, rules = []) {
-  const max = mucFor(rules, item.loai, item.cap_kv)?.dong_ro_max;
+  const max = mucOf(rules, item)?.dong_ro_max;
   return toNum(max) > 0 ? `≤ ${String(max).replace('.', ',')} mA` : '';
 }
 

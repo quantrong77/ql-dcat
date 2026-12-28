@@ -136,7 +136,11 @@ function dbFixText_(name, headers, rows) {
   return rows.map(function (row) {
     return row.map(function (v, i) {
       var sep = fix[headers[i]];
-      if (!sep || !(v instanceof Date)) return v;
+      if (!sep) return v;
+      // Trang mở từ trước đã lưu ngày thành chữ: "2026-03-10" → "10/3".
+      var iso = typeof v === 'string' && /^\d{4}-(\d{2})-(\d{2})$/.exec(v.trim());
+      if (iso) return Number(iso[2]) + sep + Number(iso[1]);
+      if (!(v instanceof Date)) return v;
       var t = new Date(v.getTime() + 7 * 3600 * 1000); // giờ Việt Nam
       return t.getUTCDate() + sep + (t.getUTCMonth() + 1);
     });

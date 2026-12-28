@@ -1,5 +1,5 @@
 // Luồng chính: nạp mẫu → lập biên bản → nhập kết quả → đề xuất hiệu chỉnh → hoàn tất → nạp số D-Office → thống kê.
-import { test, expect, miniTemplate, openAs, seededSim, USERS } from './helpers.js';
+import { test, expect, miniTemplate, openAs, pickUnit, seededSim, USERS } from './helpers.js';
 
 const MINI_PDF = Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj 3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF');
 
@@ -120,4 +120,46 @@ test('lập, ban hành biên bản găng ủng bút từ đầu đến cuối', 
   await expect(ntn.locator('.kpi-fail .kpi-value')).toHaveText('1');
   await expect(ntn.locator('[data-fig="nguyen-nhan"]')).toContainText('Phóng điện');
   await ntn.close();
+});
+
+test('nháp cũ lưu điện áp/thời gian thành ngày: hiện đúng 10/3 và lưu lại đúng', async ({ page }) => {
+  const sim = seededSim();
+  sim.insert('BienBan', [{ id: 'BB-NGAY', loai_bb: 'BBTN_GUB', don_vi_ql: 'ĐZLH', ngay_tn: '2026-12-10', trang_thai: 'nhap', nguon: 'app' }]);
+  sim.insert('KetQua', [
+    { id: 'BB-NGAY-001', bien_ban_id: 'BB-NGAY', dung_cu_id: 'DC-E2E-01', kiem_tra_ngoai: 'Bình thường', dien_ap_thoi_gian: '2026-03-10', dong_ro: '2026-08-07', ket_qua: 'dat' },
+    { id: 'BB-NGAY-002', bien_ban_id: 'BB-NGAY', dung_cu_id: 'DC-E2E-03', kiem_tra_ngoai: 'Bình thường', dien_ap_thoi_gian: '2026-03-20', dong_ro: '7', ket_qua: 'dat' }
+  ]);
+  await openAs(page, sim, 'ntn', '#/ban-hanh/BB-NGAY');
+  const field = (k) => page.locator(`input[data-i][name="${k}"]`);
+  await expect(field('dien_ap_thoi_gian').nth(0)).toHaveValue('10/3');
+  await expect(field('dien_ap_thoi_gian').nth(1)).toHaveValue('20/3');
+  await expect(field('dong_ro').nth(0)).toHaveValue('7.8');
+  await field('dong_ro').nth(1).fill('7,2');
+  await page.getByRole('button', { name: 'Lưu nháp' }).click();
+  // Đọc thẳng ô trong sheet, không qua phần đổi lại lúc đọc.
+  await expect.poll(() => sim.rows('KetQua').map((k) => [k.dien_ap_thoi_gian, k.dong_ro])).toEqual([['10/3', '7.8'], ['20/3', '7,2']]);
+});
+
+test('lập biên bản: điện áp/thời gian điền sẵn theo cấp điện áp, trống thì theo mã G1, U26.5; sửa được', async ({ page }) => {
+  const sim = seededSim();
+  const base = { don_vi_ql: 'ĐZKN', vi_tri: 'Kho thử', cap_kv: '', trang_thai: 'dang_dung' };
+  sim.insert('DungCu', [
+    { ...base, id: 'DC-G1', ma_hieu: 'HIEU G1.0-KN-01', loai: 'GANG' },
+    { ...base, id: 'DC-U1', ma_hieu: 'HIEU U26.5-KN-01', loai: 'UNG' }
+  ]);
+  await openAs(page, sim, 'ntn', '#/ban-hanh');
+  await page.getByRole('button', { name: 'Lập biên bản mới' }).click();
+  const nf = page.locator('[data-form="new"]');
+  await pickUnit(nf, 'krong', 'ĐZKN');
+  const all = nf.getByRole('checkbox');
+  if (await all.count()) await all.first().check();
+  await nf.getByRole('button', { name: 'Tạo bản nháp' }).click();
+  const row = (ma) => page.locator('.bb-items tbody tr', { hasText: ma }).locator('[name="dien_ap_thoi_gian"]');
+  await expect(row('G1.0-KN-01')).toHaveValue('5/3');
+  await expect(row('G26.5-KN-01')).toHaveValue('10/3');
+  await expect(row('U26.5-KN-01')).toHaveValue('20/3');
+  await row('U26.5-KN-01').fill('15/1');
+  await page.getByRole('button', { name: 'Lưu nháp' }).click();
+  await expect.poll(() => Object.fromEntries(sim.rows('KetQua').map((k) => [k.dung_cu_id, k.dien_ap_thoi_gian])))
+    .toEqual({ 'DC-G1': '5/3', 'DC-E2E-05': '10/3', 'DC-U1': '15/1' });
 });
