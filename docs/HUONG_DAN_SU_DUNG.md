@@ -325,7 +325,9 @@ Biên bản ban hành trước khi dùng phần mềm được nạp qua **Ban h
 2. Xem trước, sửa chỗ đọc sai.
 3. Chọn một trong hai cách:
    - **tạo biên bản mới**: tạo luôn các dụng cụ chưa có;
-   - **gắn file vào biên bản đã có**.
+   - **gắn file vào biên bản đã có**: chỉ lưu file, không thêm dụng cụ.
+
+**Thêm dụng cụ từ biên bản cũ:** nạp file **DOCX**, để Xử lý là **Nạp mới**. Mở **Xem … dòng kết quả**, dòng ghi *Dụng cụ mới* sẽ được thêm vào danh sách thiết bị của đơn vị, kèm ngày thí nghiệm và hạn tiếp theo; dụng cụ đã có thì không thêm trùng. Chỉ có PDF thì phần mềm không đọc được bảng dụng cụ: thêm bằng nút **Thêm dụng cụ** ở trang Thiết bị.
 
 File được lưu vào thư mục `Bien ban cu/<năm>` trên Drive.
 
