@@ -313,6 +313,8 @@ Nếu PDF đã ký được đặt sẵn trên Drive, bấm **Đọc số, ngày
 
 Với BBKĐ sào đã có số và ngày, kiểm định viên bấm **Cấp … giấy chứng nhận còn thiếu (lưu Drive)** để cấp giấy cho các sào đạt. Mỗi giấy ghi số, ngày của BBKĐ và có mã QR dẫn tới PDF biên bản. Bấm **Lưu DOCX về máy** cho từng giấy, hoặc **Lưu tất cả … giấy về máy (ZIP)**.
 
+**Cấp cho nhiều biên bản cùng lúc:** ở trang Ban hành bấm **Cấp giấy chứng nhận cho … BBKĐ đã có số**. Bỏ chọn biên bản chưa muốn cấp, bấm **Mở PDF** để chắc đó là bản đã ký, rồi bấm **Cấp … giấy chứng nhận** và giữ trang mở đến khi xong. Biên bản mà giấy cấp ra đã hết hiệu lực, hoặc chưa có PDF, không được chọn sẵn. Bấm **Dừng** để ngừng sau giấy đang làm; cấp lại sau thì phần mềm chỉ làm những giấy còn thiếu.
+
 ### 6.7. Mã QR và tra cứu
 
 Biên bản đã có PDF có nút **Mã QR của biên bản**. Quét mã để mở trang tra cứu biên bản (cần đăng nhập).

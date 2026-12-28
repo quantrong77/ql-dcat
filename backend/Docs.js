@@ -139,12 +139,15 @@ function handleCauHinhSave(payload, user) {
 function handleBienBanList(payload, user) {
   var ql = str_(payload && payload.don_vi_ql);
   var count = {};
-  var bump = function (id, k) { id = str_(id); count[id] = count[id] || { so_dc: 0, da_nhap: 0, khong_dat: 0, de_xuat: 0 }; count[id][k]++; };
+  var bump = function (id, k) { id = str_(id); count[id] = count[id] || { so_dc: 0, da_nhap: 0, khong_dat: 0, de_xuat: 0, thieu_giay: 0 }; count[id][k]++; };
+  var coGiay = {};
+  dbAll('GiayCN').forEach(function (g) { coGiay[str_(g.bien_ban_id) + '|' + str_(g.dung_cu_id)] = true; });
   dbAll('KetQua').forEach(function (k) {
     var kq = str_(k.ket_qua);
     bump(k.bien_ban_id, 'so_dc');
     if (kq === 'dat' || kq === 'khong_dat') bump(k.bien_ban_id, 'da_nhap');
     if (kq === 'khong_dat') bump(k.bien_ban_id, 'khong_dat');
+    if (kq === 'dat' && !coGiay[str_(k.bien_ban_id) + '|' + str_(k.dung_cu_id)]) bump(k.bien_ban_id, 'thieu_giay');
   });
   dbAll('DeXuat').forEach(function (d) { if (str_(d.trang_thai) === 'moi') bump(d.bien_ban_id, 'de_xuat'); });
   return dbAll('BienBan').filter(function (b) {
@@ -152,10 +155,11 @@ function handleBienBanList(payload, user) {
     return inScope(user.scope, u) && (!ql || u === ql);
   }).map(function (b) {
     var r = plainRow_(b);
-    var c = count[str_(r.id)] || { so_dc: 0, da_nhap: 0, khong_dat: 0, de_xuat: 0 };
+    var c = count[str_(r.id)] || { so_dc: 0, da_nhap: 0, khong_dat: 0, de_xuat: 0, thieu_giay: 0 };
     return { id: r.id, so_bb: r.so_bb, loai_bb: r.loai_bb, don_vi_ql: r.don_vi_ql, ngay_tn: r.ngay_tn, ngay_ban_hanh: r.ngay_ban_hanh,
       trang_thai: r.trang_thai, file_pdf: r.file_pdf, file_docx: r.file_docx, nguon: r.nguon, nguoi_lap: r.nguoi_lap, updated_at: r.updated_at,
-      so_dc: c.so_dc, da_nhap: c.da_nhap, khong_dat: c.khong_dat, de_xuat: c.de_xuat };
+      so_dc: c.so_dc, da_nhap: c.da_nhap, khong_dat: c.khong_dat, de_xuat: c.de_xuat,
+      thieu_giay: r.loai_bb === 'BBKD_SAO' && r.trang_thai === 'ban_hanh' ? c.thieu_giay : 0 };
   }).sort(function (a, b) { return String(a.ngay_tn) < String(b.ngay_tn) ? 1 : -1; });
 }
 
