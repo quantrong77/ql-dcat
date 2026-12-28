@@ -66,9 +66,35 @@ function importFile_(f, year, kind) {
   return folderPath_(['Bien ban cu', year || 'khong-ro-nam']).createFile(Utilities.newBlob(bytes, mime, safeName_(f.name))).getUrl();
 }
 
+/** Phần cập nhật khi gắn file vào biên bản đã có: link file, và số, ngày ban hành nếu còn trống. */
+function importAttach_(bb, meta, files) {
+  var year = str_(bb.ngay_tn).slice(0, 4);
+  var patch = { id: bb.id, updated_at: new Date().toISOString() };
+  var d = importFile_(files.docx, year, 'docx');
+  var p = importFile_(files.pdf, year, 'pdf');
+  if (d) patch.file_docx = d;
+  if (p) patch.file_pdf = p;
+  if (!str_(bb.so_bb) && /^\d+\s*\/\s*\S+$/.test(str_(meta.so_bb))) patch.so_bb = str_(meta.so_bb).replace(/\s+/g, '');
+  if (!str_(bb.ngay_ban_hanh) && isIso_(meta.ngay_ban_hanh)) patch.ngay_ban_hanh = meta.ngay_ban_hanh;
+  return patch;
+}
+
+/** Ghi kết quả (đánh số tiếp sau lastNo) và cập nhật ngày, hạn thí nghiệm của dụng cụ. */
+function importResults_(bb, items, lastNo, dungCu, loaiMap, now) {
+  dbUpsertMany('KetQua', 'id', items.map(function (r, i) {
+    var o = { id: bb.id + '-' + ('00' + (lastNo + i + 1)).slice(-3), bien_ban_id: bb.id };
+    Object.keys(r).forEach(function (k) { o[k] = r[k]; });
+    return o;
+  }), cell_);
+  var withResult = items.filter(function (r) { return str_(r.ket_qua); });
+  var patches = issuePatches(bb, withResult, dungCu, loaiMap).map(function (pp) { pp.updated_at = now; return pp; });
+  if (patches.length) dbUpsertMany('DungCu', 'id', patches, cell_);
+}
+
 /**
  * payload: { mode, id, meta, items, files: { docx: {name, base64}, pdf: {name, base64} } }.
- * mode 'new': tạo biên bản mới; 'attach': gắn file (và số, ngày ban hành nếu còn trống) vào biên bản đã có.
+ * mode 'new': tạo biên bản mới; 'attach': gắn file (và số, ngày ban hành nếu còn trống) vào biên bản đã có;
+ * 'add': thêm dụng cụ còn thiếu (kèm file) vào biên bản cũ đã nạp.
  */
 function handleBienBanImport(payload, user) {
   payload = payload || {};
@@ -80,27 +106,30 @@ function handleBienBanImport(payload, user) {
   var allDc = dbAll('DungCu').map(plainRow_);
   var dungCu = {};
   allDc.forEach(function (d) { dungCu[str_(d.id)] = d; });
-  var errors = validateImport(payload, { scope: user.scope, loaiMap: loaiMap, dungCu: dungCu, perms: perms });
+  // Bổ sung dụng cụ vào biên bản cũ đã nạp: đơn vị, loại, ngày lấy theo biên bản đó, không theo dữ liệu gửi lên.
+  var target = null;
+  var check = payload;
+  if (payload.mode === 'add') {
+    target = findBb_(payload.id, user);
+    requirePerm_(user, bbWritePerm(target.loai_bb));
+    if (str_(target.trang_thai) !== 'ban_hanh' || str_(target.nguon) === 'app') throw appError_('VALIDATION', 'Chỉ bổ sung dụng cụ cho biên bản cũ nạp từ file.');
+    if (!(payload.items || []).length) throw appError_('VALIDATION', 'Không có dụng cụ để bổ sung.');
+    check = { mode: 'new', items: payload.items, meta: { don_vi_ql: target.don_vi_ql, loai_bb: target.loai_bb, ngay_tn: target.ngay_tn } };
+  }
+  var errors = validateImport(check, { scope: user.scope, loaiMap: loaiMap, dungCu: dungCu, perms: perms });
   if (errors.length) throw vError_(errors.slice(0, 10));
 
   if (payload.mode === 'attach') {
     var bb = findBb_(payload.id, user);
     requirePerm_(user, bbWritePerm(bb.loai_bb));
-    var year = str_(bb.ngay_tn).slice(0, 4);
-    var patch = { id: bb.id, updated_at: new Date().toISOString() };
-    var d = importFile_(files.docx, year, 'docx');
-    var p = importFile_(files.pdf, year, 'pdf');
-    if (d) patch.file_docx = d;
-    if (p) patch.file_pdf = p;
-    if (!str_(bb.so_bb) && /^\d+\s*\/\s*\S+$/.test(str_(meta.so_bb))) patch.so_bb = str_(meta.so_bb).replace(/\s+/g, '');
-    if (!str_(bb.ngay_ban_hanh) && isIso_(meta.ngay_ban_hanh)) patch.ngay_ban_hanh = meta.ngay_ban_hanh;
+    var patch = importAttach_(bb, meta, files);
     dbUpsertMany('BienBan', 'id', [patch], cell_);
-    logAction_(user, 'bienban.import', bb.id, 'gắn file' + (d ? ' DOCX' : '') + (p ? ' PDF' : ''));
-    return { id: bb.id, mode: 'attach', file_docx: d, file_pdf: p };
+    logAction_(user, 'bienban.import', bb.id, 'gắn file' + (patch.file_docx ? ' DOCX' : '') + (patch.file_pdf ? ' PDF' : ''));
+    return { id: bb.id, mode: 'attach', file_docx: patch.file_docx || '', file_pdf: patch.file_pdf || '' };
   }
 
-  var unit = str_(meta.don_vi_ql);
-  var bbId = newId_('BB-');
+  var unit = str_((target || meta).don_vi_ql);
+  var bbId = target ? str_(target.id) : newId_('BB-');
   var now = new Date().toISOString();
   var newTools = [];
   var items = (payload.items || []).map(function (it) {
@@ -120,6 +149,20 @@ function handleBienBanImport(payload, user) {
     IMPORT_KQ_FIELDS.forEach(function (k) { row[k] = it[k] === undefined || it[k] === null ? '' : it[k]; });
     return row;
   });
+  if (target) {
+    var old = dbFind('KetQua', function (k) { return str_(k.bien_ban_id) === bbId; });
+    var have = {};
+    var lastNo = 0;
+    old.forEach(function (k) { have[str_(k.dung_cu_id)] = true; lastNo = Math.max(lastNo, Number((/-(\d+)$/.exec(str_(k.id)) || [])[1]) || 0); });
+    items = items.filter(function (r) { var dup = have[r.dung_cu_id]; have[r.dung_cu_id] = true; return !dup; });
+    if (!items.length) throw appError_('VALIDATION', 'Biên bản đã có đủ các dụng cụ này.');
+    var add = importAttach_(target, meta, files);
+    if (newTools.length) dbUpsertMany('DungCu', 'id', newTools, cell_);
+    importResults_(target, items, lastNo, dungCu, loaiMap, now);
+    dbUpsertMany('BienBan', 'id', [add], cell_);
+    logAction_(user, 'bienban.import', bbId, 'bổ sung ' + items.length + ' dụng cụ, ' + newTools.length + ' mới');
+    return { id: bbId, mode: 'add', so_dc: items.length, dc_moi: newTools.length };
+  }
   var year = str_(meta.ngay_tn).slice(0, 4);
   var fileDocx = importFile_(files.docx, year, 'docx');
   var filePdf = importFile_(files.pdf, year, 'pdf');
@@ -132,16 +175,7 @@ function handleBienBanImport(payload, user) {
   };
   if (newTools.length) dbUpsertMany('DungCu', 'id', newTools, cell_);
   dbUpsertMany('BienBan', 'id', [bbRow], cell_);
-  if (items.length) {
-    dbUpsertMany('KetQua', 'id', items.map(function (r, i) {
-      var o = { id: bbId + '-' + ('00' + (i + 1)).slice(-3), bien_ban_id: bbId };
-      Object.keys(r).forEach(function (k) { o[k] = r[k]; });
-      return o;
-    }), cell_);
-    var withResult = items.filter(function (r) { return str_(r.ket_qua); });
-    var patches = issuePatches(bbRow, withResult, dungCu, loaiMap).map(function (pp) { pp.updated_at = now; return pp; });
-    if (patches.length) dbUpsertMany('DungCu', 'id', patches, cell_);
-  }
+  if (items.length) importResults_(bbRow, items, 0, dungCu, loaiMap, now);
   logAction_(user, 'bienban.import', bbId, unit + ' ' + bbRow.loai_bb + ' ' + bbRow.ngay_tn + ': ' + items.length + ' dụng cụ, ' + newTools.length + ' mới');
   return { id: bbId, mode: 'new', so_dc: items.length, dc_moi: newTools.length, file_docx: fileDocx, file_pdf: filePdf };
 }

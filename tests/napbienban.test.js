@@ -7,7 +7,7 @@ const tools = [{ id: 'DC-1', don_vi_ql: 'TTA', ma_hieu: 'YOTSUGI G26.5-TTA-01', 
 const text = 'BIÊN BẢN THÍ NGHIỆM\nGĂNG, ỦNG CÁCH ĐIỆN, BÚT THỬ ĐIỆN\nTên dự án/tên trạm (Project): Tổ TTLĐ Thử A\nNgày thí nghiệm (Date): 05/06/2026\n';
 const tables = [[['STT', 'Mã hiệu', 'Kết quả'], ['I', 'GĂNG CÁCH ĐIỆN', ''], ['1', 'YOTSUGI G26.5-TTA-01', 'Đạt'], ['2', 'YOTSUGI G26.5-TTA-02', 'Không đạt'], ['II', 'BÚT THỬ ĐIỆN', ''], ['1', 'SEW BT220-TTA-01', 'Đạt']]];
 const file = (name) => ({ name, arrayBuffer: async () => new Uint8Array([80, 75, 3, 4]).buffer });
-const readers = { docxText: vi.fn(async () => ({ text, tables })), pdfText: vi.fn(async () => text), signed: vi.fn(async () => ({ so: '540/BBTN-SCTNĐ3', ngay: '2026-06-12' })) };
+const readers = { docxText: vi.fn(async () => ({ text, tables })), pdfContent: vi.fn(async () => ({ text, tables: [] })), signed: vi.fn(async () => ({ so: '540/BBTN-SCTNĐ3', ngay: '2026-06-12' })) };
 const flush = async (n = 8) => { for (let i = 0; i < n; i++) await new Promise((r) => setTimeout(r, 0)); };
 const pick = async (el, files) => {
   const input = el.querySelector('[data-pick]');

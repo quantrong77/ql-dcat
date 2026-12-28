@@ -323,11 +323,14 @@ Biên bản ban hành trước khi dùng phần mềm được nạp qua **Ban h
 
 1. Chọn file DOCX hoặc PDF. Phần mềm đọc loại biên bản, số, ngày, đơn vị và bảng kết quả.
 2. Xem trước, sửa chỗ đọc sai.
-3. Chọn một trong hai cách:
-   - **tạo biên bản mới**: tạo luôn các dụng cụ chưa có;
-   - **gắn file vào biên bản đã có**: chỉ lưu file, không thêm dụng cụ.
+3. Chọn cách xử lý:
+   - **Nạp mới**: tạo biên bản và các dụng cụ chưa có;
+   - **Bổ sung dụng cụ vào biên bản đã có**: thêm những dụng cụ biên bản trong hệ thống còn thiếu, không tạo biên bản trùng, không đổi kết quả đã có;
+   - **Chỉ gắn file vào biên bản đã có**: chỉ lưu file, không thêm dụng cụ.
 
-**Thêm dụng cụ từ biên bản cũ:** nạp file **DOCX**, để Xử lý là **Nạp mới**. Mở **Xem … dòng kết quả**, dòng ghi *Dụng cụ mới* sẽ được thêm vào danh sách thiết bị của đơn vị, kèm ngày thí nghiệm và hạn tiếp theo; dụng cụ đã có thì không thêm trùng. Chỉ có PDF thì phần mềm không đọc được bảng dụng cụ: thêm bằng nút **Thêm dụng cụ** ở trang Thiết bị.
+**Thêm dụng cụ từ biên bản cũ:** nạp file DOCX hoặc PDF, để Xử lý là **Nạp mới** hoặc **Bổ sung dụng cụ vào biên bản đã có**. Mở **Xem … dòng kết quả**, dòng ghi *Dụng cụ mới* sẽ được thêm vào danh sách thiết bị của đơn vị, kèm ngày thí nghiệm và hạn tiếp theo; dụng cụ đã có thì không thêm trùng. So số dụng cụ đọc được với biên bản trước khi bấm Nạp. PDF là ảnh quét thì phần mềm không đọc được bảng: dùng file DOCX, hoặc thêm bằng nút **Thêm dụng cụ** ở trang Thiết bị.
+
+**Biên bản đã nạp nhưng ghi 0 dụng cụ:** chọn lại đúng file PDF đó, Xử lý tự chuyển sang **Bổ sung dụng cụ vào biên bản đã có**, rồi bấm Nạp.
 
 File được lưu vào thư mục `Bien ban cu/<năm>` trên Drive.
 

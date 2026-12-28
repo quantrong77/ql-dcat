@@ -8,7 +8,14 @@ const ROMAN = new Set(['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII']);
 
 /** Bỏ ký tự vùng riêng của font, gộp khoảng trắng. */
 export const clean = (v) => String(v ?? '').replace(/[\ue000-\uf8ff]/g, '').replace(/\s+/g, ' ').trim();
+/** Mã bị xuống dòng sau dấu gạch trong ô hẹp: "KIEU- A" là "KIEU-A"; "A - B" giữ nguyên. */
+const WRAP = /(\S)-\s+/g;
 export const normMa = (v) => clean(v).replace(/\s*-\s*/g, '-');
+/** 'G1.0-X-04 (cũ G5-X-04)' → ['G1.0-X-04', 'G5-X-04']. */
+export function splitOldCode(ma) {
+  const m = /^(.*?)\s*\(\s*(?:mã\s*)?cũ\s*:?\s*([^)]+)\)?$/i.exec(ma);
+  return m && m[1] ? [m[1], m[2].trim()] : [ma, ''];
+}
 const up = (s) => clean(s).toUpperCase();
 
 export function loaiFromText(text) {
@@ -21,6 +28,7 @@ export function loaiFromCode(ma, titleLoai) {
   if (titleLoai === 'SAO_CD' || titleLoai === 'SAO_TD') return /^B\d/i.test(ma) ? 'SAO_TD' : 'SAO_CD';
   if (titleLoai) return titleLoai;
   const token = ma.split(' ').pop().toUpperCase();
+  if (/^[SB]\d{3}-/.test(token)) return token[0] === 'B' ? 'SAO_TD' : 'SAO_CD';
   if (token.startsWith('BT')) return 'BUT';
   return { G: 'GANG', U: 'UNG', T: 'THAM' }[token[0]] || null;
 }
@@ -108,6 +116,7 @@ export function parseBienBan({ text = '', tables = [] }, fileName = '') {
   const rows = [];
   let cols = {};
   let section = null;
+  let last = 0;
   const warn = [];
   tables.forEach((t) => {
     const header = t.slice(0, 3).filter((r) => /Mã hiệu|Trước/.test(r.map(clean).join(' ')));
@@ -116,20 +125,23 @@ export function parseBienBan({ text = '', tables = [] }, fileName = '') {
     t.forEach((r) => {
       const cells = r.map(clean);
       if (header.includes(r) || !cells.some(Boolean)) return;
-      if (ROMAN.has(cells[0])) { section = loaiFromText(cells.slice(1).join(' ')) || section; return; }
-      const ma = normMa(cells[cols.ma] || '');
-      if (!/\d/.test(ma) || !/^\d+$/.test(cells[0] || '0')) return;
+      if (ROMAN.has(cells[0].replace(/\.$/, ''))) { last = 0; section = loaiFromText(cells.slice(1).join(' ')) || section; return; }
+      const [ma, maTruoc] = splitOldCode(normMa(cells[cols.ma] || ''));
+      const stt = Number(/^(\d+)\.?$/.exec(cells[0] || '0')?.[1] ?? NaN);
+      if (!/\d/.test(ma) || Number.isNaN(stt)) return;
       const get = (k) => (k in cols && cols[k] < cells.length ? cells[cols[k]] : '');
       // Bảng mô tả trong mẫu cũng có cột số thứ tự: dòng không có kết quả và không có số đo thì không phải dụng cụ.
       if (!['kq', 'ngoai', 'r_truoc', 'r_sau', 'dien_ap', 'dong_ro'].some((k) => get(k))) return;
+      if (stt > last + 1) warn.push(`Số thứ tự trong biên bản nhảy từ ${last} sang ${stt} (${ma}): xem có thiếu dụng cụ không.`);
+      last = stt || last;
       let [kq, nguyenNhan] = resultCode(get('kq'));
       if (kq === 'khong_dat' && !nguyenNhan && !['', 'Bình thường'].includes(get('ngoai'))) nguyenNhan = get('ngoai');
       const ck = codeKey(ma);
       const loai = section && !isSao ? section : loaiFromCode(ma, titleLoai);
       if (!loai) warn.push(`Không xác định được loại của ${ma}.`);
       rows.push({
-        ma_hieu: ma, loai: loai || '',
-        hieu: get('hieu') || (ma.includes(' ') ? ma.split(' ')[0] : ''), kieu: get('kieu'),
+        ma_hieu: ma, ma_truoc: maTruoc, loai: loai || '',
+        hieu: get('hieu').replace(WRAP, '$1-') || (ma.includes(' ') ? ma.split(' ')[0] : ''), kieu: get('kieu').replace(WRAP, '$1-'),
         nam_sx: get('nam_sx') ? toNumber(get('nam_sx')) : '', so_seri: get('so_seri').replace(/-\s+/g, '-'),
         cap_kv: get('cap_kv') ? toNumber(get('cap_kv')) : (ck && ck.cap ? toNumber(ck.cap) : ''),
         kiem_tra_ngoai: get('ngoai'), r_truoc: get('r_truoc'), r_sau: get('r_sau'), dien_ap_thoi_gian: get('dien_ap'),
@@ -223,6 +235,11 @@ export function matchTools(rows, unit, tools = []) {
       // Biên bản còn ghi mã cũ của dụng cụ đã đổi mã.
       const old = byOldCode(mine, unit, r.ma_hieu, r.loai);
       if (old && !claimed.has(old.id) && !codes.has(old.ma_hieu.toUpperCase())) { t = old; how = 'ma_cu'; }
+    }
+    if (!t && r.ma_truoc) {
+      // Biên bản ghi "mã mới (cũ mã cũ)" mà danh sách thiết bị còn mang mã cũ.
+      const prev = mine.find((x) => x.ma_hieu.toUpperCase() === r.ma_truoc.toUpperCase() && !claimed.has(x.id)) || byOldCode(mine, unit, r.ma_truoc, r.loai);
+      if (prev && !claimed.has(prev.id) && !codes.has(prev.ma_hieu.toUpperCase())) { t = prev; how = 'gan_giong'; }
     }
     if (!t) {
       const k = codeKey(r.ma_hieu);

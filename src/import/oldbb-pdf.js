@@ -1,28 +1,25 @@
-// Tách chữ từ PDF bằng pdf.js (để đọc thông tin chung của biên bản cũ). Các dòng ghép theo tọa độ y.
-export async function pdfText(pdfjs, bytes, maxPages = 3) {
-  const doc = await pdfjs.getDocument({ data: bytes, isEvalSupported: false, disableFontFace: true }).promise;
-  const out = [];
+// Đọc PDF biên bản cũ bằng pdf.js: chữ (thông tin chung) và các bảng kẻ ô (kết quả từng dụng cụ).
+import { joinText, pageTables, pageTexts } from './pdftable.js';
+
+/** → { text, tables } như docxContent. PDF chụp/scan không có lớp chữ: text rỗng. */
+export async function pdfContent(pdfjs, bytes) {
+  const doc = await pdfjs.getDocument({ data: bytes, isEvalSupported: false, disableFontFace: true, verbosity: 0 }).promise;
+  const text = []; const tables = [];
   try {
-    for (let i = 1; i <= Math.min(doc.numPages, maxPages); i++) {
+    for (let i = 1; i <= doc.numPages; i++) {
       const page = await doc.getPage(i);
-      const { items } = await page.getTextContent();
-      let line = ''; let y = null;
-      items.forEach((it) => {
-        const yy = Math.round(it.transform[5]);
-        if (y !== null && Math.abs(yy - y) > 2) { out.push(line); line = ''; }
-        line += it.str + (it.hasEOL ? '' : '');
-        y = yy;
-      });
-      if (line) out.push(line);
+      const texts = await pageTexts(page);
+      text.push(joinText(texts));
+      tables.push(...await pageTables(pdfjs, page, texts));
     }
   } finally { await doc.destroy(); }
-  return out.join('\n');
+  return { text: text.join('\n'), tables };
 }
 
 /** Bản dùng trên trình duyệt: tải pdf.js khi cần. */
-export async function readPdfText(bytes) {
+export async function readPdfContent(bytes) {
   const pdfjs = await import('pdfjs-dist');
   const worker = await import('pdfjs-dist/build/pdf.worker.min.mjs?url');
   pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
-  return pdfText(pdfjs, bytes);
+  return pdfContent(pdfjs, bytes);
 }
