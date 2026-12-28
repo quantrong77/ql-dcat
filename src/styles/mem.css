@@ -140,6 +140,27 @@
 [data-theme="mem"] .ent-in { background: var(--inset); }
 [data-theme="mem"] .ent-in input { box-shadow: none; }
 
+/* ---------- Kế hoạch: đăng ký từng dụng cụ ---------- */
+/* Biểu mẫu nằm trong thẻ đơn vị đã nổi: giữ phẳng, tách bằng viền và nền. */
+[data-theme="mem"] .kh-dk .kh-dkt-form { border: 1px solid var(--line); box-shadow: none; }
+[data-theme="mem"] .kh-dk-table input { padding: 4px 10px; font: inherit; }
+/* Số lượng "theo danh sách" chỉ đọc: phẳng, không lõm như ô nhập được. */
+[data-theme="mem"] .kh-num input[readonly] { border: 1px solid var(--line); background: var(--brand-50); box-shadow: none; }
+@media (max-width: 760px) {
+  /* Mỗi dòng đã là một khung: bỏ khung bảng bao ngoài. */
+  [data-theme="mem"] .kh-dk .admin-table-wrap { border: 0; border-radius: 0; background: none; }
+  [data-theme="mem"] :is(.kh-dk-table, .kh-dkt-table) tr { border-radius: 12px; background: var(--inset); }
+  [data-theme="mem"] .kh-dk-table input[name="ghi_chu"] { min-width: 0; box-sizing: border-box; }
+}
+
+/* ---------- Hướng dẫn sử dụng ---------- */
+/* Mục đang đọc lõm xuống như menu trái, không sọc một bên, không dùng cam. */
+[data-theme="mem"] :is(.gd-toc, .gd-toc-m) a { border-left-color: transparent; border-radius: var(--r-ctl); }
+[data-theme="mem"] .gd-toc a[aria-current] { color: var(--brand-900); box-shadow: var(--press); }
+[data-theme="mem"] .gd-toc-m { border-color: transparent; border-radius: var(--r-card); box-shadow: var(--raise-sm); }
+[data-theme="mem"] .gd-table table { background: var(--inset); }
+[data-theme="mem"] .gd-fig img { border-radius: 12px; }
+
 /* Chế độ tương phản cao: bóng bị bỏ, viền trong suốt tự hiện theo màu hệ thống. In: không bóng. */
 @media print {
   [data-theme="mem"] body { background: #fff; }
