@@ -92,6 +92,15 @@ test('lập, ban hành biên bản găng ủng bút từ đầu đến cuối', 
   await reply.getByLabel('Trả lời').fill('Đã ghi 10kV.');
   await reply.getByRole('button', { name: 'Đã sửa' }).click();
   await expect(ntn.getByText('Đã trả lời đề xuất.')).toBeVisible();
+  // Xem trước: hiện trang biên bản trong app, không ghi gì vào biên bản.
+  const before = JSON.stringify([sim.rows('BienBan'), sim.rows('KetQua')]);
+  await ntn.getByRole('button', { name: 'Xem trước', exact: true }).click();
+  const pv = ntn.getByRole('dialog', { name: /Xem trước biên bản/ });
+  await expect(pv.getByRole('img', { name: 'Trang 1/1' })).toBeVisible({ timeout: 20_000 });
+  await expect(pv.getByRole('button', { name: 'Tải DOCX này' })).toBeEnabled();
+  await pv.getByRole('button', { name: 'Đóng', exact: true }).click();
+  await expect(pv).toBeHidden();
+  expect(JSON.stringify([sim.rows('BienBan'), sim.rows('KetQua')])).toBe(before);
   await ntn.getByRole('button', { name: 'Hoàn tất, trình ký…' }).click();
   // Bấm xong phải thấy ngay khung xác nhận, không phải tự cuộn xuống.
   await expect(ntn.getByRole('heading', { name: 'Hoàn tất để trình ký' })).toBeInViewport();

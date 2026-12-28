@@ -134,6 +134,7 @@ function topMarkup(ctx, s) {
       <div class="ent-t"><strong>${esc(ctx.title)}</strong><span><span class="ent-unit-name">${esc(ctx.unit)}</span><span class="ent-save${ctx.dirty ? ' ent-dirty' : ''}" data-ent-save role="status">${esc(ctx.saveText)}</span></span></div>
       <details class="ent-menu"><summary aria-label="Thao tác khác">${DOTS}</summary>
         <div class="ent-menu-list">
+          <button type="button" data-act="preview"${s.tong ? '' : ' disabled'}>Xem trước biên bản</button>
           <button type="button" data-act="docx">Tải DOCX nháp</button>
           <a href="${esc(ctx.guideHref)}" data-guide="7. Hiện trường (điện thoại)">Hướng dẫn nhập hiện trường</a>
           <button type="button" class="bb-danger" data-act="delete">Xóa nháp</button>

@@ -1,4 +1,4 @@
-var API_VERSION = '1.32.4';
+var API_VERSION = '1.33.0';
 
 /**
  * Bảng định tuyến. auth:false = không cần đăng nhập; auth:'token' = chỉ cần đăng nhập Google (chưa cần có trong Users,

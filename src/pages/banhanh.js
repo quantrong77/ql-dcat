@@ -8,6 +8,7 @@ import { addReason, COMPACT_QUERY, entryMarkup, isCompact, missingReason, nextTo
 import {
   base64ToBytes, bytesToBase64, certValidUntil, DOCX_MIME, generateBienBanDocx, generateGiayCnDocx, giayCnName, pickSaveTarget, docName, polesNeedingCert, qrDataUrl, zipFiles
 } from '../docgen/index.js';
+import { openDocPreview } from '../components/docpreview.js';
 import { skeleton } from '../components/skeleton.js';
 import { bindUnitCombo, filterUnits, unitComboMarkup } from '../components/unitcombo.js';
 import { defaultDienAp, judgeLeak, ketLuanMismatch, ketLuanOptions, leakHint, nextTestDate, rulesOf } from '../report/mucthu.js';
@@ -87,6 +88,17 @@ export function savePayload(bbId, draft, base = {}) {
   if (bbId) out.id = bbId;
   HEADER_KEYS.forEach((k) => { out[k] = String(draft[k] ?? '').trim(); });
   return out;
+}
+
+/** Biên bản như đang nhập trên màn hình (chưa cần lưu), để xem trước. Dụng cụ mới thêm lấy thông số từ danh sách. */
+export function draftAsBb(bb, draft, tools = []) {
+  const byId = Object.fromEntries((tools || []).map((t) => [t.id, t]));
+  const { items, ...head } = savePayload('', draft);
+  return {
+    ...bb,
+    bienBan: { ...bb.bienBan, ...head },
+    items: draft.items.map((i, k) => ({ ...byId[i.dung_cu_id], ...i, ...items[k] }))
+  };
 }
 
 function draftFrom(bb) {
@@ -303,6 +315,7 @@ function issueFormMarkup(state) {
     <p>Ký xong trên D-Office, nạp PDF đã ký vào biên bản này để lấy số, ngày ban hành${state.bb.bienBan.loai_bb === 'BBKD_SAO' ? ' rồi cấp giấy chứng nhận cho từng sào đạt' : ''}.</p>
     <div role="alert"></div>
     <p role="status" class="bb-issue-progress" data-issue-progress></p>
+    <button class="btn btn-secondary" type="button" data-act="preview">Xem trước biên bản</button>
     <button class="btn btn-primary" type="submit">Hoàn tất</button>
     <button class="btn btn-secondary" type="button" data-act="issue-cancel">Hủy</button></form>`;
 }
@@ -353,6 +366,7 @@ function editorMarkup(state, user) {
     ${deXuatMarkup(state, user, writable)}
     <div class="bb-actions">
       ${editable ? `<button class="btn btn-primary" type="button" data-act="save">Lưu nháp</button><span class="bb-dirty" data-dirty>${state.dirty ? 'Có thay đổi chưa lưu' : ''}</span>` : ''}
+      ${editable ? `<button class="btn btn-secondary" type="button" data-act="preview"${s.tong ? '' : ' disabled title="Thêm dụng cụ trước khi xem trước"'}>Xem trước</button>` : ''}
       <button class="btn btn-secondary" type="button" data-act="docx">${bb.trang_thai === 'nhap' ? 'Tải DOCX nháp' : 'Tải lại DOCX'}</button>
       ${editable ? `<button class="btn btn-primary" type="button" data-act="issue-open"${s.chua || !s.tong ? ' disabled title="Nhập kết quả cho mọi dụng cụ trước khi hoàn tất"' : ''}${openDx ? ` data-open-dx="${openDx}"` : ''}>Hoàn tất, trình ký…</button><span class="bb-issue-why" data-issue-why>${issueBlocked(s)}</span>` : ''}
       ${editable ? '<button class="btn btn-secondary bb-danger" type="button" data-act="delete">Xóa nháp</button>' : ''}
@@ -616,6 +630,24 @@ export function render(el, params = {}, { user = {}, call } = {}, opts = {}) {
       paint(); return;
     }
     if (act === 'save') { run(b, async () => { await saveDraft(); state.notice = 'Đã lưu nháp.'; paint(); }); return; }
+    if (act === 'preview') {
+      b.closest('details')?.removeAttribute('open');
+      // Chỉ đọc, không qua run(): đóng khung giữa chừng vẫn lưu, sửa được ngay.
+      const now = draftAsBb(state.bb, state.draft, state.tools);
+      openDocPreview({
+        title: 'Xem trước biên bản',
+        note: state.dirty ? 'Theo dữ liệu đang nhập, chưa lưu.' : 'Theo bản nháp đã lưu.',
+        make: async () => {
+          const gen = await generateBienBanDocx(call, now.bienBan.id, {}, now);
+          const res = await call('doc.toPdf', { ten: gen.name, base64: bytesToBase64(gen.bytes) });
+          return {
+            pdf: base64ToBytes(res.base64),
+            download: async () => (await pickSaveTarget(gen.name, DOCX_MIME, 'Văn bản Word'))?.write(gen.bytes)
+          };
+        }
+      });
+      return;
+    }
     if (act === 'docx') {
       run(b, async () => {
         const target = await pickSaveTarget(docName(state.bb.bienBan, state.bb.donVi) + '.docx', DOCX_MIME, 'Văn bản Word');

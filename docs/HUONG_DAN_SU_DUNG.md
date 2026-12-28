@@ -277,6 +277,7 @@ Với mỗi dụng cụ, nhập các giá trị đo và chọn **Đạt** hoặc
 - **Kết luận** được điền sẵn *"Các dụng cụ an toàn đạt yêu cầu kỹ thuật./."* (sửa được). Nút **Đạt yêu cầu** và **Có dụng cụ không đạt** điền nhanh kết luận soạn sẵn (nút sau tự đếm số dụng cụ không đạt). Kết luận còn ghi đạt mà có dụng cụ không đạt thì phần mềm cảnh báo và không cho hoàn tất cho đến khi sửa.
 
 - **Điền nhanh cho mọi dòng**: nhập giá trị rồi bấm **Điền** để đặt cho cả cột; **Đánh dấu tất cả Đạt** chọn Đạt cho mọi dụng cụ.
+- **Xem trước** mở biên bản đúng mẫu ngay trong app, theo dữ liệu đang nhập kể cả khi chưa lưu; chờ khoảng 10–20 giây. Trong khung có nút **Phóng to** và **Tải DOCX này**. Xem trước không lưu và không thay đổi biên bản. Trên điện thoại, nút nằm trong menu ba chấm ở góc trên; khung **Hoàn tất để trình ký** cũng có nút này.
 - **Lưu nháp** lưu lại để làm tiếp sau.
 - Thanh thao tác luôn nằm ở cuối màn hình.
 

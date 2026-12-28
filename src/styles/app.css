@@ -1325,9 +1325,27 @@ body:has(.bb-actions) .btt { bottom: calc(96px + var(--foot-h)); }
 .busy-ic { flex: none; font-weight: 700; }
 .busy-pill[data-kind="done"] .busy-ic::before { content: "✓"; }
 .busy-pill[data-kind="error"] .busy-ic::before { content: "!"; }
-.busy-pill[data-kind="wait"] .busy-ic, .btn.is-busy::before { content: ""; flex: none; width: 16px; height: 16px; box-sizing: border-box; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: busy-spin .8s linear infinite; }
+.busy-pill[data-kind="wait"] .busy-ic, .dp-status .busy-ic, .btn.is-busy::before { content: ""; flex: none; width: 16px; height: 16px; box-sizing: border-box; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: busy-spin .8s linear infinite; }
 .is-busy { cursor: progress; }
 .btn.is-busy:disabled { opacity: .8; cursor: progress; }
 @keyframes busy-spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .busy-pill[data-kind="wait"] .busy-ic, .btn.is-busy::before { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .busy-pill[data-kind="wait"] .busy-ic, .dp-status .busy-ic, .btn.is-busy::before { animation: none; } }
 @media print { .busy-pill { display: none; } }
+
+/* Khung xem trước biên bản (src/components/docpreview.js) */
+.dp-dlg { width: min(960px, calc(100vw - 32px)); height: calc(100vh - 48px); }
+.dp-body { padding: 16px; background: var(--bg); }
+.dp-status { display: flex; align-items: center; gap: 10px; margin: 8px 0; font-weight: 600; }
+.dp-status[hidden] { display: none; }
+.dp-status[role="alert"] { color: var(--fail); }
+.dp-pages { display: grid; gap: 14px; }
+.dp-pages canvas { display: block; width: 100%; height: auto; background: #fff; border: 1px solid var(--line-strong); }
+.dp-pages.dp-zoom { width: 170%; }
+.dp-note { flex: 1 1 200px; align-self: center; margin: 0; color: var(--muted); font-size: .9rem; }
+@media (max-width: 760px) {
+  .dp-dlg { width: 100vw; height: 94dvh; max-height: 94dvh; }
+  .dp-body { padding: 10px; }
+  .dp-pages.dp-zoom { width: 220%; }
+  .dp-note { flex-basis: 100%; }
+  .dp-dlg .gd-dlg-foot .btn { padding: 0 8px; }
+}
