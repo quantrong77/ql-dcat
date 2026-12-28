@@ -104,25 +104,25 @@ describe('catalog validation', () => {
 });
 
 describe('permissions for phase 5 routes', () => {
-  it('QLDCAT can read but not write tools; NTN can write tools and movements; only ADMIN edits catalogs', () => {
+  it('QLDCAT can read and write tools but not movements; NTN can write tools and movements; only ADMIN edits catalogs', () => {
     const q = { roles: ['QLDCAT'] }, n = { roles: ['NTN'] }, a = { roles: ['ADMIN'] };
-    expect([P.can(q, 'read'), P.can(q, 'dungcu.write'), P.can(q, 'biendong.write')]).toEqual([true, false, false]);
+    expect([P.can(q, 'read'), P.can(q, 'dungcu.write'), P.can(q, 'biendong.write')]).toEqual([true, true, false]);
     expect([P.can(n, 'dungcu.write'), P.can(n, 'biendong.write'), P.can(n, 'admin')]).toEqual([true, true, false]);
     expect(P.can(a, 'admin')).toBe(true);
   });
-  it('dispatch blocks QLDCAT from dungcu.save before the handler runs', () => {
+  it('dispatch blocks QLDCAT from biendong.save before the handler runs', () => {
     const appError = (code, message) => Object.assign(new Error(message), { appCode: code });
     Object.assign(globalThis, {
       can: P.can,
       verifyIdToken_: () => ({ email: 'q@x.vn' }),
       loadUser_: () => ({ email: 'q@x.vn', roles: ['QLDCAT'], scope: ['ĐZLH'] }),
-      handleDungCuSave: vi.fn(() => { throw appError('X', 'should not run'); })
+      handleBienDongSave: vi.fn(() => { throw appError('X', 'should not run'); })
     });
     // Bảng định tuyến tham chiếu mọi handler: tạo hàm giả cho handler chưa có.
     const src = readFileSync(require.resolve('../backend/Code.js'), 'utf8');
     for (const [, name] of src.matchAll(/fn: (\w+)/g)) if (!globalThis[name]) globalThis[name] = vi.fn();
     const { dispatch_ } = require('../backend/Code.js');
-    expect(dispatch_({ action: 'dungcu.save', idToken: 't' }).error.code).toBe('FORBIDDEN');
+    expect(dispatch_({ action: 'biendong.save', idToken: 't' }).error.code).toBe('FORBIDDEN');
     expect(globalThis.handleDungCuSave).not.toHaveBeenCalled();
   });
 });

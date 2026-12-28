@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { countBands, dangKyRows, daysText, filterDue, groupByUnit, nextDotName, render, totals } from '../src/pages/kehoach.js';
+import { countBands, dangKyRows, daysText, filterDue, findTool, groupByUnit, nextDotName, pickableTools, render, totals } from '../src/pages/kehoach.js';
 
 const dm = {
   donViQl: [{ ma: 'U1', ten: 'Đội A' }, { ma: 'U2', ten: 'Đội B' }],
@@ -38,6 +38,19 @@ describe('plan helpers', () => {
     expect(dangKyRows(dk, 'U1', dm.loaiDc).map((r) => [r.loai, r.goi_y, r.so_luong])).toEqual([['GANG', 3, 3], ['SAO', 0, 0]]);
     dk.dangKy = [{ don_vi_ql: 'U1', loai: 'SAO', so_luong: 2, bo_sung: 1, huy: 0, ghi_chu: 'x' }];
     expect(dangKyRows(dk, 'U1', dm.loaiDc).map((r) => [r.loai, r.so_luong, r.bo_sung])).toEqual([['GANG', 0, 0], ['SAO', 2, 1]]);
+  });
+  it('types with listed tools count the list, others keep the suggestion until the unit registers', () => {
+    const dk = { goiY: { 'U1|GANG': 3, 'U1|SAO': 5 }, dangKy: [{ don_vi_ql: 'U1', loai: 'GANG', so_luong: 1 }], dangKyDc: [{ don_vi_ql: 'U1', loai: 'GANG', ma_hieu: 'G-1' }, { don_vi_ql: 'U2', loai: 'GANG', ma_hieu: 'G-1' }] };
+    expect(dangKyRows(dk, 'U1', dm.loaiDc).map((r) => [r.loai, r.so_luong, r.theo_ds])).toEqual([['GANG', 1, 1], ['SAO', 5, 0]]);
+  });
+  it('lists pickable tools of the unit and matches codes case-insensitively', () => {
+    const tools = [{ don_vi_ql: 'U1', ma_hieu: 'G-10', trang_thai: 'dang_dung' }, { don_vi_ql: 'U1', ma_hieu: 'G-2', trang_thai: 'chua_tn' }, { don_vi_ql: 'U1', ma_hieu: 'G-3', trang_thai: 'da_huy' }, { don_vi_ql: 'U1', ma_hieu: 'G-4' }, { don_vi_ql: 'U2', ma_hieu: 'G-5' }];
+    const dk = { dangKyDc: [{ don_vi_ql: 'U1', ma_hieu: 'g-4' }] };
+    expect(pickableTools(tools, dk, 'U1').map((t) => t.ma_hieu)).toEqual(['G-2', 'G-10']);
+    expect(findTool(tools, 'U1', ' g-10 ')?.ma_hieu).toBe('G-10');
+    expect(findTool(tools, 'U1', 'G-3')).toBeNull();
+    expect(findTool(tools, 'U1', 'G-5')).toBeNull();
+    expect(findTool(tools, 'U1', '')).toBeNull();
   });
   it('totals registrations per type', () => {
     expect(totals([{ don_vi_ql: 'U1', loai: 'GANG', so_luong: 2, bo_sung: 1, huy: 0 }, { don_vi_ql: 'U2', loai: 'GANG', so_luong: '3', bo_sung: 0, huy: 1 }]))

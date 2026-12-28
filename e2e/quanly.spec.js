@@ -64,7 +64,7 @@ test('lập đợt thí nghiệm, đơn vị đăng ký trong phạm vi của m�
   await forms.getByLabel('Găng cách điện: số lượng thí nghiệm').fill('2');
   await forms.getByLabel('Găng cách điện: bổ sung mới').fill('1');
   await forms.getByRole('button', { name: /Lưu đăng ký/ }).click();
-  await expect(forms.getByText(/Đã đăng ký: Quản Lý Lâm Hà/)).toBeVisible();
+  await expect(ql.locator('.kh-dk').getByText(/Đã đăng ký: Quản Lý Lâm Hà/)).toBeVisible();
   const dk = sim.rows('DangKy').filter((r) => r.dot_id === dot.id);
   // Ủng, bút được điền sẵn theo số dụng cụ đến hạn; găng theo số người dùng nhập.
   expect(dk.every((r) => r.don_vi_ql === 'ĐZLH')).toBe(true);

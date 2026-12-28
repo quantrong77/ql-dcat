@@ -1,4 +1,4 @@
-var API_VERSION = '1.30.0';
+var API_VERSION = '1.31.0';
 
 /**
  * Bảng định tuyến. auth:false = không cần đăng nhập; auth:'token' = chỉ cần đăng nhập Google (chưa cần có trong Users,
@@ -54,7 +54,9 @@ function getRoutes_() {
     'dot.save': { perm: 'bbtn.write', fn: handleDotSave },
     'dangky.get': { perm: 'read', fn: handleDangKyGet },
     'dangky.save': { perm: 'dangky.write', fn: handleDangKySave },
-    'dangky.import': { perm: 'admin', fn: handleDangKyImport },
+    'dangky.import': { perm: 'dangky.write', fn: handleDangKyImport },
+    'dangkydc.add': { perm: 'dangky.write', fn: handleDangKyDcAdd },
+    'dangkydc.remove': { perm: 'dangky.write', fn: handleDangKyDcRemove },
     'remind.run': { perm: 'admin', fn: handleRemindRun },
     'bienban.import': { perm: 'bbtn.write', fn: handleBienBanImport },
     'thongke.data': { perm: 'read', fn: handleThongKe },

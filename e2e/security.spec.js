@@ -45,8 +45,9 @@ test('mã HTML trong dữ liệu không chạy trên các trang', async ({ page 
 test('API chặn thao tác vượt quyền và ngoài phạm vi', () => {
   const sim = seededSim();
   const code = (r) => (r.ok ? 'OK' : r.error.code);
-  // Người quản lý DCAT không ghi được dụng cụ, biên bản, biến động.
-  expect(code(sim.call('dungcu.save', { don_vi_ql: 'ĐZLH', loai: 'GANG', ma_hieu: 'X-1' }, USERS.ql))).toBe('FORBIDDEN');
+  // Người quản lý DCAT thêm dụng cụ cho đơn vị mình, không cho đơn vị khác; không ghi được biên bản, biến động.
+  expect(code(sim.call('dungcu.save', { don_vi_ql: 'ĐZLH', loai: 'GANG', ma_hieu: 'X-1' }, USERS.ql))).toBe('OK');
+  expect(code(sim.call('dungcu.save', { don_vi_ql: 'ĐZKN', loai: 'GANG', ma_hieu: 'X-2' }, USERS.ql))).not.toBe('OK');
   expect(code(sim.call('bienban.save', { loai_bb: 'BBTN_GUB', don_vi_ql: 'ĐZLH', ngay_tn: '2026-06-04', items: [] }, USERS.ql))).toBe('FORBIDDEN');
   expect(code(sim.call('biendong.save', { dung_cu_id: 'DC-E2E-01', loai: 'huy', ghi_chu: 'x' }, USERS.ql))).toBe('FORBIDDEN');
   // Người thí nghiệm không lập BBKĐ sào, không cấp giấy, không vào quản trị.

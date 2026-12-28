@@ -18,7 +18,7 @@ describe('permission matrix (Spec mục II.2, quyết định 25/12)', () => {
     ADMIN:  { read: 1, 'dangky.write': 1, 'dexuat.write': 1, 'dungcu.write': 1, 'bbtn.write': 1, 'bbkd.write': 1, 'cnkd.write': 1, admin: 1 },
     KDV:    { read: 1, 'dangky.write': 1, 'dexuat.write': 1, 'dungcu.write': 1, 'bbtn.write': 1, 'bbkd.write': 1, 'cnkd.write': 1, admin: 0 },
     NTN:    { read: 1, 'dangky.write': 1, 'dexuat.write': 1, 'dungcu.write': 1, 'bbtn.write': 1, 'bbkd.write': 0, 'cnkd.write': 0, admin: 0 },
-    QLDCAT: { read: 1, 'dangky.write': 1, 'dexuat.write': 1, 'dungcu.write': 0, 'bbtn.write': 0, 'bbkd.write': 0, 'cnkd.write': 0, admin: 0 }
+    QLDCAT: { read: 1, 'dangky.write': 1, 'dexuat.write': 1, 'dungcu.write': 1, 'bbtn.write': 0, 'bbkd.write': 0, 'cnkd.write': 0, admin: 0 }
   };
   for (const [role, perms] of Object.entries(matrix)) {
     for (const [perm, allowed] of Object.entries(perms)) {
@@ -38,7 +38,7 @@ describe('permission matrix (Spec mục II.2, quyết định 25/12)', () => {
     expect(P.can(null, 'read')).toBe(false);
   });
   it('permsOf lists what the user may do', () => {
-    expect(P.permsOf(u('QLDCAT'))).toEqual(['read', 'dangky.write', 'dexuat.write']);
+    expect(P.permsOf(u('QLDCAT'))).toEqual(['read', 'dangky.write', 'dexuat.write', 'dungcu.write']);
   });
 });
 

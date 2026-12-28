@@ -161,6 +161,7 @@ describe('nạp file đăng ký theo dụng cụ', () => {
     const v = K.prepareDangKyDc([row({ ma_hieu: 'g-01', ten: 'Găng 1', hieu_kieu: 'Salisbury - E011B', nam_sx: '2022' }), row({ dong: 6, ma_hieu: 'G-02' })], ctx);
     expect(v.errors).toEqual([]);
     expect(v.items[0].dung_cu.id).toBe('A');
+    expect(v.items[0].ma_hieu).toBe('G-01');
     expect(v.items[0].patch).toEqual({ ten: 'Găng 1', hieu: 'Salisbury', kieu: 'E011B', nam_sx: '2022' });
     expect(v.items[1].patch).toBeNull();
   });
@@ -179,10 +180,39 @@ describe('nạp file đăng ký theo dụng cụ', () => {
     expect(K.parseDkDate('hôm qua')).toBeNull();
   });
 
+  it('đơn vị ngoài phạm vi người nạp bị báo lỗi', () => {
+    const v = K.prepareDangKyDc([row({}), row({ dong: 6, don_vi_ql: 'U2', ma_hieu: 'G-77' })], { ...ctx, scope: ['U1'] });
+    expect(v.errors).toEqual(['Dòng 6: đơn vị "U2" ngoài phạm vi của bạn.']);
+    expect(K.prepareDangKyDc([row({ don_vi_ql: 'U2' })], { ...ctx, scope: '*' }).errors).toEqual([]);
+  });
+
   it('đếm số lượng theo loại, giữ bổ sung/hủy cũ, đơn vị không có trong file không đổi', () => {
     const items = [{ don_vi_ql: 'U1', loai: 'GANG' }, { don_vi_ql: 'U1', loai: 'GANG' }, { don_vi_ql: 'U1', loai: 'SAO' }];
     const old = [{ don_vi_ql: 'U1', loai: 'GANG', so_luong: 9, bo_sung: 2, huy: 1, ghi_chu: 'cũ' }, { don_vi_ql: 'U1', loai: 'UNG', so_luong: 3, bo_sung: 0, huy: 0, ghi_chu: '' }, { don_vi_ql: 'U2', loai: 'GANG', so_luong: 4 }];
     const out = K.dangKyCountsFromDc(items, old, 'D1', 'Admin', today);
     expect(out.map((r) => [r.id, r.so_luong, r.bo_sung, r.huy, r.ghi_chu])).toEqual([['D1|U1|GANG', 2, 2, 1, 'cũ'], ['D1|U1|SAO', 1, 0, 0, '']]);
+  });
+});
+
+describe('đăng ký từng dụng cụ trên phần mềm', () => {
+  const old = [
+    { loai: 'GANG', so_luong: 9, bo_sung: 2, huy: 0, ghi_chu: 'cũ', nguoi_dk: 'A', ngay_dk: '2026-12-01' },
+    { loai: 'UNG', so_luong: 3, bo_sung: 0, huy: 0, ghi_chu: '', nguoi_dk: 'A', ngay_dk: '2026-12-01' }
+  ];
+  it('chỉ tính lại loại vừa đổi, loại khác giữ số đã đăng ký', () => {
+    const out = K.syncDangKyCounts(old, [{ loai: 'GANG' }, { loai: 'SAO' }], ['GANG'], 'D1', 'U1', 'QL', today);
+    expect(out.map((r) => [r.id, r.so_luong, r.bo_sung, r.ghi_chu, r.nguoi_dk])).toEqual([['D1|U1|GANG', 1, 2, 'cũ', 'QL'], ['D1|U1|UNG', 3, 0, '', 'A']]);
+  });
+  it('loại mới có dòng; bỏ hết dụng cụ của loại thì số lượng về 0 và dòng trống bị bỏ', () => {
+    expect(K.syncDangKyCounts([], [{ loai: 'SAO' }], ['SAO'], 'D1', 'U1', 'QL', today)).toEqual([
+      { id: 'D1|U1|SAO', dot_id: 'D1', don_vi_ql: 'U1', loai: 'SAO', so_luong: 1, bo_sung: 0, huy: 0, ghi_chu: '', nguoi_dk: 'QL', ngay_dk: today }
+    ]);
+    expect(K.syncDangKyCounts(old, [], ['UNG'], 'D1', 'U1', 'QL', today).map((r) => r.loai)).toEqual(['GANG']);
+  });
+  it('lưu số lượng: loại có danh sách lấy theo danh sách', () => {
+    const rows = [{ loai: 'GANG', so_luong: 7, bo_sung: 1, huy: 0, ghi_chu: '' }, { loai: 'UNG', so_luong: 4, bo_sung: 0, huy: 0, ghi_chu: '' }];
+    expect(K.countsFollowList(rows, [{ loai: 'GANG' }, { loai: 'GANG' }, { loai: 'SAO' }]).map((r) => [r.loai, r.so_luong, r.bo_sung]))
+      .toEqual([['GANG', 2, 1], ['UNG', 4, 0], ['SAO', 1, 0]]);
+    expect(rows[0].so_luong).toBe(7);
   });
 });

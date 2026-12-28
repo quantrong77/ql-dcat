@@ -10,8 +10,8 @@ Mỗi người được Quản trị gán một hoặc nhiều vai trò. Vai tr�
 
 | Vai trò | Được làm |
 |---|---|
-| Người quản lý DCAT (QLDCAT) | Xem dụng cụ, biên bản, thống kê của đơn vị mình; đăng ký dụng cụ cần thí nghiệm theo đợt; đề xuất hiệu chỉnh biên bản nháp |
-| Người thí nghiệm (NTN) | Thêm, sửa dụng cụ; ghi biến động (hư hỏng, điều chuyển, cấp mới); lập và ban hành BBTN (găng, ủng, bút thử điện, thảm, ghế, dây an toàn); nạp biên bản cũ |
+| Người quản lý DCAT (QLDCAT) | Xem dụng cụ, biên bản, thống kê của đơn vị mình; thêm, sửa thông tin dụng cụ của đơn vị mình; đăng ký dụng cụ cần thí nghiệm theo đợt (từng dụng cụ hoặc số lượng theo loại); đề xuất hiệu chỉnh biên bản nháp |
+| Người thí nghiệm (NTN) | Thêm, sửa dụng cụ của các đơn vị được phân công; ghi biến động (hư hỏng, điều chuyển, cấp mới); lập và ban hành BBTN (găng, ủng, bút thử điện, thảm, ghế, dây an toàn); nạp biên bản cũ |
 | Kiểm định viên (KDV) | Thêm quyền lập BBKĐ sào cách điện và cấp GCN kiểm định |
 | Quản trị (Admin) | Quản lý người dùng, phân công thí nghiệm, danh mục, chu kỳ thí nghiệm, mẫu biên bản, tiêu chuẩn, cài đặt nhắc hạn, nạp dữ liệu |
 
@@ -163,10 +163,13 @@ Khi chọn một **Đơn vị**, trang hiện **Tủ dụng cụ** của đơn v
 
 ![Chi tiết dụng cụ trong tủ](img/25-thiet-bi-tu-chi-tiet.png)
 
-Người thí nghiệm trở lên còn có các thao tác:
+Người quản lý DCAT (với đơn vị mình), người thí nghiệm (với các đơn vị được phân công) và Quản trị (mọi đơn vị) có các thao tác:
 
 - **Thêm dụng cụ**: nhập mã hiệu, loại, đơn vị, thông số (cấp điện áp, chiều dài…). Thêm mới được ghi tự động là biến động "Cấp mới".
-- **Sửa**: chỉnh thông tin dụng cụ.
+- **Sửa thông tin**: chỉnh thông tin dụng cụ.
+
+Người thí nghiệm trở lên còn ghi được:
+
 - **Biến động**: trong trang chi tiết, chọn **Báo hư hỏng**, **Điều chuyển** (sang đơn vị khác), **Hủy dụng cụ** hoặc **Đưa lại sử dụng**, nhập ngày và ghi chú. Dụng cụ hư hỏng được tính vào thống kê hư hỏng.
 
 ## 5. Kế hoạch thí nghiệm
@@ -181,7 +184,20 @@ Tab **Dụng cụ đến hạn** chia dụng cụ thành các nhóm Quá hạn, 
 
 Ở tab **Đợt thí nghiệm và đăng ký**, người thí nghiệm tạo **đợt thí nghiệm** với ngày bắt đầu, ngày kết thúc và **hạn đăng ký**.
 
-Người quản lý DCAT mở đợt, chọn dụng cụ của đơn vị cần thí nghiệm rồi bấm **Lưu đăng ký**. Phần mềm gợi ý sẵn các dụng cụ sẽ đến hạn trong đợt. Có thể đăng ký bổ sung hoặc hủy đăng ký trước hạn.
+Người quản lý DCAT mở đợt (bấm **Đăng ký**) và thấy thẻ của đơn vị mình; Quản trị thấy thẻ của mọi đơn vị. Đăng ký đến hết hạn đăng ký của đợt; người thí nghiệm và Quản trị bổ sung được cả sau hạn.
+
+**Đăng ký từng dụng cụ** (khuyên dùng). Trong thẻ đơn vị, mục **Dụng cụ đăng ký**:
+
+1. Bấm **Thêm dụng cụ vào đăng ký**.
+2. Gõ **Mã dụng cụ**. Danh sách gợi ý các dụng cụ của đơn vị chưa có trong đợt.
+   - Mã đã có trong Thiết bị (không phân biệt chữ hoa, thường): phần mềm điền sẵn loại, tên, hiệu - kiểu, năm sản xuất, số chế tạo.
+   - Mã mới: chọn **Loại**, nhập thêm thông tin nếu có. Bấm thêm xong, dụng cụ có luôn trong Thiết bị với trạng thái "Chưa thí nghiệm" (ghi biến động "Cấp mới").
+3. Bấm **Thêm vào đăng ký**. Biểu mẫu vẫn mở, giữ loại vừa chọn, để nhập tiếp dụng cụ khác; bấm **Đóng** khi xong.
+4. Dụng cụ đăng ký nhầm: bấm **Bỏ** ở dòng đó. Dụng cụ chỉ ra khỏi danh sách của đợt, vẫn còn trong Thiết bị.
+
+Loại đã có dụng cụ trong danh sách thì ô **Số lượng thí nghiệm** tự bằng số dụng cụ (ghi "theo danh sách", không sửa tay).
+
+**Đăng ký số lượng theo loại**. Với các loại chưa liệt kê từng dụng cụ, nhập số lượng thí nghiệm, số bổ sung mới, số hủy sau đợt rồi bấm **Lưu đăng ký**. Phần mềm gợi ý sẵn số dụng cụ sẽ đến hạn trong đợt.
 
 ![Đăng ký dụng cụ cho đợt thí nghiệm](img/07-ke-hoach-dang-ky.png)
 
@@ -192,16 +208,16 @@ Người thí nghiệm xem mục **Tổng đăng ký** của các đơn vị đ�
 Ngoài cách nhập số lượng theo loại, các đơn vị có thể đăng ký **từng dụng cụ** bằng file Excel. Mở đợt, ở mục **Danh sách dụng cụ đăng ký**:
 
 1. Bấm **Tải mẫu đăng ký**. File mẫu có các cột: STT, Đơn vị quản lý, Loại dụng cụ, Mã dụng cụ, Tên dụng cụ, Hiệu - kiểu, Năm sản xuất, Số chế tạo, Ngày đăng ký, Ghi chú. Đơn vị và loại chọn trong danh sách (lấy theo Danh mục hiện tại); sheet **Hướng dẫn** ghi cách điền.
-2. Đơn vị điền mỗi dòng một dụng cụ, gửi file cho Quản trị.
+2. Đơn vị điền mỗi dòng một dụng cụ.
    - **Mã dụng cụ** bắt buộc.
    - **Hiệu - kiểu** ghi dạng "Salisbury - E011B".
    - **Năm sản xuất** ghi dạng 2022 hoặc 11-2019.
    - **Ngày đăng ký** ghi ngày/tháng/năm; để trống thì lấy ngày nạp.
-3. Quản trị bấm **Nạp file đăng ký**, chọn file (.xlsx). Phần mềm cho xem trước:
+3. Bấm **Nạp file đăng ký**, chọn file (.xlsx). Phần mềm cho xem trước:
    - bao nhiêu dụng cụ hợp lệ;
    - bao nhiêu dụng cụ mới sẽ thêm vào Thiết bị;
    - bao nhiêu dụng cụ đã có được cập nhật thông tin;
-   - các dòng lỗi, ghi số dòng trong Excel và lý do. Ví dụ: đơn vị không có trong danh mục, thiếu mã, trùng mã, mã đã có nhưng khác loại.
+   - các dòng lỗi, ghi số dòng trong Excel và lý do. Ví dụ: đơn vị không có trong danh mục hoặc ngoài phạm vi của bạn, thiếu mã, trùng mã, mã đã có nhưng khác loại.
 
    Còn lỗi thì sửa file rồi chọn lại.
 4. Bấm **Nạp … dụng cụ vào đợt**. Phần mềm:
@@ -210,7 +226,7 @@ Ngoài cách nhập số lượng theo loại, các đơn vị có thể đăng 
    - tính lại cột **Số lượng thí nghiệm** theo loại. Cột Bổ sung mới, Hủy sau đợt, Ghi chú đã nhập giữ nguyên.
 5. Bấm **Xuất Excel danh sách** để lấy danh sách tổng hợp của đợt: cùng các cột như file mẫu, sắp theo đơn vị, loại, mã, cuối file có tổng hợp theo loại và theo đơn vị. File xuất ra nạp lại được.
 
-Mọi người xem được danh sách và tải mẫu trong phạm vi đơn vị của mình; chỉ Quản trị nạp được file.
+Mọi người xem được danh sách và tải mẫu trong phạm vi đơn vị của mình. Người quản lý DCAT nạp được file cho đơn vị mình (dòng của đơn vị khác bị báo lỗi); Quản trị nạp được cho mọi đơn vị. Nạp file thay toàn bộ danh sách của đơn vị có trong file, kể cả dụng cụ đã thêm từng cái.
 
 ## 6. Ban hành biên bản
 

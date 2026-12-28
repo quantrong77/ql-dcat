@@ -243,10 +243,11 @@ function handleDangKySave(payload, user) {
   var unit = str_(payload.don_vi_ql);
   if (!inScope(user.scope, unit)) throw appError_('FORBIDDEN', 'Đơn vị ngoài phạm vi của bạn.');
   var today = todayVn_();
-  if (!dangKyOpen(dot, today, permsOf(user))) throw appError_('VALIDATION', 'Đợt đã hết hạn hoặc đã khóa đăng ký. Liên hệ người thí nghiệm để bổ sung.');
+  if (!dangKyOpen(dot, today, permsOf(user))) throw appError_('VALIDATION', DK_CLOSED_MSG);
   var v = validateDangKy(payload.rows, loaiMap_());
   if (v.errors.length) throw vError_(v.errors);
   var who = str_(user.ho_ten) || str_(user.email);
+  v.rows = countsFollowList(v.rows, dbFind('DangKyDC', unitOf_(dot.id, unit)).map(plainRow_));
   var rows = v.rows.filter(function (r) { return r.so_luong || r.bo_sung || r.huy || r.ghi_chu; }).map(function (r) {
     return { id: dot.id + '|' + unit + '|' + r.loai, dot_id: dot.id, don_vi_ql: unit, loai: r.loai, so_luong: r.so_luong, bo_sung: r.bo_sung, huy: r.huy, ghi_chu: r.ghi_chu, nguoi_dk: who, ngay_dk: today };
   });
@@ -375,6 +376,7 @@ function prepareDangKyDc(rows, ctx) {
     var unit = unitOf[dkNorm_(r.don_vi_ql)];
     if (!str_(r.don_vi_ql)) e.push('thiếu đơn vị quản lý');
     else if (!unit) e.push('đơn vị "' + str_(r.don_vi_ql) + '" không có trong danh mục');
+    else if (ctx.scope && ctx.scope !== '*' && ctx.scope.indexOf(unit) < 0) e.push('đơn vị "' + str_(r.don_vi_ql) + '" ngoài phạm vi của bạn');
     var loai = loaiOf[dkNorm_(r.loai)];
     if (!str_(r.loai)) e.push('thiếu loại dụng cụ');
     else if (!loai) e.push('loại "' + str_(r.loai) + '" không có trong danh mục');
@@ -394,7 +396,7 @@ function prepareDangKyDc(rows, ctx) {
     if (e.length) { errors.push(at + e.join('; ') + '.'); return; }
     var hk = splitHieuKieu(r.hieu_kieu);
     var item = {
-      dong: r.dong || i + 1, don_vi_ql: unit, loai: loai, ma_hieu: ma, ten: str_(r.ten), hieu_kieu: str_(r.hieu_kieu),
+      dong: r.dong || i + 1, don_vi_ql: unit, loai: loai, ma_hieu: old ? str_(old.ma_hieu) : ma, ten: str_(r.ten), hieu_kieu: str_(r.hieu_kieu),
       hieu: hk.hieu, kieu: hk.kieu, nam_sx: nam, so_seri: str_(r.so_seri), ngay_dk: ngay || ctx.today, ghi_chu: str_(r.ghi_chu), dung_cu: old, patch: null
     };
     if (old) {
@@ -439,7 +441,8 @@ function handleDangKyImport(payload, user) {
   var dot = findDot_(payload.dot_id);
   var today = todayVn_();
   var all = dbAll('DungCu').map(plainRow_);
-  var v = prepareDangKyDc(payload.rows, { donVi: dbAll('DonViQL').map(plainRow_), loai: dbAll('LoaiDC').map(plainRow_), tools: all, today: today });
+  if (!dangKyOpen(dot, today, permsOf(user))) throw appError_('VALIDATION', DK_CLOSED_MSG);
+  var v = prepareDangKyDc(payload.rows, { donVi: dbAll('DonViQL').map(plainRow_), loai: dbAll('LoaiDC').map(plainRow_), tools: all, today: today, scope: user.scope });
   var units = {};
   v.items.forEach(function (it) { units[it.don_vi_ql] = (units[it.don_vi_ql] || 0) + 1; });
   var summary = {
@@ -452,26 +455,9 @@ function handleDangKyImport(payload, user) {
   if (v.errors.length) throw vError_(v.errors.slice(0, 20).concat(v.errors.length > 20 ? ['… và ' + (v.errors.length - 20) + ' lỗi khác.'] : []));
   var now = new Date();
   var who = str_(user.ho_ten) || str_(user.email);
-  var dcRows = [], bdRows = [];
-  v.items.forEach(function (it) {
-    if (!it.dung_cu) {
-      it.dung_cu_id = newId_('DC-');
-      dcRows.push({ id: it.dung_cu_id, don_vi_ql: it.don_vi_ql, ma_hieu: it.ma_hieu, loai: it.loai, ten: it.ten, hieu: it.hieu, kieu: it.kieu, nam_sx: it.nam_sx, so_seri: it.so_seri, trang_thai: 'chua_tn', updated_at: now });
-      bdRows.push({ id: newId_('BD-'), dung_cu_id: it.dung_cu_id, loai: 'cap_moi', tu_don_vi: '', den_don_vi: it.don_vi_ql, ngay: today, ghi_chu: 'Nạp từ file đăng ký ' + dot.ten, nguoi_ghi: user.email });
-    } else {
-      it.dung_cu_id = str_(it.dung_cu.id);
-      if (it.patch) { var p = { id: it.dung_cu_id, updated_at: now }; Object.keys(it.patch).forEach(function (k) { p[k] = it.patch[k]; }); dcRows.push(p); }
-    }
-  });
-  if (dcRows.length) dbUpsertMany('DungCu', 'id', dcRows, cell_, { created_at: now });
-  if (bdRows.length) dbUpsertMany('BienDong', 'id', bdRows, cell_);
+  saveDkdcTools_(v.items, user, today, now, 'Nạp từ file đăng ký ' + dot.ten);
   var inFile = function (r) { return str_(r.dot_id) === dot.id && Object.prototype.hasOwnProperty.call(units, str_(r.don_vi_ql)); };
-  dbReplaceWhere('DangKyDC', inFile, v.items.map(function (it) {
-    var row = { id: dot.id + '|' + it.don_vi_ql + '|' + it.ma_hieu.toUpperCase(), dot_id: dot.id, don_vi_ql: it.don_vi_ql, dung_cu_id: it.dung_cu_id, loai: it.loai, ma_hieu: it.ma_hieu,
-      ten: it.ten, hieu_kieu: it.hieu_kieu, nam_sx: it.nam_sx, so_seri: it.so_seri, ngay_dk: it.ngay_dk, ghi_chu: it.ghi_chu, nguoi_nap: user.email, ngay_nap: now };
-    Object.keys(row).forEach(function (k) { row[k] = cell_(k, row[k]); });
-    return row;
-  }));
+  dbReplaceWhere('DangKyDC', inFile, v.items.map(function (it) { return dkdcRow_(dot, it, user, now); }));
   var counts = dangKyCountsFromDc(v.items, dbFind('DangKy', inFile).map(plainRow_), dot.id, who, today);
   dbReplaceWhere('DangKy', inFile, counts.map(function (r) { var o = {}; Object.keys(r).forEach(function (k) { o[k] = cell_(k, r[k]); }); return o; }));
   logAction_(user, 'dangky.import', dot.id, summary.so_dong + ' dụng cụ, thêm ' + summary.them + ', cập nhật ' + summary.cap_nhat);
@@ -480,8 +466,134 @@ function handleDangKyImport(payload, user) {
   return out;
 }
 
+/* ---------- Đăng ký từng dụng cụ ngay trên phần mềm ---------- */
+
+var DK_CLOSED_MSG = 'Đợt đã hết hạn hoặc đã khóa đăng ký. Liên hệ người thí nghiệm để bổ sung.';
+
+function unitOf_(dotId, unit) { return function (r) { return str_(r.dot_id) === dotId && str_(r.don_vi_ql) === unit; }; }
+
+/** Loại đã có trong danh sách dụng cụ: số lượng thí nghiệm = số dụng cụ trong danh sách. */
+function countsFollowList(rows, dcRows) {
+  var count = {};
+  (dcRows || []).forEach(function (r) { var l = str_(r.loai); count[l] = (count[l] || 0) + 1; });
+  var out = (rows || []).map(function (r) {
+    var o = {}; Object.keys(r).forEach(function (k) { o[k] = r[k]; });
+    if (count[str_(r.loai)]) o.so_luong = count[str_(r.loai)];
+    return o;
+  });
+  Object.keys(count).forEach(function (l) {
+    if (!out.some(function (r) { return str_(r.loai) === l; })) out.push({ loai: l, so_luong: count[l], bo_sung: 0, huy: 0, ghi_chu: '' });
+  });
+  return out;
+}
+
+/** Tính lại số lượng các loại trong touched theo danh sách; loại khác giữ nguyên như đã đăng ký. */
+function syncDangKyCounts(oldRows, dcRows, touched, dotId, unit, who, today) {
+  var count = {};
+  (dcRows || []).forEach(function (r) { var l = str_(r.loai); count[l] = (count[l] || 0) + 1; });
+  var out = {};
+  (oldRows || []).forEach(function (r) {
+    var l = str_(r.loai);
+    out[l] = { id: dotId + '|' + unit + '|' + l, dot_id: dotId, don_vi_ql: unit, loai: l, so_luong: Number(r.so_luong) || 0, bo_sung: Number(r.bo_sung) || 0,
+      huy: Number(r.huy) || 0, ghi_chu: str_(r.ghi_chu), nguoi_dk: str_(r.nguoi_dk), ngay_dk: str_(r.ngay_dk) };
+  });
+  (touched || []).forEach(function (l) {
+    l = str_(l);
+    if (!l) return;
+    out[l] = out[l] || { id: dotId + '|' + unit + '|' + l, dot_id: dotId, don_vi_ql: unit, loai: l, so_luong: 0, bo_sung: 0, huy: 0, ghi_chu: '' };
+    out[l].so_luong = count[l] || 0;
+    out[l].nguoi_dk = who;
+    out[l].ngay_dk = today;
+  });
+  return Object.keys(out).map(function (k) { return out[k]; }).filter(function (r) { return r.so_luong || r.bo_sung || r.huy || r.ghi_chu; });
+}
+
+/** Thêm dụng cụ mới vào Thiết bị (kèm biến động cấp mới) hoặc cập nhật thông tin dụng cụ đã có. Gán it.dung_cu_id. */
+function saveDkdcTools_(items, user, today, now, note) {
+  var dcRows = [], bdRows = [];
+  items.forEach(function (it) {
+    if (!it.dung_cu) {
+      it.dung_cu_id = newId_('DC-');
+      dcRows.push({ id: it.dung_cu_id, don_vi_ql: it.don_vi_ql, ma_hieu: it.ma_hieu, loai: it.loai, ten: it.ten, hieu: it.hieu, kieu: it.kieu, nam_sx: it.nam_sx, so_seri: it.so_seri, trang_thai: 'chua_tn', updated_at: now });
+      bdRows.push({ id: newId_('BD-'), dung_cu_id: it.dung_cu_id, loai: 'cap_moi', tu_don_vi: '', den_don_vi: it.don_vi_ql, ngay: today, ghi_chu: note, nguoi_ghi: user.email });
+    } else {
+      it.dung_cu_id = str_(it.dung_cu.id);
+      if (it.patch) { var p = { id: it.dung_cu_id, updated_at: now }; Object.keys(it.patch).forEach(function (k) { p[k] = it.patch[k]; }); dcRows.push(p); }
+    }
+  });
+  if (dcRows.length) dbUpsertMany('DungCu', 'id', dcRows, cell_, { created_at: now });
+  if (bdRows.length) dbUpsertMany('BienDong', 'id', bdRows, cell_);
+}
+
+function dkdcRow_(dot, it, user, now, raw) {
+  var row = { id: dot.id + '|' + it.don_vi_ql + '|' + it.ma_hieu.toUpperCase(), dot_id: dot.id, don_vi_ql: it.don_vi_ql, dung_cu_id: it.dung_cu_id, loai: it.loai, ma_hieu: it.ma_hieu,
+    ten: it.ten, hieu_kieu: it.hieu_kieu, nam_sx: it.nam_sx, so_seri: it.so_seri, ngay_dk: it.ngay_dk, ghi_chu: it.ghi_chu, nguoi_nap: user.email, ngay_nap: now };
+  if (raw) return row;
+  Object.keys(row).forEach(function (k) { row[k] = cell_(k, row[k]); });
+  return row;
+}
+
+function dkdcGuard_(payload, user) {
+  var dot = findDot_(payload.dot_id);
+  var unit = str_(payload.don_vi_ql);
+  if (!unit || !inScope(user.scope, unit)) throw appError_('FORBIDDEN', 'Đơn vị ngoài phạm vi của bạn.');
+  var today = todayVn_();
+  if (!dangKyOpen(dot, today, permsOf(user))) throw appError_('VALIDATION', DK_CLOSED_MSG);
+  return { dot: dot, unit: unit, today: today, who: str_(user.ho_ten) || str_(user.email) };
+}
+
+function resyncUnit_(g, touched) {
+  var mine = unitOf_(g.dot.id, g.unit);
+  var rows = syncDangKyCounts(dbFind('DangKy', mine).map(plainRow_), dbFind('DangKyDC', mine).map(plainRow_), touched, g.dot.id, g.unit, g.who, g.today);
+  dbReplaceWhere('DangKy', mine, rows.map(function (r) { var o = {}; Object.keys(r).forEach(function (k) { o[k] = cell_(k, r[k]); }); return o; }));
+}
+
+/** Lỗi theo dòng của prepareDangKyDc → câu cho biểu mẫu một dụng cụ. */
+function formErrors_(errors) {
+  return errors.map(function (e) { e = String(e).replace(/^Dòng \d+: /, ''); return e.charAt(0).toUpperCase() + e.slice(1); });
+}
+
+/** payload: { dot_id, don_vi_ql, item: { loai, ma_hieu, ten, hieu_kieu, nam_sx, so_seri, ghi_chu } }. Dụng cụ chưa có thì thêm vào Thiết bị. */
+function handleDangKyDcAdd(payload, user) {
+  payload = payload || {};
+  var g = dkdcGuard_(payload, user);
+  var src = payload.item || {};
+  var row = { don_vi_ql: g.unit };
+  ['loai', 'ma_hieu', 'ten', 'hieu_kieu', 'nam_sx', 'so_seri', 'ghi_chu'].forEach(function (k) { row[k] = str_(src[k]); });
+  if (!row.ma_hieu && !row.loai) throw vError_(['Chọn loại và nhập mã dụng cụ.']);
+  var v = prepareDangKyDc([row], { donVi: dbAll('DonViQL').map(plainRow_), loai: dbAll('LoaiDC').map(plainRow_), tools: dbAll('DungCu').map(plainRow_), today: g.today, scope: user.scope });
+  if (v.errors.length) throw vError_(formErrors_(v.errors));
+  var it = v.items[0];
+  var key = g.dot.id + '|' + g.unit + '|' + it.ma_hieu.toUpperCase();
+  if (dbFind('DangKyDC', function (r) { return str_(r.id) === key; }).length) throw vError_(['Mã ' + it.ma_hieu + ' đã có trong danh sách đăng ký của đợt.']);
+  var now = new Date();
+  var isNew = !it.dung_cu;
+  saveDkdcTools_([it], user, g.today, now, 'Đăng ký thí nghiệm ' + g.dot.ten);
+  dbUpsertMany('DangKyDC', 'id', [dkdcRow_(g.dot, it, user, now, true)], cell_);
+  resyncUnit_(g, [it.loai]);
+  logAction_(user, 'dangkydc.add', g.dot.id, g.unit + ': ' + it.ma_hieu + (isNew ? ' (mới)' : ''));
+  var out = handleDangKyGet({ dot_id: g.dot.id }, user);
+  out.them = { ma_hieu: it.ma_hieu, moi: isNew };
+  return out;
+}
+
+/** payload: { dot_id, don_vi_ql, id } — bỏ một dụng cụ khỏi danh sách đăng ký (dụng cụ vẫn ở Thiết bị). */
+function handleDangKyDcRemove(payload, user) {
+  payload = payload || {};
+  var g = dkdcGuard_(payload, user);
+  var id = str_(payload.id);
+  var mine = unitOf_(g.dot.id, g.unit);
+  var hit = dbFind('DangKyDC', function (r) { return mine(r) && str_(r.id) === id; })[0];
+  if (!hit) throw vError_(['Dụng cụ không còn trong danh sách đăng ký.']);
+  dbReplaceWhere('DangKyDC', function (r) { return str_(r.id) === id; }, []);
+  resyncUnit_(g, [str_(hit.loai)]);
+  logAction_(user, 'dangkydc.remove', g.dot.id, g.unit + ': ' + str_(hit.ma_hieu));
+  return handleDangKyGet({ dot_id: g.dot.id }, user);
+}
+
 if (typeof module !== 'undefined') {
   module.exports = {
+    countsFollowList: countsFollowList, syncDangKyCounts: syncDangKyCounts,
     daysBetween: daysBetween, dueList: dueList, dueSummary: dueSummary, suggestDangKy: suggestDangKy,
     validateDot: validateDot, emailOn: emailOn, dangKyOpen: dangKyOpen, validateDangKy: validateDangKy, remindPlan: remindPlan,
     DUE_BAND: DUE_BAND, DOT_STATE: DOT_STATE,

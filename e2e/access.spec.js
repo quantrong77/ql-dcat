@@ -74,7 +74,7 @@ test('người quản lý DCAT chỉ thấy đơn vị mình, không vào đư�
   await openAs(page, sim, 'ql', '#/thiet-bi');
   await expect(page.getByRole('cell', { name: 'G26.5-E2E-01' })).toBeVisible();
   await expect(page.getByRole('cell', { name: 'G26.5-KN-01' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Thêm dụng cụ' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Thêm dụng cụ' })).toBeVisible(); // thêm được cho đơn vị mình
   await expect(page.locator('nav a[href="#/quan-tri"]')).toHaveCount(0);
   await page.goto('/#/quan-tri');
   await expect(page.getByRole('heading', { name: 'Không có quyền truy cập' })).toBeVisible();

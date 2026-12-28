@@ -13,7 +13,7 @@ const stubSave = async (page) => page.addInitScript(() => {
 const HEAD = ['STT', 'Đơn vị quản lý', 'Loại dụng cụ', 'Mã dụng cụ', 'Tên dụng cụ', 'Hiệu - kiểu', 'Năm sản xuất', 'Số chế tạo', 'Ngày đăng ký', 'Ghi chú'];
 const file = (rows) => ({ name: 'dang_ky.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: Buffer.from(xlsxBytes([{ name: 'Đăng ký', rows: [['TIÊU ĐỀ'], [], [], HEAD, ...rows], headerRows: 0 }])) });
 
-test('Quản trị nạp file đăng ký theo dụng cụ, đơn vị chỉ tải mẫu', async ({ page, browser }) => {
+test('Quản trị nạp file đăng ký theo dụng cụ, đơn vị nạp được cho đơn vị mình', async ({ page, browser }) => {
   const sim = seededSim();
   const y = new Date().getFullYear() + 1;
   expect(sim.call('dot.save', { ten: `Đợt X.${y}`, tu_ngay: `${y}-06-01`, den_ngay: `${y}-06-20`, han_dang_ky: `${y}-05-15`, trang_thai: 'mo' }, USERS.admin).ok).toBe(true);
@@ -76,14 +76,15 @@ test('Quản trị nạp file đăng ký theo dụng cụ, đơn vị chỉ tả
   await page.evaluate(() => { location.hash = '#/thiet-bi/%C4%90ZLH/DC-E2E-01'; });
   await expect(page.locator('.tool-detail-head + *, .tool-detail').getByText('Găng 26.5kV').first()).toBeVisible();
 
-  // Đơn vị: tải mẫu được, không nạp được.
+  // Đơn vị: tải mẫu và nạp file cho đơn vị mình, không nạp được cho đơn vị khác.
   const ql = await (await browser.newContext()).newPage();
   await openAs(ql, sim, 'ql', '#/ke-hoach');
   await ql.getByRole('tab', { name: 'Đợt thí nghiệm và đăng ký' }).click();
   await ql.getByRole('button', { name: 'Đăng ký', exact: true }).click();
   await expect(ql.getByRole('button', { name: 'Tải mẫu đăng ký' })).toBeVisible();
-  await expect(ql.getByRole('button', { name: 'Nạp file đăng ký' })).toHaveCount(0);
+  await expect(ql.getByRole('button', { name: 'Nạp file đăng ký' })).toBeVisible();
   await expect(ql.locator('.kh-dkdc')).toContainText('2 dụng cụ đã đăng ký theo danh sách');
-  expect(sim.call('dangky.import', { dot_id: dot.id, rows: [] }, USERS.ql).ok).toBe(false);
+  const other = sim.call('dangky.import', { dot_id: dot.id, rows: [{ dong: 5, don_vi_ql: 'ĐZKN', loai: 'UNG', ma_hieu: 'U-X' }], dry_run: true }, USERS.ql);
+  expect(other.data.errors).toEqual(['Dòng 5: đơn vị "ĐZKN" ngoài phạm vi của bạn.']);
   await ql.close();
 });
