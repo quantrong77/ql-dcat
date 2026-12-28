@@ -5,7 +5,7 @@
  */
 var TEMPLATE_LOAI = { BBTN_GUB: 'BBTN găng, ủng, bút', BBTN_THAM: 'BBTN thảm', BBTN_GHE: 'BBTN ghế', BBTN_DAY: 'BBTN dây an toàn, khóa chống ngã, hộp chống rơi', BBKD_SAO: 'BBKĐ sào', GCN_SAO: 'Giấy CN kiểm định sào' };
 var CAU_HINH_KEYS = { ky_truong: 'Đội trưởng/Tổ trưởng ký', ky_lanh_dao: 'Lãnh đạo ký (TL. Giám đốc)', canh_bao_ngay: 'Cảnh báo trước hạn (ngày)', app_url: 'Địa chỉ phần mềm (gắn vào email)', nhac_email: 'Gửi email nhắc hạn (bat/tat)', giao_dien: 'Giao diện (co_dien/tem)' };
-var GIAO_DIEN = ['co_dien', 'tem'];
+var GIAO_DIEN = ['co_dien', 'tem', 'mem'];
 var DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 var MAX_DOCX_BYTES = 5 * 1024 * 1024;
 var TEMPLATE_FOLDER = 'Mau bien ban';
@@ -126,7 +126,7 @@ function handleCauHinhSave(payload, user) {
     if (v.length > 100) throw appError_('VALIDATION', 'Giá trị quá dài: ' + CAU_HINH_KEYS[k]);
     if (k === 'canh_bao_ngay' && v && !(/^\d+$/.test(v) && +v >= 1 && +v <= 365)) throw appError_('VALIDATION', 'Số ngày cảnh báo phải từ 1 đến 365.');
     if (k === 'nhac_email' && v && v !== 'bat' && v !== 'tat') throw appError_('VALIDATION', 'Gửi email nhắc hạn chỉ nhận "bat" hoặc "tat".');
-    if (k === 'giao_dien' && v && GIAO_DIEN.indexOf(v) < 0) throw appError_('VALIDATION', 'Giao diện chỉ nhận "co_dien" hoặc "tem".');
+    if (k === 'giao_dien' && v && GIAO_DIEN.indexOf(v) < 0) throw appError_('VALIDATION', 'Giao diện chỉ nhận "co_dien", "tem" hoặc "mem".');
     if (k === 'app_url' && v && !/^https:\/\/[^\s"<>]+$/.test(v)) throw appError_('VALIDATION', 'Địa chỉ phần mềm phải bắt đầu bằng https://');
     rows.push({ khoa: k, gia_tri: v });
   });

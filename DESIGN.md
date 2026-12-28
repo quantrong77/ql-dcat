@@ -2,9 +2,11 @@
 
 Mỗi con số trong phần mềm là một tấm tem kiểm định treo trên dụng cụ: thẻ trắng viền xanh EVN, lỗ xỏ dây, dải 12 tháng được bấm lỗ ở tháng có sự việc. Người quản lý đọc hạn và tình trạng như đọc tem trên găng, ủng, sào.
 
-Đây là giao diện thứ hai, bên cạnh giao diện **Cổ điển** (mặc định). Quản trị chọn ở **Quản trị → Giao diện**; lựa chọn lưu ở bảng CauHinh (khóa `giao_dien`: `co_dien` hoặc `tem`), máy chủ trả về trong kết quả `me`, và áp cho mọi người dùng.
+Đây là giao diện thứ hai, bên cạnh giao diện **Cổ điển** (mặc định). Quản trị chọn ở **Quản trị → Giao diện**; lựa chọn lưu ở bảng CauHinh (khóa `giao_dien`: `co_dien`, `tem` hoặc `mem`), máy chủ trả về trong kết quả `me`, và áp cho mọi người dùng.
 
-Cách hai giao diện cùng chạy:
+Giao diện thứ ba, **Nổi mềm**, mô tả ở cuối tài liệu.
+
+Cách các giao diện cùng chạy:
 
 - `src/theme.js` gắn `data-theme` lên `<html>` và lưu lựa chọn vào localStorage để lần mở sau không nháy giao diện.
 - Mọi luật trong `src/styles/tem.css` đều bắt đầu bằng `[data-theme="tem"]`; file nạp sau `src/styles/app.css`. Thêm luật mới vào tem.css phải giữ tiền tố này, nếu không sẽ lọt sang giao diện Cổ điển.
@@ -54,7 +56,28 @@ Cách hai giao diện cùng chạy:
 ## Kiểm tra
 
 - Không tràn ngang ở 1440px và 390px (mọi trang).
-- Quét axe (`e2e/a11y.spec.js`) chạy cho cả hai giao diện, tương phản chữ đạt WCAG 2.1 AA.
+- Quét axe (`e2e/a11y.spec.js`) chạy cho cả ba giao diện, tương phản chữ đạt WCAG 2.1 AA.
 - `e2e/giaodien.spec.js`: admin đổi giao diện, người dùng khác nhận đúng giao diện.
 - `impeccable detect` không báo lỗi trên các file giao diện mới.
 - Ảnh hướng dẫn (`docs/img`) chụp bằng dữ liệu giả: `npx playwright test --project=shots`.
+
+# Giao diện "Nổi mềm" (Soft UI)
+
+Khóa `mem`, luật nằm trong `src/styles/mem.css`, mọi luật bắt đầu bằng `[data-theme="mem"]`. Các quy tắc bóng đổ, header của phần "Tem kiểm định" ở trên không áp dụng cho giao diện này. Màu tình trạng, thuật ngữ, khẩu hiệu và ý nghĩa thanh giá treo mũ giữ nguyên.
+
+Khi hai điều mâu thuẫn, chọn điều đứng trước:
+
+1. Quá hạn lộ ra trước: thẻ Hạn thí nghiệm đứng đầu Tổng quan, viền cam 2px, nền cam nhạt.
+2. Đọc được ngoài trời: header điện thoại vẫn xanh đậm, màn nhập kết quả hiện trường giữ phẳng.
+3. Êm mắt: nổi và lõm chỉ để tách lớp, không thay viền hay chữ.
+
+| Thành phần | Cách làm |
+|---|---|
+| Nền, thẻ, ô nhập và bảng | `--bg` #e7ebef, `--panel` #f3f6f8, `--inset` #fbfcfd |
+| Thẻ, menu trái, ô đếm | Nổi (`--raise`), viền trong suốt để chế độ tương phản cao vẫn thấy khung |
+| Ô nhập, mục menu và ô đếm đang chọn, rãnh tab | Lõm (`--press`); ô nhập **luôn có viền** `--line-strong` #74828f, tương phản từ 3:1 |
+| Bảng, nhãn tình trạng | Phẳng |
+| Icon | Nét 2px ở menu, tròn phẳng ở tình trạng (`flatIcons()` trong `theme.js`) |
+| Focus | Vòng 3px `--focus` #0b63ce |
+
+Không làm: thẻ nổi trong thẻ nổi, sọc màu một bên, gradient, dùng cam cho thứ không phải quá hạn, bỏ viền ô nhập.

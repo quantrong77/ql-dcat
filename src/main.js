@@ -1,5 +1,6 @@
 import './styles/app.css';
 import './styles/tem.css';
+import './styles/mem.css';
 import { API_URL } from './config.js';
 import { AUTH_EXPIRED_EVENT, call } from './api.js';
 import { getIdToken, signOut } from './auth.js';

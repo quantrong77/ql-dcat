@@ -409,16 +409,19 @@ Dùng khi chuyển dữ liệu từ file Excel cũ. Chọn file JSON do công c�
 
 ### 9.8. Giao diện
 
-Quản trị chọn một trong hai giao diện, áp dụng cho mọi người dùng:
+Quản trị chọn một trong ba giao diện, áp dụng cho mọi người dùng:
 
 - **Cổ điển** (mặc định): menu bên trái, ô số liệu có icon, thanh giá treo mũ đứng đầu Tổng quan.
 - **Tem kiểm định**: header xanh có các tab ngang, số liệu tổng hợp lên đầu Tổng quan dạng tem kiểm định (mỗi tem có dải 12 tháng, tháng tô cam là tháng có sự việc), icon tình trạng tròn phẳng. Thanh giá treo mũ vẫn giữ, nằm ngay dưới các tem.
+- **Nổi mềm**: menu bên trái, nền xám dịu, thẻ và menu nổi nhẹ, ô nhập lõm xuống, icon phẳng. Cảnh báo hạn thí nghiệm đứng đầu Tổng quan, rồi đến các ô số liệu và thanh giá treo mũ.
 
-Chọn rồi bấm **Lưu giao diện**: máy của Quản trị đổi ngay. Người đang mở phần mềm thấy giao diện mới khi tải lại trang hoặc đăng nhập lại (chậm nhất khoảng 10 phút). Màn đăng nhập giống nhau ở cả hai giao diện; dữ liệu, quyền và chức năng không đổi.
+Chọn rồi bấm **Lưu giao diện**: máy của Quản trị đổi ngay. Người đang mở phần mềm thấy giao diện mới khi tải lại trang hoặc đăng nhập lại (chậm nhất khoảng 10 phút). Màn đăng nhập có cùng bố cục ở cả ba giao diện; dữ liệu, quyền và chức năng không đổi.
 
 ![Quản trị → Giao diện](img/36-quan-tri-giao-dien.png)
 
 ![Tổng quan theo giao diện Tem kiểm định](img/37-tong-quan-tem-kiem-dinh.png)
+
+![Tổng quan theo giao diện Nổi mềm](img/38-tong-quan-noi-mem.png)
 
 ## 10. Câu hỏi thường gặp
 

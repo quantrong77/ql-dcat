@@ -1159,7 +1159,7 @@ body:has(.bb-actions) .btt { bottom: calc(96px + var(--foot-h)); }
 .req-tu_choi, .req-da_duyet { opacity: .85; }
 .reg-form [hidden] { display: none; }
 
-/* Quản trị → Giao diện (1.24.0): hai lựa chọn có hình thu nhỏ vẽ bằng khối. */
+/* Quản trị → Giao diện (1.24.0): các lựa chọn có hình thu nhỏ vẽ bằng khối. */
 .gd-options { margin: 0; padding: 0; border: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
 .gd-opt { display: grid; grid-template-columns: 132px 1fr; gap: 14px; align-items: start; padding: 14px; background: var(--panel); border: 2px solid var(--line); border-radius: 10px; cursor: pointer; }
 .gd-opt:has(input:checked) { border-color: var(--brand-900); background: var(--brand-50); }
@@ -1181,6 +1181,14 @@ body:has(.bb-actions) .btt { bottom: calc(96px + var(--foot-h)); }
 .gd-pv-tem .gd-tags b { position: static; background: #fff; border: 2px solid var(--brand-900); border-radius: 4px; }
 .gd-pv-tem .gd-tags b.o { border-color: var(--spark); }
 .gd-pv-tem .gd-rack { left: 6px; right: 6px; top: 52px; height: 24px; background: #fff; border: 1px solid var(--line); border-radius: 3px; }
+/* Nổi mềm */
+.gd-pv-mem { background: #e7ebef; }
+.gd-pv-mem i, .gd-pv-mem .gd-tiles b { background: #f3f6f8; border-radius: 4px; box-shadow: -1px -1px 2px #fff, 1px 2px 3px rgba(16, 36, 61, .2); }
+.gd-pv-mem .gd-side { left: 5px; top: 5px; bottom: 5px; width: 20px; }
+.gd-pv-mem .gd-alert { left: 31px; right: 5px; top: 6px; height: 18px; background: #fff8f1; border: 1px solid var(--st-over); }
+.gd-pv-mem .gd-tiles { left: 31px; right: 5px; top: 30px; height: 17px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; background: none; box-shadow: none; }
+.gd-pv-mem .gd-tiles b { position: static; }
+.gd-pv-mem .gd-rack { left: 31px; right: 5px; top: 54px; bottom: 6px; }
 @media (max-width: 760px) { .gd-opt { grid-template-columns: 96px 1fr; } .gd-pv { width: 96px; height: 64px; } }
 .admin-form .gd-options { border: 0; padding: 0; background: none; }
 

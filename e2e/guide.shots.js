@@ -249,4 +249,15 @@ test('ảnh hướng dẫn', async ({ browser }) => {
   await expect(gd.locator('.kpi-row.tags')).toBeVisible();
   await gd.waitForTimeout(300);
   await shot(gd, '37-tong-quan-tem-kiem-dinh');
+
+  await gd.goto('/#/quan-tri');
+  await gd.getByRole('tab', { name: 'Giao diện' }).click();
+  await gd.getByText('Nổi mềm', { exact: true }).click();
+  await gd.getByRole('button', { name: 'Lưu giao diện' }).click();
+  await expect(gd.locator('html')).toHaveAttribute('data-theme', 'mem');
+  await gd.goto('/#/');
+  await expect(gd.locator('.dash-alert')).toBeVisible();
+  await expect(gd.locator('.kpi-row')).toBeVisible();
+  await gd.waitForTimeout(300);
+  await shot(gd, '38-tong-quan-noi-mem');
 });
