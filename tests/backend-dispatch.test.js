@@ -78,6 +78,7 @@ beforeEach(() => {
     handleDangKyDcRemove: vi.fn(() => ({})),
     handleRemindRun: vi.fn(() => ({})),
     handleBienBanImport: vi.fn(() => ({})),
+    handleBienBanDonTrung: vi.fn(() => ({})),
     handleThongKe: vi.fn(() => ({}))
   });
 });
@@ -161,5 +162,7 @@ describe('dispatch_', () => {
     expect(dispatch_({ action: 'remind.run', idToken: 'admin-token' }).ok).toBe(true);
     expect(dispatch_({ action: 'bienban.import', idToken: 'ql-token' }).error.code).toBe('FORBIDDEN');
     expect(dispatch_({ action: 'bienban.import', idToken: 'ntn-token' }).ok).toBe(true);
+    expect(dispatch_({ action: 'bienban.dontrung', idToken: 'ntn-token' }).error.code).toBe('FORBIDDEN');
+    expect(dispatch_({ action: 'bienban.dontrung', idToken: 'admin-token' }).ok).toBe(true);
   });
 });

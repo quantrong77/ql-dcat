@@ -259,12 +259,48 @@ export function existingCandidates(meta, list = []) {
   return list.filter((b) => b.don_vi_ql === meta.don_vi_ql && b.loai_bb === meta.loai_bb && b.ngay_tn === meta.ngay_tn);
 }
 
+/** Số văn bản đủ dạng 20/BBTN-…, bỏ khoảng trắng, chữ hoa; chưa có số thì ''. */
+export const soVb = (v) => { const s = String(v ?? '').replace(/\s+/g, '').toUpperCase(); return /^\d+\/\S/.test(s) ? s : ''; };
+
+/** Cùng một văn bản (giống cungSo ở máy chủ): D-Office đánh lại số mỗi năm nên phải cùng năm ban hành. */
+export function sameNumber(a, b) {
+  const so = soVb(a.so_bb);
+  if (!so || so !== soVb(b.so_bb)) return false;
+  if (a.ngay_ban_hanh && b.ngay_ban_hanh) return a.ngay_ban_hanh.slice(0, 4) === b.ngay_ban_hanh.slice(0, 4);
+  return Math.abs(Date.parse(a.ngay_tn) - Date.parse(b.ngay_tn)) <= 120 * 86400000;
+}
+
 /**
- * Chọn biên bản đã có trùng với file đang nạp. Nhiều ứng viên thì lấy biên bản có nhiều dụng cụ trùng nhất
+ * Các số văn bản bị trùng: [{ so, giu, bo, khac }]. giu: biên bản có nhiều dụng cụ nhất; bo: bản nạp từ file chưa có dụng cụ
+ * (xóa không mất dữ liệu); khac: bản còn lại, người dùng tự đối chiếu. Mỗi dòng bo có lech = true khi khác đơn vị, loại hoặc ngày.
+ */
+export function duplicateGroups(list = []) {
+  const left = list.filter((b) => soVb(b.so_bb) && b.trang_thai === 'ban_hanh').sort((a, b) => (Number(b.so_dc) || 0) - (Number(a.so_dc) || 0));
+  const out = [];
+  while (left.length) {
+    const giu = left.shift();
+    const same = left.filter((b) => sameNumber(giu, b));
+    if (!same.length) continue;
+    same.forEach((b) => left.splice(left.indexOf(b), 1));
+    const empty = (b) => /^nap_/.test(b.nguon || '') && !Number(b.so_dc) && Number(giu.so_dc) > 0;
+    out.push({
+      so: soVb(giu.so_bb), giu, khac: same.filter((b) => !empty(b)),
+      bo: same.filter(empty).map((b) => ({ ...b, lech: ['don_vi_ql', 'loai_bb', 'ngay_tn'].some((k) => b[k] !== giu[k]) }))
+    });
+  }
+  return out;
+}
+
+/**
+ * Chọn biên bản đã có trùng với file đang nạp. Trùng số văn bản thì lấy ngay (ưu tiên cùng ngày, rồi nhiều dụng cụ hơn);
+ * không thì tìm theo ngày, bỏ qua biên bản mang số khác. Nhiều ứng viên thì lấy biên bản có nhiều dụng cụ trùng nhất
  * (items: { id biên bản: [dung_cu_id] }); không trùng dụng cụ nào thì coi là biên bản mới.
  */
 export function findExisting(meta, list = [], rows = [], items = {}) {
-  const cands = existingCandidates(meta, list);
+  const byNo = list.filter((b) => b.don_vi_ql === meta.don_vi_ql && b.loai_bb === meta.loai_bb && sameNumber(meta, b))
+    .sort((a, b) => (b.ngay_tn === meta.ngay_tn) - (a.ngay_tn === meta.ngay_tn) || (Number(b.so_dc) || 0) - (Number(a.so_dc) || 0));
+  if (byNo.length) return byNo[0];
+  const cands = existingCandidates(meta, list).filter((b) => !soVb(meta.so_bb) || !soVb(b.so_bb));
   if (cands.length <= 1) return cands[0] || null;
   const ids = new Set(rows.map((r) => r.dung_cu_id).filter(Boolean));
   let best = null; let score = 0;

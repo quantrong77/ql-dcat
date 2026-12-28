@@ -325,12 +325,17 @@ Biên bản ban hành trước khi dùng phần mềm được nạp qua **Ban h
 2. Xem trước, sửa chỗ đọc sai.
 3. Chọn cách xử lý:
    - **Nạp mới**: tạo biên bản và các dụng cụ chưa có;
+   - **Thay thế biên bản đã có**: dùng khi số văn bản đã có trong hệ thống (xem dưới);
    - **Bổ sung dụng cụ vào biên bản đã có**: thêm những dụng cụ biên bản trong hệ thống còn thiếu, không tạo biên bản trùng, không đổi kết quả đã có;
    - **Chỉ gắn file vào biên bản đã có**: chỉ lưu file, không thêm dụng cụ.
 
 **Thêm dụng cụ từ biên bản cũ:** nạp file DOCX hoặc PDF, để Xử lý là **Nạp mới** hoặc **Bổ sung dụng cụ vào biên bản đã có**. Mở **Xem … dòng kết quả**, dòng ghi *Dụng cụ mới* sẽ được thêm vào danh sách thiết bị của đơn vị, kèm ngày thí nghiệm và hạn tiếp theo; dụng cụ đã có thì không thêm trùng. So số dụng cụ đọc được với biên bản trước khi bấm Nạp. PDF là ảnh quét thì phần mềm không đọc được bảng: dùng file DOCX, hoặc thêm bằng nút **Thêm dụng cụ** ở trang Thiết bị.
 
-**Biên bản đã nạp nhưng ghi 0 dụng cụ:** chọn lại đúng file PDF đó, Xử lý tự chuyển sang **Bổ sung dụng cụ vào biên bản đã có**, rồi bấm Nạp.
+**Biên bản đã nạp nhưng ghi 0 dụng cụ:** chọn lại đúng file PDF đó, để Xử lý như phần mềm đề nghị, rồi bấm Nạp.
+
+**Trùng số văn bản:** một số văn bản trong một năm chỉ ứng với một biên bản. File có số đã nằm trong hệ thống thì phần mềm cảnh báo và để sẵn **Thay thế biên bản đã có**: số, ngày, file và kết quả được thay bằng nội dung file mới; giấy chứng nhận và mã QR đã cấp vẫn dùng được. Phần mềm để **Bỏ qua** và nêu lý do khi có chỗ cần xem lại, ví dụ khác ngày thí nghiệm hoặc file thiếu dụng cụ so với biên bản đã có. Với BBKĐ, BBTN lập trong phần mềm, bản đã ký chỉ cập nhật số, ngày ban hành và PDF; kết quả đã nhập giữ nguyên.
+
+**Dọn biên bản trùng đã có (Quản trị):** ở trang Ban hành bấm **Dọn … biên bản trùng số**. Phần mềm chọn sẵn các bản nạp từ file chưa có dụng cụ mà số đó đã có biên bản đầy đủ. Xem danh sách rồi bấm **Xóa**. Bản khác ngày thí nghiệm không được chọn sẵn, vì có thể chỉ bị ghi nhầm số: mở biên bản đó và nạp lại đúng PDF đã ký. File trên Drive không bị xóa.
 
 File được lưu vào thư mục `Bien ban cu/<năm>` trên Drive.
 

@@ -10,6 +10,7 @@ import {
 } from '../docgen/index.js';
 import { openDocPreview } from '../components/docpreview.js';
 import { skeleton } from '../components/skeleton.js';
+import { duplicateGroups } from '../import/oldbb.js';
 import { bindUnitCombo, filterUnits, unitComboMarkup } from '../components/unitcombo.js';
 import { defaultDienAp, judgeLeak, ketLuanMismatch, ketLuanOptions, leakHint, nextTestDate, rulesOf } from '../report/mucthu.js';
 import { activeCount, compactRow, filterButton, filterSheet, onCompactChange } from '../components/mobile.js';
@@ -140,12 +141,14 @@ function listMarkup(state, user, opts) {
     <td data-label="Dụng cụ">${Number(b.so_dc) || 0}${b.khong_dat ? ` <span class="bb-fail">${b.khong_dat} không đạt</span>` : ''}</td>
     <td data-label="Trạng thái">${stateBadge(b)}${b.de_xuat ? ` <span class="bb-flag">${b.de_xuat} đề xuất</span>` : ''}</td></tr>`).join('');
   const types = typesFor(user);
+  const dups = (user.perms || []).includes('admin') ? duplicateGroups(state.list).reduce((n, g) => n + g.bo.length + g.khac.length, 0) : 0;
   const pending = needsSignedInfo(state.list).filter((b) => canWrite(user, b.loai_bb));
   return `<h1>${esc(opts.title)}</h1>
     <p class="bb-lead">${esc(opts.lead)}</p>
     <p role="status" class="tool-notice">${esc(state.notice)}</p>
     ${types.length ? '<button class="btn btn-primary" type="button" data-act="new">Lập biên bản mới</button>' : ''}
     ${(user.perms || []).includes('bbtn.write') && !opts.onlyDraft ? '<a class="btn btn-secondary" href="#/nap-bien-ban">Nạp biên bản cũ (DOCX/PDF)</a>' : ''}
+    ${dups && !opts.onlyDraft ? `<a class="btn btn-secondary" href="#/nap-bien-ban">Dọn ${dups} biên bản trùng số</a>` : ''}
     ${pending.length ? `<button class="btn btn-secondary" type="button" data-act="bulk-signed">Lấy số, ngày D-Office cho ${pending.length} biên bản chờ ký</button>` : ''}
     <div data-new></div>
     <div class="tool-filters bb-filters"><p class="bb-count" aria-hidden="true">${rows.length} biên bản</p>${filterButton(activeCount(state.filters, ['trang_thai', 'loai_bb', 'don_vi_ql']))}${filterSheet(`

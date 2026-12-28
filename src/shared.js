@@ -16,7 +16,7 @@ const READS = new Set([
 /** Lệnh đọc khác: không nhớ, cũng không làm mất bản nhớ. */
 const PASS = new Set(['me', 'ping', 'bienban.get', 'dungcu.detail', 'dungcu.gop.xem', 'template.get', 'bienban.pdf', 'doc.toPdf', 'tieuchuan.file', 'admin.stats', 'biendong.list', 'dangky.get', 'taikhoan.trangthai']);
 /** Ghi biên bản xong thì header phải đếm lại số "Đang nhập". */
-const CHANGES_BIENBAN = /^(bienban\.(save|delete|issue|signed|import)|dexuat\.(save|reply)|giaycn\.issue)$/;
+const CHANGES_BIENBAN = /^(bienban\.(save|delete|issue|signed|import|dontrung)|dexuat\.(save|reply)|giaycn\.issue)$/;
 
 const cache = new Map();
 const bbListeners = new Set();

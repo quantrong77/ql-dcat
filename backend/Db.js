@@ -197,6 +197,27 @@ function dbInsert(name, obj) {
   }, name);
 }
 
+/** Lưới của sheet phải đủ dòng trước khi ghi: ghi quá số dòng đang có thì Sheets báo lỗi. */
+function dbRoom_(sheet, rows) {
+  if (typeof sheet.getMaxRows !== 'function') return;
+  var max = sheet.getMaxRows();
+  if (rows > max) sheet.insertRowsAfter(max, rows - max + 100);
+}
+
+/** Thêm nhiều dòng vào cuối sheet bằng một lần ghi (nhật ký của thao tác hàng loạt). */
+function dbInsertMany(name, rows) {
+  if (!rows.length) return 0;
+  rows.forEach(function (r) { dbValidate_(name, r); });
+  return dbWithLock_(function () {
+    var data = dbRead_(name, false, true);
+    dbRoom_(data.sheet, data.sheet.getLastRow() + rows.length);
+    data.sheet.getRange(data.sheet.getLastRow() + 1, 1, rows.length, data.headers.length).setValues(rows.map(function (o) {
+      return data.headers.map(function (h) { return Object.prototype.hasOwnProperty.call(o, h) ? o[h] : ''; });
+    }));
+    return rows.length;
+  }, name);
+}
+
 function dbUpdate(name, idField, id, patch) {
   return dbWithLock_(function () {
   dbValidate_(name, patch);
@@ -232,6 +253,7 @@ function dbReplaceWhere(name, pred, newRows) {
       return data.headers.map(function (h) { return Object.prototype.hasOwnProperty.call(obj, h) ? obj[h] : ''; });
     });
     var body = keep.map(function (row) { return row.map(dbKeepText_); }).concat(added);
+    dbRoom_(data.sheet, body.length + 1);
     var last = data.sheet.getLastRow();
     if (last > 1) data.sheet.getRange(2, 1, last - 1, data.headers.length).clearContent();
     if (body.length) data.sheet.getRange(2, 1, body.length, data.headers.length).setValues(body);
@@ -266,6 +288,7 @@ function dbUpsertMany(name, key, rows, convert, insertDefaults) {
     var out = body.map(function (row) {
       return row.map(function (v, i) { return convert ? convert(data.headers[i], v) : v; });
     });
+    dbRoom_(data.sheet, out.length + 1);
     var last = data.sheet.getLastRow();
     if (last > 1) data.sheet.getRange(2, 1, last - 1, data.headers.length).clearContent();
     if (out.length) data.sheet.getRange(2, 1, out.length, data.headers.length).setValues(out);
@@ -277,4 +300,4 @@ function dbFind(name, pred) {
   return dbAll(name).filter(pred);
 }
 
-if (typeof module !== 'undefined') module.exports = { dbCacheGet_: dbCacheGet_, dbCachePut_: dbCachePut_, dbInvalidate_: dbInvalidate_, dbValues_: dbValues_, DB_CACHED_: DB_CACHED_, dbResetMemo_: dbResetMemo_, dbUpsertMany: dbUpsertMany, dbReplaceWhere: dbReplaceWhere, dbAll: dbAll, dbInsert: dbInsert, dbUpdate: dbUpdate, dbFind: dbFind };
+if (typeof module !== 'undefined') module.exports = { dbCacheGet_: dbCacheGet_, dbCachePut_: dbCachePut_, dbInvalidate_: dbInvalidate_, dbValues_: dbValues_, DB_CACHED_: DB_CACHED_, dbResetMemo_: dbResetMemo_, dbUpsertMany: dbUpsertMany, dbReplaceWhere: dbReplaceWhere, dbAll: dbAll, dbInsert: dbInsert, dbInsertMany: dbInsertMany, dbUpdate: dbUpdate, dbFind: dbFind };

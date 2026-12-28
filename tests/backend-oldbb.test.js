@@ -17,6 +17,29 @@ const input = (x = {}) => ({
   ...x
 });
 
+describe('trùng số văn bản', () => {
+  const b = (x) => ({ so_bb: '20/BBTN-X', ngay_ban_hanh: '2026-01-07', ngay_tn: '2025-12-15', ...x });
+  it('cùng số chỉ trùng khi cùng năm ban hành; thiếu ngày ban hành thì so ngày thí nghiệm', () => {
+    expect(O.cungSo(b(), b({ so_bb: ' 20 / bbtn-x' }))).toBe(true);
+    expect(O.cungSo(b(), b({ ngay_ban_hanh: '2027-01-07', ngay_tn: '2026-12-20' }))).toBe(false);
+    expect(O.cungSo(b(), b({ ngay_ban_hanh: '' }))).toBe(true);
+    expect(O.cungSo(b(), b({ ngay_ban_hanh: '', ngay_tn: '2026-12-20' }))).toBe(false);
+    expect(O.cungSo(b({ so_bb: '' }), b({ so_bb: '' }))).toBe(false);
+  });
+  it('thay kết quả: cập nhật, trả lại lần thí nghiệm trước, không đụng lần mới hơn và dụng cụ hỏng', () => {
+    globalThis.addMonthsIso = I.addMonthsIso;
+    const dc = (id, ngay, tt = 'dang_dung') => ({ id, loai: 'SAO_CD', ngay_tn_gan_nhat: ngay, trang_thai: tt });
+    const map = Object.fromEntries([dc('A', '2026-06-01'), dc('B', '2026-06-01'), dc('C', '2026-12-01'), dc('D', '2026-06-01', 'hu_hong'), dc('E', '', 'chua_tn'), dc('F', '2026-06-01')].map((d) => [d.id, d]));
+    const kq = (id, k = 'dat') => ({ dung_cu_id: id, ket_qua: k });
+    const out = O.replacePatches('2026-06-01', '2026-06-01', ['A', 'B', 'C', 'D', 'F'].map((x) => kq(x)), [kq('A', 'khong_dat'), kq('C', 'khong_dat'), kq('D'), kq('E')], { B: [{ ngay: '2025-06-01', ket_qua: 'dat' }] }, map, { SAO_CD: { chu_ky_thang: 12 } });
+    expect(out).toEqual([
+      { id: 'A', ngay_tn_gan_nhat: '2026-06-01', ngay_tn_tiep: '2027-06-01', trang_thai: 'khong_dat' },
+      { id: 'B', ngay_tn_gan_nhat: '2025-06-01', ngay_tn_tiep: '2026-06-01', trang_thai: 'dang_dung' },
+      { id: 'F', ngay_tn_gan_nhat: '', ngay_tn_tiep: '', trang_thai: 'chua_tn' },
+      { id: 'E', ngay_tn_gan_nhat: '2026-06-01', ngay_tn_tiep: '2027-06-01', trang_thai: 'dang_dung' }]);
+  });
+});
+
 describe('validateImport', () => {
   it('accepts a new report with existing and new tools', () => {
     expect(O.validateImport(input(), ctx())).toEqual([]);

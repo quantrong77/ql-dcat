@@ -302,6 +302,7 @@ function handleBienBanSigned(payload, user) {
   if (errors.length) throw vError_(errors);
   var so = str_(payload.so_bb).replace(/\s+/g, '');
   var ngay = str_(payload.ngay_ban_hanh);
+  chanTrungSo_({ so_bb: so, ngay_ban_hanh: ngay, ngay_tn: bb.ngay_tn }, bb.id, user);
   var patch = { id: bb.id, so_bb: so, ngay_ban_hanh: ngay, updated_at: new Date().toISOString() };
   if (payload.base64) {
     var bytes = [];
