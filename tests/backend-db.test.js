@@ -79,3 +79,30 @@ describe('bộ nhớ tạm của máy chủ (Db.js)', () => {
     expect(reads).toBe(2);
   });
 });
+
+describe('ô chữ bị Sheets đổi thành ngày', () => {
+  beforeEach(() => { store.clear(); D.dbResetMemo_(); });
+  const row = (o) => SCHEMA.KetQua.map((h) => o[h] ?? '');
+  const vn = (m, d) => new Date(Date.UTC(2026, m - 1, d) - 7 * 3600e3); // 0 giờ Việt Nam
+
+  it('đọc lại đúng điện áp/thời gian và dòng rò, giữ nguyên ô chữ và số', () => {
+    data = [SCHEMA.KetQua,
+      row({ id: 'a', dien_ap_thoi_gian: vn(3, 20), dong_ro: vn(8, 7) }),
+      row({ id: 'b', dien_ap_thoi_gian: '100/30/5', dong_ro: 7.8 })];
+    for (let i = 0; i < 2; i++) { // lần hai đọc từ bộ nhớ tạm
+      D.dbResetMemo_();
+      expect(D.dbAll('KetQua').map((k) => [k.dien_ap_thoi_gian, k.dong_ro])).toEqual([['20/3', '7.8'], ['100/30/5', 7.8]]);
+    }
+  });
+
+  it('ghi sang biên bản khác thì ô cũ được lưu lại thành chữ', () => {
+    data = [SCHEMA.KetQua, row({ id: 'a', bien_ban_id: 'BB1', dien_ap_thoi_gian: vn(3, 10) })];
+    let written;
+    Object.assign(sheet, { getLastRow: () => data.length, getRange: () => ({ clearContent() {}, setValues: (v) => { written = v; } }) });
+    globalThis.LockService = { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) };
+    D.dbReplaceWhere('KetQua', (k) => k.bien_ban_id === 'BB2', []);
+    expect(written[0][SCHEMA.KetQua.indexOf('dien_ap_thoi_gian')]).toBe("'10/3");
+    D.dbUpsertMany('KetQua', 'id', [{ id: 'b' }], (c, v) => (typeof v === 'string' && v ? `'${v}` : v));
+    expect(written[0][SCHEMA.KetQua.indexOf('dien_ap_thoi_gian')]).toBe("'10/3");
+  });
+});

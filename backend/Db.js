@@ -123,6 +123,26 @@ function dbValues_(name, fresh) {
   return values;
 }
 
+/* Các cột chữ từng bị Sheets đổi thành ngày ("20/3" → 20-03, "7.8" → 07-08; ghi trước bản 1.32.0): dấu nối để đổi ngược lại.
+ * Đổi lúc đọc nên mọi nơi thấy đúng ngay; lần ghi sau vào sheet lưu lại thành chữ. */
+var DB_TEXT_FIX_ = {
+  KetQua: { dien_ap_thoi_gian: '/', r_truoc: '.', r_sau: '.', dong_ro: '.' },
+  MucThu: { dien_ap_thoi_gian: '/' }
+};
+
+function dbFixText_(name, headers, rows) {
+  var fix = DB_TEXT_FIX_[name];
+  if (!fix) return rows;
+  return rows.map(function (row) {
+    return row.map(function (v, i) {
+      var sep = fix[headers[i]];
+      if (!sep || !(v instanceof Date)) return v;
+      var t = new Date(v.getTime() + 7 * 3600 * 1000); // giờ Việt Nam
+      return t.getUTCDate() + sep + (t.getUTCMonth() + 1);
+    });
+  });
+}
+
 /** forWrite: đọc thẳng từ sheet (trong khóa) và trả kèm sheet để ghi. */
 function dbRead_(name, retried, forWrite) {
   var values = dbValues_(name, forWrite || retried);
@@ -137,7 +157,7 @@ function dbRead_(name, retried, forWrite) {
     dbInvalidate_(name);
     return dbRead_(name, true, forWrite);
   }
-  return { sheet: forWrite ? lazySheet() : null, headers: headers, rows: values.slice(1) };
+  return { sheet: forWrite ? lazySheet() : null, headers: headers, rows: dbFixText_(name, headers, values.slice(1)) };
 }
 
 function dbValidate_(name, obj) {
