@@ -8,7 +8,7 @@ import { docxContent, existingCandidates, findExisting, matchTools, pairFiles, p
 export const perm = 'bbtn.write';
 const ACTION = { new: 'Nạp mới', attach: 'Gắn file vào biên bản đã có', skip: 'Bỏ qua' };
 const KQ = { dat: 'Đạt', khong_dat: 'Không đạt', '': 'Chưa có' };
-const GHEP = { ma: 'Đã có', gan_giong: 'Ghép mã gần giống', moi: 'Dụng cụ mới' };
+const GHEP = { ma: 'Đã có', ma_cu: 'Mã cũ, nay là', gan_giong: 'Ghép mã gần giống', moi: 'Dụng cụ mới' };
 const has = (user, p) => (user.perms || []).includes(p);
 const isUrl = (s) => String(s || '').startsWith('https://');
 
@@ -102,7 +102,7 @@ export function linkEntry(entry, data, items = {}, keepAction = false) {
 
 function entryMarkup(e, i, state, user) {
   const dm = state.dm;
-  const n = { moi: 0, gan_giong: 0, ma: 0 };
+  const n = { moi: 0, gan_giong: 0, ma_cu: 0, ma: 0 };
   e.rows.forEach((r) => { n[r.ghep]++; });
   const errs = entryErrors(e, user);
   const unitOpts = (dm.donViQl || []).map((u) => `<option value="${esc(u.ma)}"${e.meta.don_vi_ql === u.ma ? ' selected' : ''}>${esc(u.ten)}</option>`).join('');
@@ -120,14 +120,14 @@ function entryMarkup(e, i, state, user) {
       <label>Xử lý<select name="action"${lock}>${Object.entries(ACTION).filter(([k]) => k !== 'attach' || ex).map(([k, v]) => `<option value="${k}"${e.action === k ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
       ${(e.cands || []).length > 1 || (!ex && (e.cands || []).length) ? `<label>Gắn vào biên bản<select name="target"${lock}><option value="">Chọn biên bản…</option>${e.cands.map((c) => `<option value="${esc(c.id)}"${ex && ex.id === c.id ? ' selected' : ''}>${fmtDate(c.ngay_tn)}${c.so_bb ? ` số ${esc(c.so_bb)}` : ''}, ${Number(c.so_dc) || 0} dụng cụ</option>`).join('')}</select></label>` : ''}
     </div>
-    <p class="nb-sum">${e.rows.length} dụng cụ: ${n.ma} đã có${n.gan_giong ? `, ${n.gan_giong} ghép mã gần giống` : ''}${n.moi ? `, <strong>${n.moi} dụng cụ mới</strong>` : ''}.
+    <p class="nb-sum">${e.rows.length} dụng cụ: ${n.ma} đã có${n.ma_cu ? `, ${n.ma_cu} nhận theo mã cũ` : ''}${n.gan_giong ? `, ${n.gan_giong} ghép mã gần giống` : ''}${n.moi ? `, <strong>${n.moi} dụng cụ mới</strong>` : ''}.
       ${!ex && (e.cands || []).length ? `<strong>Có ${e.cands.length} biên bản cùng đơn vị, cùng ngày</strong>: chọn biên bản để gắn file, hoặc chọn "Nạp mới" nếu đây là biên bản khác.` : ''}
       ${ex ? `Đã có biên bản ${fmtDate(ex.ngay_tn)}${ex.so_bb ? ` số ${esc(ex.so_bb)}` : ''} (${Number(ex.so_dc) || 0} dụng cụ${Number(ex.so_dc) !== e.rows.length && e.rows.length ? `, <strong>khác số dòng trong file</strong>` : ''}).` : ((e.cands || []).length ? '' : 'Chưa có trong hệ thống.')}</p>
     ${e.warnings.length ? `<ul class="nb-warn">${e.warnings.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>` : ''}
     ${errs.length ? `<p class="nb-err">${errs.map(esc).join(' ')}</p>` : ''}
     ${e.rows.length ? `<details><summary>Xem ${e.rows.length} dòng kết quả</summary><div class="admin-table-wrap"><table class="admin-table nb-rows"><thead><tr><th>Mã hiệu</th><th>Loại</th><th>Kết quả</th><th>Ghép</th></tr></thead><tbody>
       ${e.rows.map((r, j) => `<tr><td>${esc(r.ma_hieu)}</td><td>${!r.dung_cu_id && e.action === 'new' ? `<select name="row_loai" data-j="${j}"${lock}><option value="">Chọn loại…</option>${(dm.loaiDc || []).map((l) => `<option value="${esc(l.ma)}"${r.loai === l.ma ? ' selected' : ''}>${esc(l.ten)}</option>`).join('')}</select>` : esc((dm.loaiDc || []).find((l) => l.ma === r.loai)?.ten || r.loai)}</td>
-        <td>${esc(KQ[r.ket_qua] ?? r.ket_qua)}${r.nguyen_nhan ? `: ${esc(r.nguyen_nhan)}` : ''}</td><td>${esc(GHEP[r.ghep])}${r.ma_cu ? ` (${esc(r.ma_cu)})` : ''}</td></tr>`).join('')}
+        <td>${esc(KQ[r.ket_qua] ?? r.ket_qua)}${r.nguyen_nhan ? `: ${esc(r.nguyen_nhan)}` : ''}</td><td>${esc(GHEP[r.ghep])}${r.ma_cu ? (r.ghep === 'ma_cu' ? ` ${esc(r.ma_cu)}` : ` (${esc(r.ma_cu)})`) : ''}</td></tr>`).join('')}
       </tbody></table></div></details>` : ''}
     <p class="nb-status" role="status">${st}</p></article>`;
 }

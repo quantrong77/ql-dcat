@@ -1,4 +1,5 @@
 // Kế hoạch thí nghiệm, kiểm định định kỳ: dụng cụ đến hạn theo đơn vị, đợt thí nghiệm, đăng ký số lượng.
+import { byOldCode } from '../util/toolcode.js';
 import { escapeHtml as esc } from '../util/html.js';
 import { fmtDate, normalizeText } from './thietbi.js';
 import { statusIcon } from '../components/icons3d.js';
@@ -91,11 +92,17 @@ export function pickableTools(tools = [], dk = {}, unit) {
     .sort((a, b) => String(a.ma_hieu).localeCompare(String(b.ma_hieu), 'vi', { numeric: true }));
 }
 
-/** Dụng cụ đã có trong Thiết bị theo mã (không phân biệt hoa thường). */
+/** Dụng cụ đã có trong Thiết bị theo mã đang dùng, không có thì theo mã cũ (không phân biệt hoa thường). */
 export function findTool(tools = [], unit, ma) {
   const key = String(ma || '').trim().toUpperCase();
   if (!key) return null;
-  return tools.find((t) => t.don_vi_ql === unit && t.trang_thai !== 'da_huy' && String(t.ma_hieu).toUpperCase() === key) || null;
+  return tools.find((t) => t.don_vi_ql === unit && t.trang_thai !== 'da_huy' && String(t.ma_hieu).toUpperCase() === key) || byOldCode(tools, unit, ma);
+}
+/** Gợi ý dưới ô mã khi đăng ký một dụng cụ. */
+function toolHint(tool, ma) {
+  if (!tool) return 'Dụng cụ mới: lưu xong sẽ có trong Thiết bị, trạng thái Chưa thí nghiệm.';
+  if (String(tool.ma_hieu).toUpperCase() !== String(ma).trim().toUpperCase()) return `Mã cũ của ${tool.ma_hieu}: sẽ đăng ký theo mã ${tool.ma_hieu}.`;
+  return 'Dụng cụ đã có trong Thiết bị: thông tin được điền sẵn, sửa nếu cần.';
 }
 
 const hieuKieu = (t) => [t.hieu, t.kieu].map((x) => String(x || '').trim()).filter(Boolean).join(' - ');
@@ -192,7 +199,7 @@ export function dcMarkup(state, user) {
     const s = p.summary;
     const units = s.don_vi.map((u) => `${esc(unitName(dm, u.ma))} (${u.so_dc})`).join(', ');
     preview = `<div class="kh-dkdc-preview" role="region" aria-label="Xem trước file đăng ký">
-      <p><strong>${esc(p.name)}</strong>: ${s.so_dong} dụng cụ hợp lệ${s.so_dong ? `, trong đó ${s.them} dụng cụ mới sẽ thêm vào Thiết bị, ${s.cap_nhat} dụng cụ đã có được cập nhật thông tin` : ''}.</p>
+      <p><strong>${esc(p.name)}</strong>: ${s.so_dong} dụng cụ hợp lệ${s.so_dong ? `, trong đó ${s.them} dụng cụ mới sẽ thêm vào Thiết bị, ${s.cap_nhat} dụng cụ đã có được cập nhật thông tin` : ''}.</p>${(s.ma_cu || []).length ? `<p>File còn ghi mã cũ, phần mềm dùng mã hiện nay: ${s.ma_cu.map((m) => `${esc(m.cu)} → ${esc(m.moi)}`).join(', ')}.</p>` : ''}
       ${units ? `<p>Đơn vị trong file: ${units}. Nạp sẽ thay danh sách đăng ký của các đơn vị này trong đợt và tính lại cột "Số lượng thí nghiệm".</p>` : ''}
       ${s.so_loi ? `<div role="alert"><p class="kh-dkdc-err">${s.so_loi} dòng có lỗi. Sửa trong file rồi chọn lại file:</p><ul class="kh-dkdc-errs">${s.errors.map((e) => `<li>${esc(e)}</li>`).join('')}</ul>${s.so_loi > s.errors.length ? `<p>… và ${s.so_loi - s.errors.length} lỗi khác.</p>` : ''}</div>` : ''}
       <div class="kh-dkdc-act">${s.so_loi || !s.so_dong ? '' : `<button class="btn btn-primary" type="button" data-act="dkdc-commit">Nạp ${s.so_dong} dụng cụ vào đợt</button>`}<button class="btn btn-secondary" type="button" data-act="dkdc-cancel">Bỏ file này</button></div></div>`;
@@ -224,7 +231,7 @@ function toolFormMarkup(state, u) {
   const v = (k) => esc(f.values?.[k] || '');
   const match = state.tools ? findTool(state.tools, u.ma, f.values?.ma_hieu) : null;
   const hint = !f.values?.ma_hieu ? `Gõ mã để chọn dụng cụ đã có (${state.tools ? `${tools.length} dụng cụ` : 'đang tải danh sách…'}), hoặc nhập mã mới.`
-    : match ? 'Dụng cụ đã có trong Thiết bị: thông tin được điền sẵn, sửa nếu cần.' : 'Dụng cụ mới: lưu xong sẽ có trong Thiết bị, trạng thái Chưa thí nghiệm.';
+    : toolHint(match, f.values.ma_hieu);
   return `<form class="admin-form kh-dkt-form" data-form="dkt" data-unit="${esc(u.ma)}"><h4>Thêm dụng cụ vào đăng ký</h4>
     <label>Mã dụng cụ<input name="ma_hieu" required maxlength="60" autocomplete="off" list="${esc(listId)}" value="${v('ma_hieu')}" aria-describedby="${esc(listId)}-hint"></label>
     <datalist id="${esc(listId)}">${tools.map((t) => `<option value="${esc(t.ma_hieu)}">${esc([loaiName(dm, t.loai), t.ten].filter(Boolean).join(' · '))}</option>`).join('')}</datalist>
@@ -306,7 +313,7 @@ export function render(el, params = {}, { user = {}, call } = {}) {
     }
     const hint = f.querySelector('[data-dkt-hint]');
     if (hint) hint.textContent = !ma.trim() ? 'Gõ mã để chọn dụng cụ đã có, hoặc nhập mã mới.'
-      : tool ? 'Dụng cụ đã có trong Thiết bị: thông tin được điền sẵn, sửa nếu cần.' : 'Dụng cụ mới: lưu xong sẽ có trong Thiết bị, trạng thái Chưa thí nghiệm.';
+      : toolHint(tool, ma);
   };
 
   el.addEventListener('click', (e) => {

@@ -168,3 +168,70 @@ describe('đổi mã đơn vị quản lý', () => {
     expect(C.UNIT_REFS.map((r) => r.sheet)).toEqual(['DungCu', 'BienBan', 'DangKy', 'DangKyDC', 'BienDong', 'Users']);
   });
 });
+
+describe('planGop (gộp dụng cụ trùng)', () => {
+  const cu = { id: 'DC-CU', don_vi_ql: 'ĐZLH', loai: 'GANG', ma_hieu: 'G-CU', so_seri: 'S1', nam_sx: '11-2019', trang_thai: 'dang_dung', ngay_tn_gan_nhat: '2025-06-01', ngay_tn_tiep: '2025-12-01' };
+  const moi = { id: 'DC-MOI', don_vi_ql: 'ĐZLH', loai: 'GANG', ma_hieu: 'G-MOI', so_seri: '', nam_sx: '', trang_thai: 'dang_dung', ngay_tn_gan_nhat: '2026-10-01', ngay_tn_tiep: '2027-04-01' };
+  const ctx = {
+    scope: ['ĐZLH'],
+    bienBan: [{ id: 'B1', ngay_tn: '2025-06-01', trang_thai: 'ban_hanh' }, { id: 'B2', ngay_tn: '2026-10-01', trang_thai: 'ban_hanh', so_bb: '5/BBTN' }],
+    ketQua: [{ id: 'K1', bien_ban_id: 'B1', dung_cu_id: 'DC-CU', ket_qua: 'dat' }, { id: 'K2', bien_ban_id: 'B2', dung_cu_id: 'DC-MOI', ket_qua: 'khong_dat' }],
+    giayCn: [{ id: 'G1', dung_cu_id: 'DC-CU' }], bienDong: [{ id: 'BD1', dung_cu_id: 'DC-CU', loai: 'huy', ghi_chu: 'Đổi mã' }],
+    dangKyDc: [{ id: 'D1|ĐZLH|G-CU', dot_id: 'D1', don_vi_ql: 'ĐZLH', dung_cu_id: 'DC-CU', loai: 'GANG' }, { id: 'D2|ĐZLH|G-CU', dot_id: 'D2', don_vi_ql: 'ĐZLH', dung_cu_id: 'DC-CU', loai: 'GANG' }, { id: 'D2|ĐZLH|G-MOI', dot_id: 'D2', don_vi_ql: 'ĐZLH', dung_cu_id: 'DC-MOI', loai: 'GANG' }]
+  };
+  it('giữ mã mới và hạn mới, điền ô trống, chuyển mọi dòng tham chiếu', () => {
+    const p = C.planGop(moi, cu, ctx);
+    expect(p.errors).toEqual([]);
+    expect(p.patch).toEqual({ so_seri: 'S1', nam_sx: '11-2019' });
+    expect(p.sau).toMatchObject({ ma_hieu: 'G-MOI', ngay_tn_tiep: '2027-04-01', trang_thai: 'dang_dung' });
+    expect(p.ketQua).toEqual([{ id: 'K1', dung_cu_id: 'DC-MOI' }]);
+    expect(p.giayCn).toEqual([{ id: 'G1', dung_cu_id: 'DC-MOI' }]);
+    expect(p.bienDong).toEqual([{ id: 'BD1', dung_cu_id: 'DC-MOI', ghi_chu: 'Mã cũ G-CU: Đổi mã' }]);
+    expect(p.dangKy).toMatchObject([{ id: 'D1|ĐZLH|G-MOI', dung_cu_id: 'DC-MOI', ma_hieu: 'G-MOI' }]);
+    expect(p.dangKyTrung.map((r) => r.dot_id)).toEqual(['D2']);
+  });
+  it('giữ mã cũ vẫn lấy hạn và trạng thái của lần thí nghiệm mới', () => {
+    expect(C.planGop(cu, moi, ctx).sau).toMatchObject({ ma_hieu: 'G-CU', ngay_tn_gan_nhat: '2026-10-01', ngay_tn_tiep: '2027-04-01' });
+    // mã bỏ đã hủy: trạng thái theo kết quả của chính lần thí nghiệm đó
+    expect(C.planGop(cu, { ...moi, trang_thai: 'da_huy' }, ctx).sau.trang_thai).toBe('khong_dat');
+  });
+  it('dụng cụ giữ đang hư hỏng thì vẫn hư hỏng; mã bỏ hư hỏng không đè lần thí nghiệm mới hơn', () => {
+    expect(C.planGop({ ...cu, trang_thai: 'hu_hong' }, moi, ctx).sau.trang_thai).toBe('hu_hong');
+    expect(C.planGop(moi, { ...cu, trang_thai: 'hu_hong' }, ctx).sau.trang_thai).toBe('dang_dung');
+    const chua = { trang_thai: 'chua_tn', ngay_tn_gan_nhat: '', ngay_tn_tiep: '' };
+    expect(C.planGop({ ...moi, ...chua }, { ...cu, ...chua, trang_thai: 'hu_hong' }, ctx).sau.trang_thai).toBe('hu_hong');
+  });
+  it('cảnh báo khi thông số khác nhau', () => {
+    expect(C.planGop({ ...moi, so_seri: 'S2' }, cu, ctx).canh_bao).toEqual(['Số seri khác nhau: G-MOI là S2, G-CU là S1.']);
+  });
+  it.each([
+    [moi, moi, 'khác nhau'],
+    [moi, null, 'Không tìm thấy'],
+    [moi, { ...cu, don_vi_ql: 'ĐZKN' }, 'phạm vi'],
+    [moi, { ...cu, loai: 'UNG' }, 'khác loại'],
+    [{ ...moi, trang_thai: 'da_huy' }, cu, 'đã hủy']
+  ])('chặn trường hợp sai %#', (giu, bo, msg) => { expect(C.planGop(giu, bo, ctx).errors.join(' ')).toContain(msg); });
+  it('chặn khi khác đơn vị và khi cùng có trong một biên bản', () => {
+    expect(C.planGop(moi, { ...cu, don_vi_ql: 'ĐZKN' }, { ...ctx, scope: '*' }).errors[0]).toContain('hai đơn vị');
+    const both = { ...ctx, ketQua: [...ctx.ketQua, { id: 'K3', bien_ban_id: 'B2', dung_cu_id: 'DC-CU' }] };
+    expect(C.planGop(moi, cu, both).errors[0]).toBe('Hai mã cùng có trong biên bản 5/BBTN nên là hai dụng cụ khác nhau, không gộp được.');
+  });
+});
+
+describe('mã cũ', () => {
+  it('đọc mã cũ từ lịch sử đổi mã, điều chuyển và gộp', () => {
+    const t = C.withOldCodes([{ id: 'A', ma_hieu: 'M4' }], [
+      { dung_cu_id: 'A', loai: 'doi_ma', ghi_chu: 'Mã cũ M1: Đổi mã M0 → M1' }, { dung_cu_id: 'A', loai: 'gop', ghi_chu: 'Gộp mã M1 vào M2' },
+      { dung_cu_id: 'A', loai: 'dieu_chuyen', ghi_chu: 'Đổi mã M 2 → M4. Theo QĐ' }, { dung_cu_id: 'A', loai: 'doi_ma', ghi_chu: 'Đổi mã M4 → M5' },
+      { dung_cu_id: 'A', loai: 'hu_hong', ghi_chu: 'Đổi mã X → Y' }, { dung_cu_id: 'B', loai: 'doi_ma', ghi_chu: 'Đổi mã Z → Y' }]);
+    expect(t[0].ma_cu).toEqual(['M0', 'M1', 'M 2']);
+  });
+});
+
+describe('changeNote (lịch sử sửa thông tin)', () => {
+  it('ghi giá trị cũ và mới, bỏ qua trường không đổi, không gửi và mã hiệu', () => {
+    const cu = { ma_hieu: 'A', so_seri: 'S1', vi_tri: '', cap_kv: 26.5, hieu: 'H' };
+    expect(C.changeNote(cu, { ma_hieu: 'B', so_seri: 'S2', vi_tri: 'Kho', cap_kv: '26.5', hieu: '' })).toBe('Vị trí: (trống) → Kho; Hiệu: H → (trống); Số seri: S1 → S2');
+    expect(C.changeNote(cu, { so_seri: 'S1' })).toBe('');
+  });
+});

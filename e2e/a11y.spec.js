@@ -155,3 +155,28 @@ test('đăng ký từng dụng cụ, khung hướng dẫn, màn nhập: không l
   await check('Nhập kết quả (điện thoại)');
   expect(found).toEqual([]);
 });
+
+for (const theme of ['co_dien', 'tem', 'mem']) {
+  test(`đổi mã hiệu và gộp dụng cụ trùng: không lỗi trợ năng, không tràn ngang (giao diện ${theme})`, async ({ page }) => {
+    const sim = seededSim();
+    sim.call('cauhinh.save', { gia_tri: { giao_dien: theme } });
+    sim.insert('DungCu', [{ id: 'DC-SERI', don_vi_ql: 'ĐZLH', ma_hieu: 'G26.5-E2E-09', loai: 'GANG', cap_kv: 35, trang_thai: 'dang_dung', ngay_tn_gan_nhat: '2026-10-01', ngay_tn_tiep: '2099-04-01' }]);
+    const found = [];
+    await openAs(page, sim, 'ntn', '#/thiet-bi/%C4%90ZLH/DC-E2E-01');
+    for (const [size, w, h] of [['may', 1280, 1400], ['dt', 390, 1500]]) {
+      await page.setViewportSize({ width: w, height: h });
+      const panel = page.locator('[data-detail]');
+      await panel.getByRole('button', { name: 'Đổi mã hiệu' }).click();
+      found.push(...report(await scan(page)).map((x) => `${size} đổi mã: ${x}`));
+      if (process.env.GOP_SHOT) await page.screenshot({ path: `${process.env.GOP_SHOT}-${theme}-${size}-ma.png` });
+      await panel.getByRole('button', { name: 'Gộp dụng cụ trùng' }).click();
+      await panel.getByLabel(/^Dụng cụ trùng với/).selectOption('DC-SERI');
+      await expect(panel.locator('.gop-warn')).toContainText('Cấp điện áp khác nhau');
+      found.push(...report(await scan(page)).map((x) => `${size} gộp: ${x}`));
+      expect(await panel.evaluate((n) => n.scrollWidth <= n.clientWidth)).toBe(true);
+      await panel.evaluate((n) => { n.scrollTop = n.scrollHeight; });
+      if (process.env.GOP_SHOT) await page.screenshot({ path: `${process.env.GOP_SHOT}-${theme}-${size}-gop.png` });
+    }
+    expect(found).toEqual([]);
+  });
+}

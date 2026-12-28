@@ -22,6 +22,9 @@ class Sheet {
   store(v) {
     // Như Sheets: chuỗi có dấu ' là chữ; chuỗi "=..." không có dấu ' bị hiểu là công thức (ghi lại để test bắt).
     if (typeof v === 'string' && /^[=+@]/.test(v)) FORMULAS.push(`${this.name}: ${v}`);
+    // "10/3", "11-2019" không có dấu ' thì Sheets đổi thành ngày.
+    const d = typeof v === 'string' && /^(\d{1,2})[/-](\d{1,2}|(?:19|20)\d{2})$/.exec(v);
+    if (d) return d[2].length === 4 ? new Date(Number(d[2]), Number(d[1]) - 1, 1) : new Date(2026, Number(d[2]) - 1, Number(d[1]));
     return typeof v === 'string' && v.startsWith("'") ? v.slice(1) : v instanceof Date ? new Date(v.getTime()) : v;
   }
   width() { return this.data.reduce((m, r) => Math.max(m, r.length), 0); }

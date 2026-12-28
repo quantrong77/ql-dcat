@@ -191,7 +191,10 @@ function dbUpdate(name, idField, id, patch) {
   }, name);
 }
 
-/** Xóa các dòng thỏa pred rồi thêm newRows (dùng cho bảng nhỏ như PhanCong). */
+/** Chữ của dòng giữ nguyên phải có dấu ' khi ghi lại, nếu không Sheets đổi "10/3" hay "11-2019" thành ngày. */
+function dbKeepText_(v) { return typeof v === 'string' && v !== '' ? "'" + v : v; }
+
+/** Xóa các dòng thỏa pred rồi thêm newRows (newRows đã qua cell_). */
 function dbReplaceWhere(name, pred, newRows) {
   (newRows || []).forEach(function (r) { dbValidate_(name, r); });
   return dbWithLock_(function () {
@@ -204,7 +207,7 @@ function dbReplaceWhere(name, pred, newRows) {
     var added = (newRows || []).map(function (obj) {
       return data.headers.map(function (h) { return Object.prototype.hasOwnProperty.call(obj, h) ? obj[h] : ''; });
     });
-    var body = keep.concat(added);
+    var body = keep.map(function (row) { return row.map(dbKeepText_); }).concat(added);
     var last = data.sheet.getLastRow();
     if (last > 1) data.sheet.getRange(2, 1, last - 1, data.headers.length).clearContent();
     if (body.length) data.sheet.getRange(2, 1, body.length, data.headers.length).setValues(body);

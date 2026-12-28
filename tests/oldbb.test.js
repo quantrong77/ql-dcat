@@ -62,6 +62,11 @@ describe('helpers', () => {
     const m = matchTools([{ ma_hieu: 'YOTSUGI G1.0-TTA-01', loai: 'GANG' }, { ma_hieu: 'sew bt220-tta-01', loai: 'BUT' }, { ma_hieu: 'X-1', loai: 'GANG' }], 'U', tools);
     expect(m.map((r) => [r.dung_cu_id, r.ghep, r.ma_cu])).toEqual([['A', 'gan_giong', 'YOTSUGI G1-TTA-01'], ['B', 'ma', ''], ['', 'moi', '']]);
   });
+  it('nhận dụng cụ theo mã cũ đã đổi, trừ khi biên bản có cả mã mới', () => {
+    const tools = [{ id: 'A', don_vi_ql: 'U', loai: 'THAM', ma_hieu: 'MOI', ma_cu: ['CU'], trang_thai: 'dang_dung' }];
+    expect(matchTools([{ ma_hieu: 'cu', loai: 'THAM' }], 'U', tools)[0]).toMatchObject({ dung_cu_id: 'A', ghep: 'ma_cu', ma_cu: 'MOI' });
+    expect(matchTools([{ ma_hieu: 'CU', loai: 'THAM' }, { ma_hieu: 'MOI', loai: 'THAM' }], 'U', tools).map((r) => r.dung_cu_id)).toEqual(['', 'A']);
+  });
   it('picks the existing report with the most shared tools', () => {
     const list = [{ id: 'B1', don_vi_ql: 'U', loai_bb: 'BBTN_GUB', ngay_tn: '2026-12-11' }, { id: 'B2', don_vi_ql: 'U', loai_bb: 'BBTN_GUB', ngay_tn: '2026-12-11' }];
     const meta = { don_vi_ql: 'U', loai_bb: 'BBTN_GUB', ngay_tn: '2026-12-11' };

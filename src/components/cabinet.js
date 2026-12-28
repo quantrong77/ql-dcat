@@ -67,7 +67,8 @@ function itemMarkup({ t, kind }, ctx, tall) {
   const st = toolState(t, ctx.today);
   const loai = ctx.types[t.loai] || {};
   const doc = docKind(t, loai);
-  const label = `${t.ma_hieu}, ${loai.ten || t.loai}, ${st.label}`;
+  // Nhãn bắt đầu bằng đúng chữ trên nút (mã, biên bản) để điều khiển bằng giọng nói được.
+  const label = `${t.ma_hieu} ${doc || 'Chưa có BB'}, ${loai.ten || t.loai}, ${st.label}`;
   return `<button type="button" class="cab-tool${tall ? ' cab-tall' : ''} cab-${st.key}" data-tool-id="${esc(t.id)}" aria-label="${esc(label)}"${ctx.selected === t.id ? ' aria-current="true"' : ''}>
     <span class="cab-dot" aria-hidden="true">${statusIcon(st.key, 16)}</span>
     <span class="cab-ico">${toolIcon(kind)}</span>

@@ -1,6 +1,7 @@
 // Đọc biên bản cũ (DOCX/PDF) trên trình duyệt: thông tin chung + bảng kết quả.
 // Cùng quy tắc với scripts/parse_bienban_pdf.py (GĐ 4). Hàm thuần, có test; không gọi máy chủ.
 
+import { byOldCode } from '../util/toolcode.js';
 export const SECTION_LOAI = [['GĂNG', 'GANG'], ['ỦNG', 'UNG'], ['BÚT', 'BUT'], ['THẢM', 'THAM'], ['GHẾ', 'GHE'],
   ['SÀO THỬ', 'SAO_TD'], ['SÀO', 'SAO_CD'], ['DÂY', 'DAY_AT'], ['KHÓA CHỐNG NGÃ', 'KHOA_CN'], ['HỘP CHỐNG RƠI', 'HOP_CR']];
 const ROMAN = new Set(['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII']);
@@ -208,15 +209,21 @@ export function resolveUnit(parsed, units = []) {
 }
 
 /**
- * Ghép dòng biên bản với dụng cụ đã có trong đơn vị: đúng mã (không phân biệt hoa thường), hoặc cùng khóa mã
+ * Ghép dòng biên bản với dụng cụ đã có trong đơn vị: đúng mã (không phân biệt hoa thường), mã cũ đã đổi, hoặc cùng khóa mã
  * (codeKey) và cùng loại nếu chỉ có một ứng viên. Trả các dòng kèm dung_cu_id ('' = tạo mới) và cách ghép.
  */
 export function matchTools(rows, unit, tools = []) {
   const mine = tools.filter((t) => t.don_vi_ql === unit && t.trang_thai !== 'da_huy');
   const claimed = new Set();
+  const codes = new Set(rows.map((r) => r.ma_hieu.toUpperCase()));
   return rows.map((r) => {
     let t = mine.find((x) => x.ma_hieu.toUpperCase() === r.ma_hieu.toUpperCase() && !claimed.has(x.id));
     let how = t ? 'ma' : '';
+    if (!t) {
+      // Biên bản còn ghi mã cũ của dụng cụ đã đổi mã.
+      const old = byOldCode(mine, unit, r.ma_hieu, r.loai);
+      if (old && !claimed.has(old.id) && !codes.has(old.ma_hieu.toUpperCase())) { t = old; how = 'ma_cu'; }
+    }
     if (!t) {
       const k = codeKey(r.ma_hieu);
       const cands = k ? mine.filter((x) => {
@@ -226,7 +233,7 @@ export function matchTools(rows, unit, tools = []) {
       if (cands.length === 1) { t = cands[0]; how = 'gan_giong'; }
     }
     if (t) claimed.add(t.id);
-    return { ...r, dung_cu_id: t ? t.id : '', ghep: t ? how : 'moi', ma_cu: t && how === 'gan_giong' ? t.ma_hieu : '' };
+    return { ...r, dung_cu_id: t ? t.id : '', ghep: t ? how : 'moi', ma_cu: t && how !== 'ma' ? t.ma_hieu : '' };
   });
 }
 

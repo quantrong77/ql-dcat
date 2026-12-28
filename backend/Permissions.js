@@ -17,7 +17,7 @@ var PERM_MIN = {
   'dangky.write': 1,    // đăng ký danh mục TN, bổ sung, hủy
   'dexuat.write': 1,    // đề xuất hiệu chỉnh BBTN nháp
   'dungcu.write': 1,    // thêm, sửa thông tin dụng cụ an toàn (trong phạm vi đơn vị)
-  'biendong.write': 2,  // hư hỏng, điều chuyển, cấp mới
+  'biendong.write': 2,  // hư hỏng, điều chuyển, cấp mới, gộp dụng cụ trùng
   'bbtn.write': 2,      // CRUD BBTN (găng, ủng, bút, thảm, ghế, dây)
   'bbkd.write': 3,      // CRUD BBKĐ sào
   'cnkd.write': 3,      // ban hành giấy CNKĐ

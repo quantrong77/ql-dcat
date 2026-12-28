@@ -11,7 +11,7 @@ Mỗi người được Quản trị gán một hoặc nhiều vai trò. Vai tr�
 | Vai trò | Được làm |
 |---|---|
 | Người quản lý DCAT (QLDCAT) | Xem dụng cụ, biên bản, thống kê của đơn vị mình; thêm, sửa thông tin dụng cụ của đơn vị mình; đăng ký dụng cụ cần thí nghiệm theo đợt (từng dụng cụ hoặc số lượng theo loại); đề xuất hiệu chỉnh biên bản nháp |
-| Người thí nghiệm (NTN) | Thêm, sửa dụng cụ của các đơn vị được phân công; ghi biến động (hư hỏng, điều chuyển, cấp mới); lập và ban hành BBTN (găng, ủng, bút thử điện, thảm, ghế, dây an toàn); nạp biên bản cũ |
+| Người thí nghiệm (NTN) | Thêm, sửa dụng cụ của các đơn vị được phân công; ghi biến động (hư hỏng, điều chuyển, cấp mới); gộp dụng cụ trùng; lập và ban hành BBTN (găng, ủng, bút thử điện, thảm, ghế, dây an toàn); nạp biên bản cũ |
 | Kiểm định viên (KDV) | Thêm quyền lập BBKĐ sào cách điện và cấp GCN kiểm định |
 | Quản trị (Admin) | Quản lý người dùng, phân công thí nghiệm, danh mục, chu kỳ thí nghiệm, mẫu biên bản, tiêu chuẩn, cài đặt nhắc hạn, nạp dữ liệu |
 
@@ -145,7 +145,7 @@ Trang **Thiết bị** liệt kê dụng cụ theo đơn vị. Có thể tìm th
 
 ![Danh sách thiết bị](img/04-thiet-bi.png)
 
-Bấm vào một dụng cụ để xem chi tiết: thông tin, lịch sử thí nghiệm (kèm liên kết biên bản), lịch sử biến động.
+Bấm vào một dụng cụ để xem chi tiết: thông tin, lịch sử thí nghiệm (kèm liên kết biên bản), lịch sử thay đổi.
 
 ![Chi tiết thiết bị](img/05-thiet-bi-chi-tiet.png)
 
@@ -166,11 +166,28 @@ Khi chọn một **Đơn vị**, trang hiện **Tủ dụng cụ** của đơn v
 Người quản lý DCAT (với đơn vị mình), người thí nghiệm (với các đơn vị được phân công) và Quản trị (mọi đơn vị) có các thao tác:
 
 - **Thêm dụng cụ**: nhập mã hiệu, loại, đơn vị, thông số (cấp điện áp, chiều dài…). Thêm mới được ghi tự động là biến động "Cấp mới".
-- **Sửa thông tin**: chỉnh thông tin dụng cụ.
+- **Sửa thông tin**: chỉnh thông tin dụng cụ. Mục **Lịch sử thay đổi** trong chi tiết ghi lại từng lần sửa: ngày, người ghi, giá trị cũ và mới (ví dụ *Số seri: A12 → A15*), cùng các lần đổi mã, điều chuyển, hư hỏng, hủy và gộp. Các lần sửa trước phiên bản 1.32.0 không có chi tiết này, trừ đổi mã hiệu.
+- **Đổi mã hiệu**: đặt mã mới cho dụng cụ khi cần. Lịch sử và hạn thí nghiệm giữ nguyên, danh sách đăng ký thí nghiệm đổi theo mã mới. Mã cũ hiện ở dòng **Mã cũ** trong chi tiết và vẫn tìm được. Khi nạp biên bản cũ hoặc file đăng ký còn ghi mã cũ, phần mềm nhận đúng dụng cụ, không tạo thêm dòng mới.
 
 Người thí nghiệm trở lên còn ghi được:
 
 - **Biến động**: trong trang chi tiết, chọn **Báo hư hỏng**, **Điều chuyển** (sang đơn vị khác), **Hủy dụng cụ** hoặc **Đưa lại sử dụng**, nhập ngày và ghi chú. Dụng cụ hư hỏng được tính vào thống kê hư hỏng.
+- **Gộp dụng cụ trùng**: dùng khi một dụng cụ có hai mã, xem mục 4.2.
+
+### 4.2. Gộp dụng cụ trùng
+
+Khi dụng cụ được đổi mã hiệu rồi thí nghiệm lại theo mã mới, danh sách có thể có hai dòng cho cùng một dụng cụ: mã cũ báo quá hạn, mã mới còn hạn. Người thí nghiệm trở lên gộp hai dòng thành một:
+
+1. Mở chi tiết một trong hai mã, bấm **Gộp dụng cụ trùng**.
+2. Chọn mã kia trong danh sách. Danh sách gồm dụng cụ cùng đơn vị, cùng loại, kể cả dụng cụ đã hủy; dụng cụ cùng số seri xếp trước.
+3. Chọn **Mã hiệu giữ lại**. Phần mềm chọn sẵn mã có lần thí nghiệm mới hơn.
+4. Xem phần **Sau khi gộp** (hạn thí nghiệm, trạng thái, số kết quả được chuyển), đánh dấu xác nhận rồi bấm **Gộp dụng cụ**.
+
+Kết quả thí nghiệm, giấy chứng nhận, biến động và đăng ký thí nghiệm của mã cũ chuyển sang mã giữ lại. Hạn lấy theo lần thí nghiệm mới nhất, mã cũ không còn trong danh sách và không tính là hủy. Mã cũ được ghi trong mục Lịch sử thay đổi.
+
+- Gộp xong **không tách lại được**. Nếu phần mềm cảnh báo số seri, năm sản xuất hoặc thông số khác nhau, kiểm tra dụng cụ thật trước khi gộp.
+- Hai mã cùng có trong một biên bản là hai dụng cụ khác nhau, phần mềm không cho gộp.
+- Nếu dụng cụ chỉ có một dòng mang mã cũ thì không cần gộp: bấm **Đổi mã hiệu**, rồi lập hoặc nạp biên bản thí nghiệm mới.
 
 ## 5. Kế hoạch thí nghiệm
 
@@ -444,6 +461,8 @@ Chọn rồi bấm **Lưu giao diện**: máy của Quản trị đổi ngay. Ng
 **Người dùng mới đăng ký thế nào?** Đăng nhập bằng Google rồi điền form đăng ký (mục 2). Quản trị duyệt và phân quyền ở Quản trị → Người dùng → Yêu cầu đăng ký (mục 9.1); người đăng ký nhận email khi được duyệt hoặc bị từ chối. Quản trị vẫn có thể thêm người dùng trực tiếp bằng nút Thêm người dùng.
 
 **Không thấy dụng cụ của đơn vị?** Kiểm tra vai trò, đơn vị (người quản lý DCAT) hoặc phân công thí nghiệm (người thí nghiệm) trong Quản trị.
+
+**Dụng cụ đã đổi mã và thí nghiệm lại mà vẫn báo quá hạn?** Danh sách đang có cả mã cũ và mã mới. Người thí nghiệm gộp hai mã theo mục 4.2.
 
 **Bấm Hoàn tất báo thiếu mẫu?** Quản trị cần nạp mẫu biên bản cho loại đó (mục 9.5).
 

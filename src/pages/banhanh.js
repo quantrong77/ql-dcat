@@ -233,7 +233,7 @@ function pickerMarkup(state) {
   const bb = state.bb.bienBan;
   const q = normalizeText(state.pickQ);
   const list = candidates(state.tools, state.danhMuc.loaiDc, bb.loai_bb, bb.don_vi_ql, state.draft.items.map((i) => i.dung_cu_id))
-    .filter((t) => !q || normalizeText(`${t.ma_hieu} ${t.vi_tri} ${t.hieu}`).includes(q));
+    .filter((t) => !q || normalizeText(`${t.ma_hieu} ${(t.ma_cu || []).join(' ')} ${t.vi_tri} ${t.hieu}`).includes(q));
   return `<div class="bb-picker"><h3>Thêm dụng cụ của ${esc(unitName(state.danhMuc, bb.don_vi_ql))}</h3>
     <label>Tìm<input type="search" data-pick-q value="${esc(state.pickQ)}"></label>
     <ul>${list.map((t) => `<li><label><input type="checkbox" data-pick="${esc(t.id)}"> ${esc(t.ma_hieu)} <small>${esc(loaiName(state.danhMuc, t.loai))}${t.ngay_tn_tiep ? ' · hạn ' + fmtDate(t.ngay_tn_tiep) : ''}</small></label></li>`).join('') || '<li>Không còn dụng cụ nào để thêm.</li>'}</ul>

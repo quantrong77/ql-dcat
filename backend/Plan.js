@@ -360,10 +360,11 @@ function prepareDangKyDc(rows, ctx) {
   var unitOf = {}, loaiOf = {};
   (ctx.donVi || []).forEach(function (u) { [u.ma, u.ten, u.ten_viet_tat].forEach(function (k) { if (str_(k)) unitOf[dkNorm_(k)] = str_(u.ma); }); });
   (ctx.loai || []).forEach(function (l) { [l.ma, l.ten].forEach(function (k) { if (str_(k)) loaiOf[dkNorm_(k)] = str_(l.ma); }); });
-  var byCode = {};
+  var byCode = {}, byOld = {}, seenTool = {};
   (ctx.tools || []).forEach(function (t) {
     if (str_(t.trang_thai) === 'da_huy') return;
     byCode[str_(t.don_vi_ql) + '|' + str_(t.ma_hieu).toUpperCase()] = t;
+    (t.ma_cu || []).forEach(function (m) { var k = str_(t.don_vi_ql) + '|' + str_(m).toUpperCase(); (byOld[k] = byOld[k] || []).push(t); });
   });
   var list = (rows || []).filter(function (r) {
     return r && ['don_vi_ql', 'loai', 'ma_hieu', 'ten', 'hieu_kieu', 'nam_sx', 'so_seri', 'ngay_dk', 'ghi_chu'].some(function (k) { return str_(r[k]); });
@@ -392,12 +393,19 @@ function prepareDangKyDc(rows, ctx) {
     if (key && seen[key]) e.push('trùng mã ' + ma + ' với dòng ' + seen[key]);
     if (key && !seen[key]) seen[key] = r.dong || i + 1;
     var old = key ? byCode[key] || null : null;
+    // File còn ghi mã cũ của dụng cụ đã đổi mã: dùng dụng cụ đó, không tạo thêm.
+    var cu = !old && key ? (byOld[key] || []).filter(function (t) { return str_(t.loai) === loai; }) : [];
+    if (cu.length === 1) old = cu[0];
+    if (old) {
+      if (seenTool[str_(old.id)] && !(seen[key] && seen[key] !== (r.dong || i + 1))) e.push('mã ' + ma + ' và dòng ' + seenTool[str_(old.id)] + ' là cùng một dụng cụ (mã hiện nay ' + str_(old.ma_hieu) + ')');
+      else if (!seenTool[str_(old.id)]) seenTool[str_(old.id)] = r.dong || i + 1;
+    }
     if (old && loai && str_(old.loai) !== loai) e.push('mã ' + ma + ' đã có trong Thiết bị với loại khác (' + str_(old.loai) + ')');
     if (e.length) { errors.push(at + e.join('; ') + '.'); return; }
     var hk = splitHieuKieu(r.hieu_kieu);
     var item = {
       dong: r.dong || i + 1, don_vi_ql: unit, loai: loai, ma_hieu: old ? str_(old.ma_hieu) : ma, ten: str_(r.ten), hieu_kieu: str_(r.hieu_kieu),
-      hieu: hk.hieu, kieu: hk.kieu, nam_sx: nam, so_seri: str_(r.so_seri), ngay_dk: ngay || ctx.today, ghi_chu: str_(r.ghi_chu), dung_cu: old, patch: null
+      hieu: hk.hieu, kieu: hk.kieu, nam_sx: nam, so_seri: str_(r.so_seri), ngay_dk: ngay || ctx.today, ghi_chu: str_(r.ghi_chu), ma_cu: cu.length === 1 ? ma : '', dung_cu: old, patch: null
     };
     if (old) {
       var patch = {};
@@ -440,7 +448,7 @@ function handleDangKyImport(payload, user) {
   payload = payload || {};
   var dot = findDot_(payload.dot_id);
   var today = todayVn_();
-  var all = dbAll('DungCu').map(plainRow_);
+  var all = dungCuKemMaCu_();
   if (!dangKyOpen(dot, today, permsOf(user))) throw appError_('VALIDATION', DK_CLOSED_MSG);
   var v = prepareDangKyDc(payload.rows, { donVi: dbAll('DonViQL').map(plainRow_), loai: dbAll('LoaiDC').map(plainRow_), tools: all, today: today, scope: user.scope });
   var units = {};
@@ -448,6 +456,7 @@ function handleDangKyImport(payload, user) {
   var summary = {
     so_dong: v.items.length, them: v.items.filter(function (it) { return !it.dung_cu; }).length,
     cap_nhat: v.items.filter(function (it) { return it.patch; }).length,
+    ma_cu: v.items.filter(function (it) { return it.ma_cu; }).slice(0, 100).map(function (it) { return { cu: it.ma_cu, moi: it.ma_hieu }; }),
     don_vi: Object.keys(units).map(function (ma) { return { ma: ma, so_dc: units[ma] }; }),
     errors: v.errors.slice(0, 100), so_loi: v.errors.length
   };
@@ -518,7 +527,7 @@ function saveDkdcTools_(items, user, today, now, note) {
       bdRows.push({ id: newId_('BD-'), dung_cu_id: it.dung_cu_id, loai: 'cap_moi', tu_don_vi: '', den_don_vi: it.don_vi_ql, ngay: today, ghi_chu: note, nguoi_ghi: user.email });
     } else {
       it.dung_cu_id = str_(it.dung_cu.id);
-      if (it.patch) { var p = { id: it.dung_cu_id, updated_at: now }; Object.keys(it.patch).forEach(function (k) { p[k] = it.patch[k]; }); dcRows.push(p); }
+      if (it.patch) { var p = { id: it.dung_cu_id, updated_at: now }; Object.keys(it.patch).forEach(function (k) { p[k] = it.patch[k]; }); dcRows.push(p); var s = suaRow_(it.dung_cu, it.patch, note, user, today); if (s) bdRows.push(s); }
     }
   });
   if (dcRows.length) dbUpsertMany('DungCu', 'id', dcRows, cell_, { created_at: now });
@@ -561,7 +570,7 @@ function handleDangKyDcAdd(payload, user) {
   var row = { don_vi_ql: g.unit };
   ['loai', 'ma_hieu', 'ten', 'hieu_kieu', 'nam_sx', 'so_seri', 'ghi_chu'].forEach(function (k) { row[k] = str_(src[k]); });
   if (!row.ma_hieu && !row.loai) throw vError_(['Chọn loại và nhập mã dụng cụ.']);
-  var v = prepareDangKyDc([row], { donVi: dbAll('DonViQL').map(plainRow_), loai: dbAll('LoaiDC').map(plainRow_), tools: dbAll('DungCu').map(plainRow_), today: g.today, scope: user.scope });
+  var v = prepareDangKyDc([row], { donVi: dbAll('DonViQL').map(plainRow_), loai: dbAll('LoaiDC').map(plainRow_), tools: dungCuKemMaCu_(), today: g.today, scope: user.scope });
   if (v.errors.length) throw vError_(formErrors_(v.errors));
   var it = v.items[0];
   var key = g.dot.id + '|' + g.unit + '|' + it.ma_hieu.toUpperCase();
@@ -573,7 +582,7 @@ function handleDangKyDcAdd(payload, user) {
   resyncUnit_(g, [it.loai]);
   logAction_(user, 'dangkydc.add', g.dot.id, g.unit + ': ' + it.ma_hieu + (isNew ? ' (mới)' : ''));
   var out = handleDangKyGet({ dot_id: g.dot.id }, user);
-  out.them = { ma_hieu: it.ma_hieu, moi: isNew };
+  out.them = { ma_hieu: it.ma_hieu, moi: isNew, ma_cu: it.ma_cu };
   return out;
 }
 
