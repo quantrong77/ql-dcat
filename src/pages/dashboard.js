@@ -10,7 +10,7 @@ import { bars, columns, dataTable, figure, fmtNum, fmtPct, legend, stackedBars }
 import { xlsxBytes, XLSX_MIME } from '../report/xlsx.js';
 import { pickSaveTarget } from '../docgen/index.js';
 import { skeleton } from '../components/skeleton.js';
-import { isTem } from '../theme.js';
+import { isMem, isTem } from '../theme.js';
 import { activeCount, filterButton, filterSheet, isCompact, onCompactChange } from '../components/mobile.js';
 
 const esc = escapeHtml;
@@ -290,12 +290,13 @@ export function render(el, params, { user, call }) {
   const rackSlot = `<div data-rack>${skeleton('chart', 'Đang tải tiến độ thí nghiệm theo đơn vị…')}</div>`;
   const alertSlot = `<div data-alert>${skeleton('lines', 'Đang kiểm tra hạn thí nghiệm…', 2)}</div>`;
   // Tem kiểm định: số liệu tổng hợp lên đầu. Cổ điển: giá treo mũ đứng đầu như trước.
+  // Nổi mềm: cảnh báo hạn đứng đầu, rồi số liệu, rồi giá treo mũ.
+  const statsSlot = `<div class="dash-stats" data-stats>${skeleton(['tiles:4', 'chart'], 'Đang tải số liệu thống kê…')}</div>`;
   el.innerHTML = isTem()
     ? `<header class="page-head"><h1>Tổng quan</h1><p class="page-sub">${esc(scope)}</p></header>
     <div class="dash-stats" data-stats>${skeleton(['tiles:4'], 'Đang tải số liệu tổng hợp…')}</div>
     ${rackSlot}${alertSlot}<div class="dash-viz" data-viz-box></div>`
-    : `<h1 class="sr-only">Tổng quan</h1>${rackSlot}${alertSlot}
-    <div class="dash-stats" data-stats>${skeleton(['tiles:4', 'chart'], 'Đang tải số liệu thống kê…')}</div><div class="dash-viz" data-viz-box></div>`;
+    : `<h1 class="sr-only">Tổng quan</h1>${isMem() ? alertSlot + statsSlot + rackSlot : rackSlot + alertSlot + statsSlot}<div class="dash-viz" data-viz-box></div>`;
   if (!call) return;
   const box = el.querySelector('[data-stats]');
   const vizBox = el.querySelector('[data-viz-box]');

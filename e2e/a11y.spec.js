@@ -20,7 +20,7 @@ const scan = (page) => new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', '
 const report = (r) => r.violations.filter((v) => ['serious', 'critical'].includes(v.impact))
   .map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`);
 
-for (const theme of ['co_dien', 'tem']) {
+for (const theme of ['co_dien', 'tem', 'mem']) {
   test(`các trang chính không có lỗi trợ năng nghiêm trọng (giao diện ${theme})`, async ({ page }) => {
     const sim = seededSim();
     sim.call('cauhinh.save', { gia_tri: { giao_dien: theme } });

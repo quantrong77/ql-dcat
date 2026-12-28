@@ -1,4 +1,4 @@
-// Quản trị → Giao diện: admin chọn giao diện chung cho mọi người dùng (Cổ điển hoặc Tem kiểm định).
+// Quản trị → Giao diện: admin chọn giao diện chung cho mọi người dùng (Cổ điển, Tem kiểm định hoặc Nổi mềm).
 import { escapeHtml as e } from '../util/html.js';
 import { applyTheme, getTheme, THEMES } from '../theme.js';
 import { patchUser } from '../session.js';
@@ -6,7 +6,8 @@ import { patchUser } from '../session.js';
 /** Hình thu nhỏ (vẽ bằng khối, không phải ảnh chụp) để admin hình dung bố cục. */
 const PREVIEW = {
   co_dien: '<span class="gd-pv gd-pv-co" aria-hidden="true"><i class="gd-side"></i><i class="gd-top"></i><i class="gd-rack"></i><i class="gd-tiles"><b></b><b></b><b></b><b></b></i></span>',
-  tem: '<span class="gd-pv gd-pv-tem" aria-hidden="true"><i class="gd-head"></i><i class="gd-tags"><b></b><b></b><b></b><b class="o"></b></i><i class="gd-rack"></i></span>'
+  tem: '<span class="gd-pv gd-pv-tem" aria-hidden="true"><i class="gd-head"></i><i class="gd-tags"><b></b><b></b><b></b><b class="o"></b></i><i class="gd-rack"></i></span>',
+  mem: '<span class="gd-pv gd-pv-mem" aria-hidden="true"><i class="gd-side"></i><i class="gd-alert"></i><i class="gd-tiles"><b></b><b></b><b></b><b></b></i><i class="gd-rack"></i></span>'
 };
 
 export function themeMarkup(state) {

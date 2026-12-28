@@ -1,0 +1,147 @@
+/* Giao diện "Nổi mềm" (Soft UI, bật khi <html data-theme="mem">, admin chọn ở Quản trị → Giao diện).
+   Nền xám xanh nhạt; thẻ, menu, nút nổi nhẹ bằng bóng; ô nhập và mục đang chọn lõm xuống.
+   Bóng chỉ để tách lớp, không thay viền: ô nhập và nút luôn có viền đủ tương phản 3:1.
+   Bảng, nhãn tình trạng, màn nhập hiện trường giữ phẳng để đọc được ngoài trời. Nạp sau app.css.
+   Mọi luật phải bắt đầu bằng [data-theme="mem"]. */
+:root[data-theme="mem"] {
+  --bg: #e7ebef; --panel: #f3f6f8; --inset: #fbfcfd;
+  --line: #d0d8e0; --line-soft: #dde3e9; --line-strong: #74828f;
+  --brand-50: #e9eff5; --brand-100: #d9e6f3;
+  --muted: #4a5a6b;
+  --focus: #0b63ce;
+  --hi: rgb(255 255 255 / .8);
+  --raise: -2px -2px 6px var(--hi), 3px 4px 10px rgb(16 36 61 / .13);
+  --raise-sm: -1px -1px 3px var(--hi), 1px 2px 5px rgb(16 36 61 / .16);
+  --press: inset 1px 2px 4px rgb(16 36 61 / .16), inset -1px -1px 2px var(--hi);
+  --float: 0 14px 36px rgb(16 36 61 / .22);
+  --r-card: 14px; --r-ctl: 9px;
+}
+[data-theme="mem"] :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* ---------- Khung trang ---------- */
+@media (min-width: 761px) {
+  /* Mép phải của menu vẫn ở 232px nên nội dung, chân trang, thanh thao tác không phải dời. */
+  [data-theme="mem"] .sidebar { inset: 14px auto 14px 14px; width: 218px; border: 1px solid transparent; border-radius: 18px; box-shadow: var(--raise); overflow: hidden auto; }
+  [data-theme="mem"] .brand { height: auto; min-height: 72px; padding: 12px 12px 10px 14px; background: none; border-bottom: 0; color: var(--brand-900); }
+  [data-theme="mem"] .brand > span { font-size: .76rem; }
+  [data-theme="mem"] .nav { padding: 8px 12px 16px; gap: 6px; }
+  [data-theme="mem"] .nav a { border: 1px solid transparent; border-radius: 11px; padding: 0 12px; }
+  [data-theme="mem"] .nav a:hover { background: var(--panel); box-shadow: var(--raise-sm); }
+  [data-theme="mem"] .nav a[aria-current="page"] { background: var(--brand-100); color: var(--brand-900); box-shadow: var(--press); }
+
+  [data-theme="mem"] .topbar { background: var(--bg); border-bottom: 1px solid var(--line); }
+  [data-theme="mem"] .tb-mq { flex-basis: 100%; height: 22px; margin: 0; background: none; color: var(--brand-900); font-size: .82rem; }
+  [data-theme="mem"] .tb-btn { background: var(--panel); box-shadow: var(--raise-sm); }
+  [data-theme="mem"] .tb-btn:hover { background: var(--inset); }
+  [data-theme="mem"] .tb-btn[aria-expanded="true"] { background: var(--brand-100); box-shadow: var(--press); }
+  [data-theme="mem"] .tb-user { box-shadow: var(--raise-sm); }
+  [data-theme="mem"] .main-col > .app-foot { background: var(--bg); }
+}
+[data-theme="mem"] .tb-btn { border-radius: var(--r-ctl); }
+[data-theme="mem"] .tb-help { border-radius: 50%; }
+[data-theme="mem"] .tb-pop { background: var(--panel); border-radius: var(--r-card); box-shadow: var(--float); }
+@media (max-width: 760px) {
+  /* Điện thoại: giữ header xanh đậm cho dễ đọc ngoài trời, chỉ làm mềm menu dưới và các tấm trượt. */
+  [data-theme="mem"] .tb-pop { border-radius: 18px 18px 0 0; }
+  [data-theme="mem"] .sidebar { box-shadow: 0 -4px 14px rgb(16 36 61 / .1); }
+  [data-theme="mem"] .nav a { border-radius: 12px; }
+  [data-theme="mem"] .nav a[aria-current="page"], [data-theme="mem"] .nav a.nav-in { background: var(--brand-100); color: var(--brand-900); border-bottom-color: transparent; box-shadow: var(--press); }
+}
+
+/* ---------- Thẻ nổi ---------- */
+[data-theme="mem"] :is(.rack, .viz-card, .kpi, .dash-alert, .admin-form, .admin-assignment, .admin-sync, .import-preview, .kh-dk, .kh-dkdc, .bb-head, .nb-entry, .tc-item, .more-user, .more-list, .m-list, .viz-fold, .skel-tile, .skel-chart, .about-feat a, .gd-opt) {
+  border: 1px solid transparent; border-radius: var(--r-card); box-shadow: var(--raise);
+}
+/* Không lồng thẻ nổi trong thẻ nổi. */
+[data-theme="mem"] :is(.viz-fold > .viz-card, .admin-form .bb-head, .ent-gen-open .bb-head) { box-shadow: none; }
+[data-theme="mem"] :is(.m-list, .viz-fold, .more-user, .more-list) { box-shadow: var(--raise-sm); }
+[data-theme="mem"] .kpi-row { gap: 14px; margin-bottom: 20px; }
+[data-theme="mem"] .viz-grid { gap: 18px; }
+[data-theme="mem"] .rack { margin-bottom: 20px; }
+[data-theme="mem"] .kpi { padding: 14px 16px; }
+[data-theme="mem"] .kpi-value { font-weight: 700; }
+[data-theme="mem"] .dash-alert { max-width: none; margin: 0 0 20px; padding: 18px 20px; }
+[data-theme="mem"] .dash-alert > :last-child { margin-bottom: 0; }
+[data-theme="mem"] .prog-pick select { min-height: 40px; padding: 4px 10px; font: inherit; }
+/* Quá hạn phải lộ ra trước: viền cam đều bốn cạnh, nền cam nhạt. */
+[data-theme="mem"] .dash-alert:not(.dash-ok) { border: 2px solid var(--st-over); background: #fff8f1; }
+[data-theme="mem"] .about-feat a:hover { border-color: var(--brand-200); background: var(--inset); }
+[data-theme="mem"] .viz-row:hover, [data-theme="mem"] .viz-row:focus-visible, [data-theme="mem"] .viz-col:hover, [data-theme="mem"] .viz-col:focus-visible { background: var(--brand-100); }
+
+/* Khung có ý nghĩa tình trạng: viền đều thay sọc một bên. */
+[data-theme="mem"] .nb-entry.nb-attach, [data-theme="mem"] .bb-issued { border: 1px solid var(--pass); }
+[data-theme="mem"] .nb-entry.nb-bad { border-color: var(--fail); }
+[data-theme="mem"] .bb-issued.bb-wait { border-color: var(--brand-700); }
+[data-theme="mem"] .bb-dx-moi { border: 1px solid var(--spark-strong); }
+[data-theme="mem"] .bb-warn { border: 1px solid #c77700; border-radius: var(--r-ctl); }
+[data-theme="mem"] .bb-row-todo td:first-child { box-shadow: none; background: var(--warn-bg); }
+
+/* ---------- Bảng: phẳng, nền sáng ---------- */
+[data-theme="mem"] :is(.admin-table-wrap, .skel-table) { background: var(--inset); border: 1px solid var(--line); border-radius: 12px; }
+[data-theme="mem"] .admin-table th { background: var(--brand-50); color: var(--brand-900); }
+[data-theme="mem"] .admin-table tbody th { background: transparent; }
+[data-theme="mem"] .asg-table .asg-group th { background: var(--brand-100); }
+
+/* ---------- Ô nhập: lõm, luôn có viền ---------- */
+[data-theme="mem"] :is(input, select, textarea):not([type="checkbox"], [type="radio"], [type="file"], [readonly], .ent-in input) {
+  background-color: var(--inset); border: 1px solid var(--line-strong); border-radius: var(--r-ctl); box-shadow: var(--press);
+}
+[data-theme="mem"] :is(input, textarea)[readonly] { border-radius: var(--r-ctl); }
+[data-theme="mem"] [data-form="catalog"] input[aria-invalid="true"], [data-theme="mem"] .ucb-bad .ucb-in.ucb-in { border-color: var(--fail); }
+[data-theme="mem"] .ent-reason.ent-reason textarea { border: 2px solid var(--st-bad); }
+[data-theme="mem"] .ucb-list { background: var(--inset); border-radius: 12px; box-shadow: var(--float); }
+
+/* Màn hình vừa: bộ lọc tự xuống hàng, không đẩy trang tràn ngang. */
+@media (min-width: 761px) and (max-width: 1180px) { [data-theme="mem"] .tool-filters { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); } }
+
+/* ---------- Nút ---------- */
+[data-theme="mem"] .btn { border-radius: var(--r-ctl); }
+[data-theme="mem"] .btn-primary { box-shadow: 0 2px 6px rgb(11 60 122 / .3); }
+[data-theme="mem"] .btn-secondary { background: var(--panel); box-shadow: var(--raise-sm); }
+[data-theme="mem"] :is(.btn-primary, .btn-secondary):active { box-shadow: var(--press); }
+[data-theme="mem"] .btn:disabled { box-shadow: none; }
+[data-theme="mem"] .tool-close { box-shadow: var(--raise-sm); border-color: var(--line-strong); }
+[data-theme="mem"] .tc-chip { border-color: var(--line-strong); box-shadow: var(--raise-sm); }
+[data-theme="mem"] .tc-chip[aria-pressed="true"] { border-color: var(--brand-700); box-shadow: none; }
+
+/* ---------- Tab: rãnh lõm, tab đang mở nổi lên ---------- */
+[data-theme="mem"] :is(.admin-tabs, .kh-tabs) { padding: 5px; border: 1px solid var(--line); border-radius: 13px; background: var(--brand-50); box-shadow: var(--press); }
+[data-theme="mem"] :is(.admin-tab, .kh-tabs button) { border-bottom: 0; border-radius: var(--r-ctl); }
+[data-theme="mem"] :is(.admin-tab, .kh-tabs button)[aria-selected="true"] { background: var(--inset); color: var(--brand-900); box-shadow: var(--raise-sm); font-weight: 700; }
+@media (min-width: 761px) {
+  [data-theme="mem"] .admin-tabs { flex-wrap: wrap; gap: 4px; }
+  [data-theme="mem"] .kh-tabs { width: fit-content; }
+  [data-theme="mem"] .tool-view button { border-color: var(--line-strong); background: var(--panel); }
+  [data-theme="mem"] .tool-view button[aria-pressed="true"] { background: var(--brand-700); border-color: var(--brand-700); }
+  [data-theme="mem"] .tool-view button:first-child { border-radius: var(--r-ctl) 0 0 var(--r-ctl); }
+  [data-theme="mem"] .tool-view button:nth-child(2) { border-radius: 0 var(--r-ctl) var(--r-ctl) 0; }
+
+  /* Ô đếm: nổi; ô đang lọc thì lõm và viền xanh đậm. */
+  [data-theme="mem"] .tool-summary { gap: 12px; }
+  [data-theme="mem"] .kh-chips { gap: 12px; }
+  [data-theme="mem"] :is(.tool-summary button.st-tile, .kh-chip) { background: var(--panel); border: 2px solid transparent; border-radius: var(--r-card); box-shadow: var(--raise); }
+  [data-theme="mem"] :is(.tool-summary button.st-tile, .kh-chip):hover { background: var(--inset); }
+  [data-theme="mem"] :is(.tool-summary button.st-tile, .kh-chip)[aria-pressed="true"] { background: var(--brand-100); border-color: var(--brand-700); box-shadow: var(--press); }
+  [data-theme="mem"] .tool-summary .st-tile strong, [data-theme="mem"] .kh-chip strong { font-size: 1.7rem; }
+}
+
+/* ---------- Lớp nổi trên trang ---------- */
+[data-theme="mem"] .tool-detail { box-shadow: var(--float); }
+[data-theme="mem"] .cab-due { border-radius: 12px; }
+[data-theme="mem"] .gd-dlg { border-radius: 16px; box-shadow: var(--float); }
+[data-theme="mem"] .gd-opt:has(input:checked) { border: 2px solid var(--brand-900); padding: 13px; box-shadow: var(--press); }
+[data-theme="mem"] .btt { box-shadow: var(--float); }
+
+/* ---------- Đăng nhập ---------- */
+[data-theme="mem"] .auth-main .auth-card { border: 1px solid transparent; border-radius: 18px; box-shadow: var(--raise); }
+[data-theme="mem"] .auth-hero { border-radius: 18px; }
+
+/* Nhập kết quả hiện trường: giữ phẳng, chỉ bỏ bóng của ô bên trong khung .ent-in. */
+[data-theme="mem"] .ent-in { background: var(--inset); }
+[data-theme="mem"] .ent-in input { box-shadow: none; }
+
+/* Chế độ tương phản cao: bóng bị bỏ, viền trong suốt tự hiện theo màu hệ thống. In: không bóng. */
+@media print {
+  [data-theme="mem"] body { background: #fff; }
+  [data-theme="mem"] * { box-shadow: none !important; }
+}

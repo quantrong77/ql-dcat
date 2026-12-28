@@ -31,3 +31,23 @@ test('admin đổi giao diện, mọi người dùng thấy giao diện mới', 
   if (!phone) await expect(other.locator('.sidebar .brand')).toBeHidden();
   await ctx.close();
 });
+
+test('giao diện Nổi mềm: quá hạn đứng đầu, không tràn ngang trên máy tính và điện thoại', async ({ page }) => {
+  const sim = seededSim();
+  expect(sim.call('cauhinh.save', { gia_tri: { giao_dien: 'mem' } }).ok).toBe(true);
+  await openAs(page, sim, 'admin', '#/');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'mem');
+  for (const [w, h] of [[1440, 900], [1024, 768], [390, 844]]) {
+    await page.setViewportSize({ width: w, height: h });
+    for (const hash of ['#/', '#/thiet-bi', '#/ke-hoach', '#/ban-hanh', '#/tieu-chuan', '#/quan-tri', '#/gioi-thieu', '#/huong-dan']) {
+      await page.goto('/' + hash);
+      if (hash !== '#/huong-dan') await expect(page.locator('#page-content')).not.toContainText('Đang tải', { timeout: 10_000 });
+      const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(over, `${hash} ở ${w}px`).toBeLessThanOrEqual(0);
+    }
+  }
+  await page.goto('/#/');
+  const alert = await page.locator('.dash-alert').boundingBox();
+  const kpi = await page.locator('.kpi-row').boundingBox();
+  expect(alert.y).toBeLessThan(kpi.y);
+});

@@ -4,7 +4,7 @@ import { applyTheme, getTheme, THEME_EVENT } from '../src/theme.js';
 import { bindTheme, themeMarkup } from '../src/pages/giaodien.js';
 import { statusIcon } from '../src/components/icons3d.js';
 import { renderNav } from '../src/components/nav.js';
-import { kpiMarkup } from '../src/pages/dashboard.js';
+import { kpiMarkup, render as renderDashboard } from '../src/pages/dashboard.js';
 
 afterEach(() => applyTheme('co_dien'));
 
@@ -40,6 +40,20 @@ describe('giao diện do admin chọn', () => {
     expect(tags).toContain('class="kpi-row tags"');
     expect(tags).toContain('Quá hạn thí nghiệm');
     expect(tags).toContain('tháng 6');
+  });
+  it('Nổi mềm: icon phẳng, ô số liệu thường, cảnh báo hạn đứng đầu Tổng quan', () => {
+    const order = () => {
+      const el = document.createElement('div');
+      renderDashboard(el, {}, { user: { scope: '*' } });
+      return [...el.querySelectorAll('[data-alert], [data-stats], [data-rack]')].map((n) => Object.keys(n.dataset)[0]);
+    };
+    expect(order()).toEqual(['rack', 'alert', 'stats']);
+    applyTheme('mem');
+    expect(document.documentElement.dataset.theme).toBe('mem');
+    expect(order()).toEqual(['alert', 'stats', 'rack']);
+    expect(statusIcon('over')).toContain('st-ico');
+    expect(renderNav('dashboard', {})).toContain('nav-ico');
+    expect(themeMarkup({ value: 'mem', saved: 'mem' })).toContain('value="mem" checked');
   });
   it('form chọn giao diện: đánh dấu đang dùng, lưu gửi đúng khóa', async () => {
     const html = themeMarkup({ value: 'tem', saved: 'co_dien' });
