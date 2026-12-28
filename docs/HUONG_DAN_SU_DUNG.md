@@ -165,7 +165,7 @@ Khi chọn một **Đơn vị**, trang hiện **Tủ dụng cụ** của đơn v
 
 Người quản lý DCAT (với đơn vị mình), người thí nghiệm (với các đơn vị được phân công) và Quản trị (mọi đơn vị) có các thao tác:
 
-- **Thêm dụng cụ**: nhập mã hiệu, loại, đơn vị, thông số (cấp điện áp, chiều dài…). Thêm mới được ghi tự động là biến động "Cấp mới".
+- **Thêm dụng cụ**: nhập mã hiệu, loại, đơn vị, thông số (cấp điện áp, chiều dài…). Đang lọc theo đơn vị nào thì ô **Đơn vị** hiện sẵn đơn vị đó. Thêm mới được ghi tự động là biến động "Cấp mới".
 - **Sửa thông tin**: chỉnh thông tin dụng cụ. Mục **Lịch sử thay đổi** trong chi tiết ghi lại từng lần sửa: ngày, người ghi, giá trị cũ và mới (ví dụ *Số seri: A12 → A15*), cùng các lần đổi mã, điều chuyển, hư hỏng, hủy và gộp. Các lần sửa trước phiên bản 1.32.0 không có chi tiết này, trừ đổi mã hiệu.
 - **Đổi mã hiệu**: đặt mã mới cho dụng cụ khi cần. Lịch sử và hạn thí nghiệm giữ nguyên, danh sách đăng ký thí nghiệm đổi theo mã mới. Mã cũ hiện ở dòng **Mã cũ** trong chi tiết và vẫn tìm được. Khi nạp biên bản cũ hoặc file đăng ký còn ghi mã cũ, phần mềm nhận đúng dụng cụ, không tạo thêm dòng mới.
 

@@ -2,6 +2,23 @@
 import PizZip from 'pizzip';
 import { test, expect, openAs, seededSim, USERS } from './helpers.js';
 
+test('thêm dụng cụ: hiện sẵn đơn vị đang chọn, chưa chọn thì phải chọn', async ({ page }) => {
+  const sim = seededSim();
+  await openAs(page, sim, 'ntn', '#/thiet-bi');
+  const add = page.getByRole('button', { name: 'Thêm dụng cụ' });
+  const unit = page.locator('[data-form="tool"] select[name="don_vi_ql"]');
+  await add.click();
+  await expect(unit).toHaveValue('');
+  await page.locator('.tool-filters select[name="donVi"]').selectOption('ĐZKN');
+  await add.click();
+  await expect(unit).toHaveValue('ĐZKN');
+  const f = page.locator('[data-form="tool"]');
+  await f.getByLabel('Loại').selectOption('UNG');
+  await f.getByLabel('Mã hiệu').fill('U-KN-SAN');
+  await f.getByRole('button', { name: 'Lưu' }).click();
+  await expect.poll(() => sim.rows('DungCu').find((t) => t.ma_hieu === 'U-KN-SAN')?.don_vi_ql).toBe('ĐZKN');
+});
+
 test('thêm dụng cụ và báo hư hỏng', async ({ page }) => {
   const sim = seededSim();
   await openAs(page, sim, 'ntn', '#/thiet-bi');
