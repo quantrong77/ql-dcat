@@ -360,6 +360,10 @@ h1 { margin: 0 0 12px; font-size: clamp(1.5rem, 3vw, 2rem); }
 .bb-dirty { color: var(--warn); font-weight: 600; margin-right: 8px; }
 .bb-danger { border-color: var(--fail); color: var(--fail); }
 .bb-issue, .bb-issued, .bb-dexuat { margin: 20px 0; }
+.bb-issue-progress { margin: 0; font-weight: 600; }
+.bb-issue-progress:empty, .bb-issue-why:empty { display: none; }
+.bb-issue-why { color: var(--muted); font-size: .9rem; }
+:is(.bb-issue, .bb-issued) h2:focus { outline: none; }
 .bb-issued { padding: 14px 16px; border-left: 4px solid var(--pass); background: var(--pass-bg); border-radius: var(--admin-radius); }
 .bb-dexuat ul, .bb-certs { list-style: none; padding: 0; }
 .bb-dx { padding: 10px 12px; margin-bottom: 8px; border: 1px solid var(--line); border-radius: var(--admin-radius); background: var(--panel); }
@@ -1312,3 +1316,18 @@ body:has(.bb-actions) .btt { bottom: calc(96px + var(--foot-h)); }
 
 /* Vùng cuộn nhận bàn phím: vòng focus nằm trong khung để không bị cắt. */
 [data-kbd-scroll][tabindex]:focus-visible { outline-offset: -3px; }
+
+/* Phản hồi khi chờ máy chủ (src/components/busy.js): vòng xoay trên nút vừa bấm và dòng trạng thái ở đầu màn hình. */
+.busy-pill { position: fixed; z-index: 80; top: calc(12px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; width: max-content; max-width: min(560px, calc(100vw - 32px)); padding: 10px 18px; border: 1px solid var(--line-strong); border-radius: 22px; background: var(--panel); color: var(--ink); font-weight: 600; box-shadow: 0 6px 24px #10243d40; pointer-events: none; }
+.busy-pill:not([data-kind]), .busy-pill[data-kind=""] { visibility: hidden; }
+.busy-pill[data-kind="done"] { border-color: var(--pass); color: var(--pass); }
+.busy-pill[data-kind="error"] { border-color: var(--fail); color: var(--fail); }
+.busy-ic { flex: none; font-weight: 700; }
+.busy-pill[data-kind="done"] .busy-ic::before { content: "✓"; }
+.busy-pill[data-kind="error"] .busy-ic::before { content: "!"; }
+.busy-pill[data-kind="wait"] .busy-ic, .btn.is-busy::before { content: ""; flex: none; width: 16px; height: 16px; box-sizing: border-box; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: busy-spin .8s linear infinite; }
+.is-busy { cursor: progress; }
+.btn.is-busy:disabled { opacity: .8; cursor: progress; }
+@keyframes busy-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .busy-pill[data-kind="wait"] .busy-ic, .btn.is-busy::before { animation: none; } }
+@media print { .busy-pill { display: none; } }

@@ -7,6 +7,7 @@ import { getIdToken, signOut } from './auth.js';
 import { parseRoute } from './router.js';
 import { renderNav } from './components/nav.js';
 import { bindTopbar, renderTopbar } from './components/topbar.js';
+import { initBusy, resetBusy, trackBusy } from './components/busy.js';
 import { initBackToTop } from './components/backtotop.js';
 import { initScrollAreas } from './components/kbdscroll.js';
 import { ensureIconDefs } from './components/icons3d.js';
@@ -46,7 +47,10 @@ function renderMessage(title, text) {
 let routeKeys = new Set();
 let touched = false;
 let prefetched = false;
-const pageCall = trackingCall(call, { onRead: (k) => routeKeys.add(k) });
+const busyCall = trackBusy(call);
+const pageCall = trackingCall(busyCall, { onRead: (k) => routeKeys.add(k) });
+// Header và tải trước chạy ngầm: không hiện "Đang tải…".
+const quietCall = trackingCall(call, { onRead: (k) => routeKeys.add(k) });
 const canOpen = (name) => { const p = PAGES[name]; return Boolean(p) && (!p.perm || hasPerm(p.perm)); };
 
 /** Tải ngầm thấy dữ liệu mới của trang đang mở: chưa thao tác thì vẽ lại tại chỗ, đã thao tác thì hiện nút Cập nhật. */
@@ -78,6 +82,7 @@ function handleSignOut() {
 
 async function renderRoute(notice = '') {
   const seq = ++renderSeq;
+  resetBusy();
   document.body.classList.remove('entry-mode');
   closeFilterSheet();
   if (!API_URL) return renderMessage('Chưa cấu hình máy chủ', 'Thiếu địa chỉ máy chủ (VITE_API_URL). Liên hệ quản trị viên.');
@@ -94,7 +99,7 @@ async function renderRoute(notice = '') {
     } catch (err) {
       if (seq !== renderSeq) return;
       if (err.code === 'UNAUTHENTICATED') return renderRoute(err.message);
-      if (err.code === 'FORBIDDEN') return renderRegister(app, { call, message: err.message, onRegistered: () => { clearUser(); renderRoute(); } });
+      if (err.code === 'FORBIDDEN') return renderRegister(app, { call: busyCall, message: err.message, onRegistered: () => { clearUser(); renderRoute(); } });
       return renderMessage('Không tải được tài khoản', err.message);
     }
     if (seq !== renderSeq) return;
@@ -106,7 +111,7 @@ async function renderRoute(notice = '') {
   const allowed = !page.perm || hasPerm(page.perm);
   const user = getUser();
   app.innerHTML = `<div class="shell"><div class="main-col">${renderTopbar(route.name, user, renderNav(route.name === 'napbienban' ? 'banhanh' : route.name, user))}<main class="content"><section class="page" id="page-content"></section></main>${renderFooter()}</div></div>`;
-  bindTopbar(app, { route: route.name, user, call: pageCall });
+  bindTopbar(app, { route: route.name, user, call: quietCall });
   const target = app.querySelector('#page-content');
   if (!allowed) {
     target.innerHTML = '<h1>Không có quyền truy cập</h1><p>Tài khoản của bạn không được mở trang này.</p>';
@@ -115,7 +120,7 @@ async function renderRoute(notice = '') {
   routeKeys = new Set();
   touched = false;
   page.render(target, route.params, { user, call: pageCall });
-  if (!prefetched) { prefetched = true; prefetchIdle(pageCall, canOpen); }
+  if (!prefetched) { prefetched = true; prefetchIdle(quietCall, canOpen); }
 }
 
 // Nút Đăng xuất ở menu tài khoản và trang Thêm (điện thoại).
@@ -123,7 +128,7 @@ app.addEventListener('click', (e) => {
   if (e.target.closest('[data-signout]')) handleSignOut();
   if (e.target.closest('[data-fresh-reload]')) rerenderKeepScroll();
 });
-bindPrefetchLinks(app, pageCall, (n) => Boolean(getUser()) && canOpen(n));
+bindPrefetchLinks(app, quietCall, (n) => Boolean(getUser()) && canOpen(n));
 window.addEventListener('hashchange', () => renderRoute());
 window.addEventListener(THEME_EVENT, () => renderRoute());
 window.addEventListener(AUTH_EXPIRED_EVENT, () => {
@@ -136,6 +141,7 @@ applyTheme(getTheme());
 renderRoute();
 ensureIconDefs();
 initBackToTop();
+initBusy();
 initFilterSheet();
 initGuideLinks();
 initScrollAreas();

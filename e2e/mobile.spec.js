@@ -1,6 +1,26 @@
 // Trên điện thoại: người thí nghiệm mở trang Hiện trường, lập nháp, nhập kết quả, lưu.
 import { test, expect, openAs, pickUnit, seededSim } from './helpers.js';
 
+test('bấm nút phải chờ máy chủ: nút xoay, đầu màn hình báo Đang lưu rồi Đã xong', async ({ page }) => {
+  const sim = seededSim();
+  await openAs(page, sim, 'ntn', '#/hien-truong');
+  await page.getByRole('button', { name: 'Lập biên bản mới' }).click();
+  const nf = page.locator('[data-form="new"]');
+  await pickUnit(nf, 'krong', 'ĐZKN');
+  await nf.getByRole('button', { name: 'Tạo bản nháp' }).click();
+  const save = page.getByRole('button', { name: 'Lưu nháp' });
+  await expect(save).toBeVisible();
+  const pill = page.locator('.busy-pill');
+  await expect(pill).toHaveText('');
+  await page.route('https://api.e2e.test/**', async (r) => { await new Promise((k) => setTimeout(k, 1200)); await r.fallback(); });
+  await save.click();
+  await expect(save).toHaveAttribute('aria-busy', 'true');
+  await expect(pill).toHaveText('Đang lưu…');
+  await expect(pill).toBeInViewport({ ratio: 1 });
+  await expect(pill).toHaveText('Đã xong');
+  await expect(pill).toHaveText('');
+});
+
 test('nhập kết quả hiện trường (điện thoại và màn hình rộng, không tràn ngang)', async ({ page }) => {
   const sim = seededSim();
   sim.insert('MucThu', [{ loai: 'GANG', cap_kv: '26.5', dien_ap_thoi_gian: '10/3', dong_ro_max: '9', ghi_chu: '' }]);

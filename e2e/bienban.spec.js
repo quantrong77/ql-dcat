@@ -93,8 +93,11 @@ test('lập, ban hành biên bản găng ủng bút từ đầu đến cuối', 
   await reply.getByRole('button', { name: 'Đã sửa' }).click();
   await expect(ntn.getByText('Đã trả lời đề xuất.')).toBeVisible();
   await ntn.getByRole('button', { name: 'Hoàn tất, trình ký…' }).click();
+  // Bấm xong phải thấy ngay khung xác nhận, không phải tự cuộn xuống.
+  await expect(ntn.getByRole('heading', { name: 'Hoàn tất để trình ký' })).toBeInViewport();
+  await expect(ntn.getByRole('heading', { name: 'Hoàn tất để trình ký' })).toBeFocused();
   await ntn.locator('[data-form="issue"]').getByRole('button', { name: 'Hoàn tất' }).click();
-  await expect(ntn.getByRole('heading', { name: 'Chờ ký trên D-Office' })).toBeVisible({ timeout: 20_000 });
+  await expect(ntn.getByRole('heading', { name: 'Chờ ký trên D-Office' })).toBeInViewport({ timeout: 20_000 });
 
   const bb = sim.rows('BienBan').find((b) => b.id === bbId);
   expect(bb.trang_thai).toBe('ban_hanh');

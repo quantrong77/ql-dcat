@@ -97,6 +97,10 @@ Khi màn hình rộng từ 760 px trở xuống (điện thoại, máy tính b�
 
 ![Mục Thêm trên điện thoại](img/31-dien-thoai-them.png)
 
+### 2.3. Biết app đang xử lý
+
+Bấm một nút phải chờ máy chủ thì nút đó hiện vòng xoay, và đầu màn hình hiện **Đang lưu…** hoặc **Đang tải…**. Lưu xong hiện **Đã xong**; không lưu được thì hiện lý do. Trong lúc chờ, không bấm lại và không đóng trang.
+
 ## 3. Tổng quan và thống kê
 
 Trang **Tổng quan** (giao diện Cổ điển) mở đầu bằng thanh giá treo mũ, rồi đến cảnh báo hạn và các ô số liệu. Ở giao diện **Tem kiểm định** (Quản trị chọn, xem 9.8), trang mở đầu bằng **số liệu tổng hợp**, trình bày như những tấm tem kiểm định: tổng dụng cụ, đạt (kèm tỷ lệ đạt trên tổng số), không đạt, hư hỏng, chưa thí nghiệm và quá hạn thí nghiệm. Ô **Đạt** tính theo kết quả thí nghiệm. Dưới mỗi tem là dải 12 tháng của năm nay: tháng tô cam là tháng có sự việc (có thí nghiệm, có kết quả không đạt, ghi nhận hư hỏng, hoặc hết hạn với tem quá hạn); tháng hiện tại có viền xanh. Tem quá hạn viền cam khi còn dụng cụ quá hạn. Bộ lọc khối, đơn vị, kỳ tính kết quả nằm ngay trên các tem.
@@ -286,7 +290,7 @@ Khi biên bản còn nháp, người quản lý DCAT của đơn vị mở biên
 
 ### 6.4. Hoàn tất và ký trên D-Office
 
-Bấm **Hoàn tất, trình ký…** khi đã nhập kết quả cho mọi dụng cụ, kiểm tra thông tin rồi bấm **Hoàn tất**. Phần mềm:
+Bấm **Hoàn tất, trình ký…** khi đã nhập kết quả cho mọi dụng cụ (còn thiếu thì cạnh nút ghi rõ còn bao nhiêu dụng cụ). Màn hình cuộn tới khung **Hoàn tất để trình ký**: đọc lại rồi bấm **Hoàn tất**, chờ khoảng 20 giây. Hoàn tất xong thì không sửa được biên bản. Phần mềm:
 
 - tạo file DOCX và PDF theo mẫu biên bản, lưu vào Google Drive;
 - cập nhật ngày thí nghiệm, hạn thí nghiệm tiếp theo và trạng thái của từng dụng cụ;

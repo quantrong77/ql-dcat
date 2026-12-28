@@ -27,6 +27,7 @@ const keyOf = (action, payload) => `${action}|${payload === undefined ? '' : JSO
 const clone = (v) => (v === undefined || v === null ? v : structuredClone(v));
 
 export const isCachedRead = (action) => READS.has(action);
+export const isReadAction = (action) => READS.has(action) || PASS.has(action);
 
 function emitData(key) {
   dataListeners.forEach((fn) => { try { fn(key); } catch { /* bỏ qua lỗi của người nghe */ } });
@@ -58,7 +59,7 @@ export function cachedRead(call, action, payload, { force = false } = {}) {
   const age = hit?.json !== undefined ? Date.now() - hit.at : Infinity;
   if (!force && age < FRESH_MS) return Promise.resolve(clone(hit.value));
   if (!force && age < STALE_MS) {
-    if (!hit.pending) load(call, action, payload, key).catch(() => { /* lỗi tải ngầm: giữ bản cũ */ });
+    if (!hit.pending) load(call.quiet || call, action, payload, key).catch(() => { /* lỗi tải ngầm: giữ bản cũ */ });
     return Promise.resolve(clone(hit.value));
   }
   if (!force && hit?.pending) return hit.pending.then(clone);

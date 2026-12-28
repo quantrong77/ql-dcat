@@ -298,13 +298,17 @@ function issuedMarkup(state, user) {
 }
 
 function issueFormMarkup(state) {
-  return `<form class="admin-form bb-issue" data-form="issue"><h2>Hoàn tất để trình ký</h2>
+  return `<form class="admin-form bb-issue" data-form="issue" aria-labelledby="bb-issue-h"><h2 id="bb-issue-h" tabindex="-1">Hoàn tất để trình ký</h2>
     <p>Biên bản được lưu DOCX và PDF vào Drive để trình ký trên D-Office, hạn thí nghiệm của dụng cụ được cập nhật. Sau đó không sửa được biên bản. Ô "Số:" và ngày ký để trống, D-Office đóng khi ký.</p>
     <p>Ký xong trên D-Office, nạp PDF đã ký vào biên bản này để lấy số, ngày ban hành${state.bb.bienBan.loai_bb === 'BBKD_SAO' ? ' rồi cấp giấy chứng nhận cho từng sào đạt' : ''}.</p>
     <div role="alert"></div>
+    <p role="status" class="bb-issue-progress" data-issue-progress></p>
     <button class="btn btn-primary" type="submit">Hoàn tất</button>
     <button class="btn btn-secondary" type="button" data-act="issue-cancel">Hủy</button></form>`;
 }
+
+/** Lý do nút "Hoàn tất, trình ký…" chưa bấm được, hiện ngay cạnh nút. */
+const issueBlocked = (s) => (!s.tong ? 'Chưa có dụng cụ nào để hoàn tất.' : s.chua ? `Còn ${s.chua} dụng cụ chưa nhập kết quả, chưa hoàn tất được.` : '');
 
 /** Đang mở giao diện thẻ (điện thoại, biên bản nháp được sửa). */
 export const entryMode = (state, user) => Boolean(state.compact && state.bb && state.draft
@@ -350,7 +354,7 @@ function editorMarkup(state, user) {
     <div class="bb-actions">
       ${editable ? `<button class="btn btn-primary" type="button" data-act="save">Lưu nháp</button><span class="bb-dirty" data-dirty>${state.dirty ? 'Có thay đổi chưa lưu' : ''}</span>` : ''}
       <button class="btn btn-secondary" type="button" data-act="docx">${bb.trang_thai === 'nhap' ? 'Tải DOCX nháp' : 'Tải lại DOCX'}</button>
-      ${editable ? `<button class="btn btn-primary" type="button" data-act="issue-open"${s.chua || !s.tong ? ' disabled title="Nhập kết quả cho mọi dụng cụ trước khi hoàn tất"' : ''}${openDx ? ` data-open-dx="${openDx}"` : ''}>Hoàn tất, trình ký…</button>` : ''}
+      ${editable ? `<button class="btn btn-primary" type="button" data-act="issue-open"${s.chua || !s.tong ? ' disabled title="Nhập kết quả cho mọi dụng cụ trước khi hoàn tất"' : ''}${openDx ? ` data-open-dx="${openDx}"` : ''}>Hoàn tất, trình ký…</button><span class="bb-issue-why" data-issue-why>${issueBlocked(s)}</span>` : ''}
       ${editable ? '<button class="btn btn-secondary bb-danger" type="button" data-act="delete">Xóa nháp</button>' : ''}
     </div>
     <div data-issue>${state.issue ? issueFormMarkup(state) : ''}</div>`;
@@ -394,14 +398,18 @@ export function render(el, params = {}, { user = {}, call } = {}, opts = {}) {
     document.body.classList.toggle('entry-mode', entryMode(state, user));
     syncTopbar();
   };
+  /** Cuộn tới phần vừa hiện và đưa con trỏ vào đó, để người dùng thấy nút bấm đã có tác dụng. */
+  const reveal = (box, target) => {
+    if (!box) return;
+    const reduce = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    box.scrollIntoView?.({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
+    target?.focus({ preventScroll: true });
+  };
   /** Sau khi chọn kết quả: cuộn tới thẻ đang mở, đưa con trỏ vào ô số còn trống (hoặc nút Đạt). */
   const focusActive = () => {
     const card = el.querySelector('.ent-active');
     if (!card) return;
-    const reduce = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    card.scrollIntoView?.({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
-    const target = [...card.querySelectorAll('input[inputmode="decimal"]')].find((x) => !x.value) || card.querySelector('.ent-yes');
-    target?.focus({ preventScroll: true });
+    reveal(card, [...card.querySelectorAll('input[inputmode="decimal"]')].find((x) => !x.value) || card.querySelector('.ent-yes'));
   };
   const mq = globalThis.matchMedia?.(COMPACT_QUERY);
   const onMq = () => {
@@ -425,6 +433,8 @@ export function render(el, params = {}, { user = {}, call } = {}, opts = {}) {
     if (t) t.textContent = `${s.tong} dụng cụ · ${s.dat} đạt · ${s.khong_dat} không đạt · ${s.chua} chưa nhập`;
     const issueBtn = el.querySelector('[data-act="issue-open"]');
     if (issueBtn) issueBtn.disabled = Boolean(s.chua || !s.tong);
+    const why = el.querySelector('[data-issue-why]');
+    if (why) why.textContent = issueBlocked(s);
   };
   // Cập nhật một dòng của bảng sau khi tự đánh giá theo dòng rò (không vẽ lại cả bảng để giữ con trỏ).
   const syncRow = (tr, it) => {
@@ -628,15 +638,30 @@ export function render(el, params = {}, { user = {}, call } = {}, opts = {}) {
       }
       if (b.dataset.openDx && !confirm(`Còn ${b.dataset.openDx} đề xuất hiệu chỉnh chưa xử lý. Vẫn hoàn tất?`)) return;
       run(b, async () => {
-        if (state.dirty) await saveDraft();
+        if (state.dirty) {
+          const label = b.innerHTML;
+          b.textContent = 'Đang lưu nháp…';
+          try { await saveDraft(); } catch (err) {
+            b.innerHTML = label;
+            const box = el.querySelector('[data-issue]');
+            box.innerHTML = `<p role="alert">Chưa lưu được nháp nên chưa hoàn tất được. ${esc(err?.message || '')}</p>`;
+            reveal(box);
+            return;
+          }
+        }
         const today = localToday();
         state.issue = { ngay: today < state.draft.ngay_tn ? state.draft.ngay_tn : today };
         paint();
-        el.querySelector('[data-form="issue"] input')?.focus();
+        reveal(el.querySelector('[data-form="issue"]'), el.querySelector('#bb-issue-h'));
       });
       return;
     }
-    if (act === 'issue-cancel') { state.issue = null; paint(); return; }
+    if (act === 'issue-cancel') {
+      if (state.busy) return;
+      state.issue = null; paint();
+      el.querySelector('[data-act="issue-open"]')?.focus();
+      return;
+    }
     if (act === 'delete') {
       if (!confirm('Xóa biên bản nháp này cùng toàn bộ kết quả đã nhập?')) return;
       run(b, async () => { await call('bienban.delete', { id: state.bb.bienBan.id }); location.hash = '#/ban-hanh'; });
@@ -801,18 +826,26 @@ export function render(el, params = {}, { user = {}, call } = {}, opts = {}) {
         fail(new Error('Kết luận ghi đạt yêu cầu nhưng có dụng cụ không đạt. Sửa kết luận ở Thông tin chung (hoặc bấm "Có dụng cụ không đạt") rồi hoàn tất.'));
         return;
       }
+      if (alert) alert.textContent = '';
+      const progress = (text) => { const p = form.querySelector('[data-issue-progress]'); if (p) p.textContent = text; };
       run(submit, async () => {
+        const label = submit?.textContent;
         try {
-          setNotice('Đang sinh biên bản…');
+          if (submit) submit.textContent = 'Đang xử lý…';
+          progress('Bước 1/2: đang tạo biên bản từ mẫu…');
           // Ngày ký để trống trong file (D-Office đóng); ngay_ban_hanh tạm = hôm nay, thay bằng ngày D-Office khi nạp bản đã ký.
           const gen = await generateBienBanDocx(call, state.bb.bienBan.id, {}, state.bb);
-          setNotice('Đang lưu DOCX, PDF lên Drive (khoảng 20 giây)…');
+          progress('Bước 2/2: đang lưu DOCX và PDF lên Drive, khoảng 20 giây. Không đóng trang này.');
           state.bb = await call('bienban.issue', { id: state.bb.bienBan.id, ngay_ban_hanh: state.issue.ngay, base64: bytesToBase64(gen.bytes) });
           state.draft = draftFrom(state.bb);
           state.issue = null;
           state.notice = 'Đã hoàn tất. Trình ký file trên D-Office, ký xong nạp PDF đã ký vào đây.';
           paint();
-        } catch (err) { fail(err); setNotice(''); }
+          const done = el.querySelector('.bb-issued');
+          const h = done?.querySelector('h2');
+          if (h) h.tabIndex = -1;
+          reveal(done, h);
+        } catch (err) { fail(err); progress(''); if (submit) submit.textContent = label; }
       });
       return;
     }
