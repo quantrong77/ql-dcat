@@ -120,8 +120,8 @@ function activeCard(ctx, it, i) {
 function rowCard(ctx, it, i) {
   const cls = it.ket_qua === 'dat' ? ' ent-done' : it.ket_qua === 'khong_dat' ? ' ent-fail' : '';
   const sum = it.ket_qua ? entrySummary(it, ctx.cols) : '';
-  return `<li class="ent-card ent-row${cls}" data-card="${i}"><button type="button" data-act="open-card" data-i="${i}" aria-label="Mở dụng cụ ${i + 1}, ${esc(it.ma_hieu)}, ${KQ[it.ket_qua || ''][1]}">
-    <span class="ent-n">${i + 1}</span><span class="ent-m"><strong>${esc(it.ma_hieu)}</strong><small>${esc(ctx.loaiName(it.loai))}${sum ? ' · ' + esc(sum) : ''}</small></span>${chip(it.ket_qua)}</button></li>`;
+  return `<li class="ent-card ent-row${cls}" data-card="${i}"><button type="button" data-act="open-card" data-i="${i}">
+    <span class="sr-only">Mở dụng cụ </span><span class="ent-n">${i + 1}</span><span class="ent-m"><strong>${esc(it.ma_hieu)}</strong><small>${esc(ctx.loaiName(it.loai))}${sum ? ' · ' + esc(sum) : ''}</small></span>${chip(it.ket_qua)}</button></li>`;
 }
 
 /** Khối trên cùng: header gọn (quay lại, loại biên bản, đơn vị, trạng thái lưu, menu) và tiến độ. */

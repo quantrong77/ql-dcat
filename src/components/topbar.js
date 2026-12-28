@@ -104,7 +104,7 @@ export function renderTopbar(route, user = {}, nav = '') {
     ${nav}
     <div class="tb-ctx" data-tb-ctx data-default>${defaultContext(route, user)}</div>
     <div class="tb-tools">
-      <button type="button" class="tb-btn tb-drafts" data-tb="drafts" aria-expanded="false" aria-controls="tb-pop-drafts">${ICON_CLIP}<span>Đang nhập</span><span class="tb-count" data-tb-count hidden></span></button>
+      <button type="button" class="tb-btn tb-drafts" data-tb="drafts" aria-expanded="false" aria-controls="tb-pop-drafts">${ICON_CLIP}<span>Đang nhập</span> <span class="tb-count" data-tb-count hidden></span></button>
       <button type="button" class="tb-btn tb-help" data-tb="help" aria-expanded="false" aria-controls="tb-pop-help" aria-label="Hướng dẫn sử dụng" title="Hướng dẫn sử dụng">${ICON_HELP}</button>
       <button type="button" class="tb-user" data-tb="user" aria-expanded="false" aria-controls="tb-pop-user">
         <span class="sr-only">Tài khoản: </span><span class="tb-avatar" aria-hidden="true">${esc(initials(user.ho_ten || user.email))}<span class="tb-online" data-tb-online></span></span>
@@ -194,7 +194,7 @@ function paintDrafts() {
   const count = root.querySelector('[data-tb-count]');
   if (count) { count.hidden = !n; count.textContent = String(n); }
   const btn = root.querySelector('[data-tb="drafts"]');
-  if (btn) btn.setAttribute('aria-label', n ? `Đang nhập: ${n} biên bản nháp` : 'Đang nhập: không có biên bản nháp');
+  if (btn) btn.setAttribute('aria-label', n ? `Đang nhập ${n} biên bản nháp` : 'Đang nhập, không có biên bản nháp');
   const box = root.querySelector('[data-tb-drafts]');
   if (box) {
     const canWrite = (live.user?.perms || []).some((p) => p === 'bbtn.write' || p === 'bbkd.write');

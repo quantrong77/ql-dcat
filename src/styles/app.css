@@ -1298,3 +1298,6 @@ body:has(.bb-actions) .btt { bottom: calc(96px + var(--foot-h)); }
   .kh-dkt-table td.kh-actions::before { content: none; }
   .kh-dkt-table td:empty { display: none; }
 }
+
+/* Vùng cuộn nhận bàn phím: vòng focus nằm trong khung để không bị cắt. */
+[data-kbd-scroll][tabindex]:focus-visible { outline-offset: -3px; }
