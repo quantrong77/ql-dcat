@@ -46,7 +46,9 @@
   [data-theme="tem"] .tb-online { border-color: var(--brand-900); }
   [data-theme="tem"] .tb-mq { grid-area: mq; height: 28px; margin: 0; width: auto; font-size: .82rem; }
   [data-theme="tem"] .tb-ctx { grid-area: ctx; padding: 10px clamp(16px, 2vw, 28px); background: var(--panel); color: var(--ink); border-bottom: 1px solid var(--card-line); }
-  [data-theme="tem"] .tb-ctx[data-default] { display: none; }
+  [data-theme="tem"] .tb-ctx[data-default]:not([data-flow]) { display: none; }
+  [data-theme="tem"] .tb-ctx[data-flow] { padding-block: 6px; gap: 4px 20px; }
+  [data-theme="tem"] .tb-flow { flex: 0 0 auto; }
   [data-theme="tem"] .tb-pop { top: 64px; }
 }
 @media (min-width: 761px) and (max-width: 1499px) { [data-theme="tem"] .tb-who, [data-theme="tem"] .tb-caret { display: none; } [data-theme="tem"] .tb-user { width: 44px; padding: 0; justify-content: center; } }
@@ -102,7 +104,7 @@
 [data-theme="tem"] .bb-issued { border: 1px solid var(--pass); border-left-width: 1px; }
 [data-theme="tem"] .nb-entry, [data-theme="tem"] .tc-item { border-left-width: 1px; border-left-color: var(--card-line); }
 [data-theme="tem"] .bb-row-todo td:first-child { box-shadow: none; background: var(--warn-bg); }
-[data-theme="tem"] .admin-table th { background: var(--brand-50); color: var(--tag-ink); font-weight: 600; }
+[data-theme="tem"] .admin-table th { background: var(--brand-100); color: var(--tag-ink); font-weight: 600; }
 
 /* ---------- Điện thoại: tem xếp 2 cột, dải tháng chỉ còn lỗ bấm ---------- */
 @media (max-width: 760px) {

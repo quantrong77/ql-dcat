@@ -66,7 +66,7 @@ Một dụng cụ chỉ có một màu, xét theo thứ tự: đã hủy, hư h�
 
 Thanh trên cùng của mọi trang:
 
-- **Bên trái**: tên trang và phạm vi của bạn. Khi đang mở một biên bản, chỗ này hiện loại biên bản, đơn vị, ngày thí nghiệm và nhãn trạng thái lưu: **Đã lưu 10:42** (xanh), **Có thay đổi chưa lưu** (vàng), **Đang lưu…**.
+- **Bên trái**: ở các trang Thiết bị, Kế hoạch, Hiện trường, Ban hành là **quy trình thí nghiệm 4 bước** theo đúng thứ tự tab. Bước đang mở được tô đậm, dòng dưới ghi việc cần làm ở bước đó; bấm một bước để sang trang của bước ấy. Trên điện thoại chỉ hiện dòng "Bước 3/4". Các trang khác hiện tên trang. Kèm theo là phạm vi của bạn. Khi đang mở một biên bản, chỗ này hiện loại biên bản, đơn vị, ngày thí nghiệm và nhãn trạng thái lưu: **Đã lưu 10:42** (xanh), **Có thay đổi chưa lưu** (vàng), **Đang lưu…**.
 - **Đang nhập**: số biên bản nháp trong phạm vi của bạn. Bấm vào để xem từng biên bản (đơn vị, số dụng cụ đã nhập kết quả, lần cập nhật cuối, người lập) và mở lại để nhập tiếp.
 - **Nút ?**: mở mục hướng dẫn của trang đang xem, quy trình ban hành hoặc câu hỏi thường gặp trong một khung ngay trên trang (không rời trang, dữ liệu đang nhập giữ nguyên); **Hướng dẫn sử dụng đầy đủ** mở trang hướng dẫn trong phần mềm, có mục lục bên trái (trên điện thoại là nút **Mục lục** gập lại), bấm mục nào thì tới ngay mục đó.
 - **Thẻ tài khoản** (chữ viết tắt tên, chấm xanh là đang kết nối): bấm vào để xem email, vai trò, đơn vị, phạm vi, thời gian còn lại của phiên đăng nhập và nút **Đăng xuất**.
@@ -74,6 +74,8 @@ Thanh trên cùng của mọi trang:
 ![Thanh header: danh sách biên bản đang nhập](img/18-header-dang-nhap.png)
 
 ![Thanh header: hướng dẫn sử dụng](img/19-header-huong-dan.png)
+
+Các bảng có nền xen kẽ dòng chẵn, lẻ để dễ dò theo hàng; dòng đang rê chuột đậm hơn, dòng không đạt có nền đỏ nhạt.
 
 Khi cuộn xuống ở bất kỳ trang nào, góc dưới bên phải hiện nút tròn **Về đầu trang** (mũi tên lên). Bấm để quay lại đầu trang. Trên điện thoại nút nằm ngay trên thanh menu dưới.
 

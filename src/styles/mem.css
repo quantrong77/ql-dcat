@@ -4,7 +4,7 @@
    Bảng, nhãn tình trạng, màn nhập hiện trường giữ phẳng để đọc được ngoài trời. Nạp sau app.css.
    Mọi luật phải bắt đầu bằng [data-theme="mem"]. */
 :root[data-theme="mem"] {
-  --bg: #e7ebef; --panel: #f3f6f8; --inset: #fbfcfd;
+  --bg: #e7ebef; --panel: #f3f6f8; --inset: #fbfcfd; --stripe: #ecf1f6;
   --line: #d0d8e0; --line-soft: #dde3e9; --line-strong: #74828f;
   --brand-50: #e9eff5; --brand-100: #d9e6f3;
   --muted: #4a5a6b;
@@ -78,7 +78,7 @@
 
 /* ---------- Bảng: phẳng, nền sáng ---------- */
 [data-theme="mem"] :is(.admin-table-wrap, .skel-table) { background: var(--inset); border: 1px solid var(--line); border-radius: 12px; }
-[data-theme="mem"] .admin-table th { background: var(--brand-50); color: var(--brand-900); }
+[data-theme="mem"] .admin-table th { background: var(--brand-100); color: var(--brand-900); }
 [data-theme="mem"] .admin-table tbody th { background: transparent; }
 [data-theme="mem"] .asg-table .asg-group th { background: var(--brand-100); }
 
@@ -92,7 +92,6 @@
 [data-theme="mem"] .ucb-list { background: var(--inset); border-radius: 12px; box-shadow: var(--float); }
 
 /* Màn hình vừa: bộ lọc tự xuống hàng, không đẩy trang tràn ngang. */
-@media (min-width: 761px) and (max-width: 1180px) { [data-theme="mem"] .tool-filters { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); } }
 
 /* ---------- Nút ---------- */
 [data-theme="mem"] .btn { border-radius: var(--r-ctl); }

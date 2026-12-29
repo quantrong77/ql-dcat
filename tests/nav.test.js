@@ -26,6 +26,11 @@ describe('renderNav', () => {
     el.innerHTML = renderNav('thietbi', {});
     expect(el.querySelector('.nav-in')).toBeNull();
   });
+  it('xếp tab theo quy trình: Kế hoạch, Hiện trường, Ban hành', () => {
+    const el = document.createElement('div');
+    el.innerHTML = renderNav('dashboard', { perms: [] });
+    expect([...el.querySelectorAll('.nav a:not(.nav-narrow)')].map((a) => a.textContent)).toEqual(['Tổng quan', 'Thiết bị', 'Kế hoạch', 'Hiện trường', 'Ban hành', 'Tiêu chuẩn']);
+  });
   it('routes #/them', () => {
     expect(parseRoute('#/them')).toEqual({ name: 'them', params: {} });
   });

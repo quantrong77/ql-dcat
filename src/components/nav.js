@@ -7,8 +7,8 @@ const ITEMS = [
   ['dashboard', '#/', 'Tổng quan'],
   ['thietbi', '#/thiet-bi', 'Thiết bị'],
   ['kehoach', '#/ke-hoach', 'Kế hoạch'],
-  ['banhanh', '#/ban-hanh', 'Ban hành', null, 'wide'],
   ['hientruong', '#/hien-truong', 'Hiện trường'],
+  ['banhanh', '#/ban-hanh', 'Ban hành', null, 'wide'],
   ['tieuchuan', '#/tieu-chuan', 'Tiêu chuẩn', null, 'wide'],
   ['quantri', '#/quan-tri', 'Quản trị', 'admin', 'wide'],
   ['them', '#/them', 'Thêm', null, 'narrow']

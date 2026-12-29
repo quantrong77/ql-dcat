@@ -77,8 +77,29 @@ const ICON_HELP = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" s
 const ICON_CARET = '<svg class="tb-caret" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
 const LOGO = '<svg width="32" height="32" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="8" fill="#f29200"/><path d="M8 23a10 10 0 0 1 20 0z" fill="#fff"/><path d="M16 13.5h4v9.5h-4z" fill="#fff1dc"/><rect x="5" y="23" width="26" height="4" rx="2" fill="#fff"/></svg>';
 
-/** Ngữ cảnh mặc định: tên trang và phạm vi. */
-export function defaultContext(route, user) {
+/** Quy trình thí nghiệm theo thứ tự các tab: [trang, địa chỉ, việc làm ở bước này]. */
+const FLOW = [
+  ['thietbi', '#/thiet-bi', 'dụng cụ của từng đơn vị'],
+  ['kehoach', '#/ke-hoach', 'dụng cụ đến hạn, đăng ký đợt'],
+  ['hientruong', '#/hien-truong', 'lập nháp, nhập kết quả'],
+  ['banhanh', '#/ban-hanh', 'hoàn tất, trình ký, lưu số']
+];
+/** Trang con thuộc bước nào. */
+const FLOW_SUB = { napbienban: 'banhanh', giaycn: 'banhanh' };
+/** Vị trí của trang trong quy trình; -1 với trang ngoài quy trình (Tổng quan, Tiêu chuẩn, Quản trị…). */
+export const flowIndex = (route) => FLOW.findIndex(([name]) => name === (FLOW_SUB[route] || route));
+
+function flowContext(route, user, moved) {
+  const at = flowIndex(route);
+  const what = FLOW_SUB[route] ? PAGE_TITLES[route] : FLOW[at][2];
+  return `<span class="tb-title">${esc(PAGE_TITLES[route])}</span>
+    <nav class="tb-flow${moved ? ' tb-flow-go' : ''}" aria-label="Quy trình thí nghiệm"><ol>${FLOW.map(([name, href], i) => `<li><a href="${href}"${i === at ? ' aria-current="step"' : ''} title="${esc(PAGE_TITLES[name])}: ${esc(FLOW[i][2])}"><span class="tb-step">${i + 1}</span><span class="tb-step-name">${esc(PAGE_TITLES[name])}</span></a></li>`).join('')}</ol></nav>
+    <span class="tb-sub">Bước ${at + 1}/${FLOW.length}: ${esc(what)} <span class="tb-scope">· Phạm vi: ${esc(scopeText(user))}</span></span>`;
+}
+
+/** Ngữ cảnh mặc định: trang trong quy trình hiện các bước, trang khác hiện tên trang; kèm phạm vi. */
+export function defaultContext(route, user, moved = false) {
+  if (flowIndex(route) >= 0) return flowContext(route, user, moved);
   return `<span class="tb-title">${esc(PAGE_TITLES[route] || 'QL DCAT')}</span><span class="tb-sub">Phạm vi: ${esc(scopeText(user))}</span>`;
 }
 
@@ -97,13 +118,18 @@ const SAVE = {
   error: () => ['dirty', 'Chưa lưu được']
 };
 
+let lastStep = -1;
 export function renderTopbar(route, user = {}, nav = '') {
+  // Chỉ chạy hiệu ứng khi chuyển sang bước khác, không chạy lại khi trang tự vẽ lại vì có dữ liệu mới.
+  const step = flowIndex(route);
+  const moved = step >= 0 && step !== lastStep;
+  lastStep = step;
   const help = PAGE_HELP[route];
   const name = user.ho_ten || user.email || '';
   return `<header class="topbar" data-topbar>
     <a class="tb-logo" href="#/" aria-label="QL DCAT, Tổng quan">${LOGO}<span class="tb-app" aria-hidden="true">Quản lý, đăng ký<br>thí nghiệm định kỳ DCAT</span></a>
     ${nav}
-    <div class="tb-ctx" data-tb-ctx data-default>${defaultContext(route, user)}</div>
+    <div class="tb-ctx" data-tb-ctx data-default${step >= 0 ? ' data-flow' : ''}>${defaultContext(route, user, moved)}</div>
     <div class="tb-tools">
       <button type="button" class="tb-btn tb-drafts" data-tb="drafts" aria-expanded="false" aria-controls="tb-pop-drafts">${ICON_CLIP}<span>Đang nhập</span> <span class="tb-count" data-tb-count hidden></span></button>
       <button type="button" class="tb-btn tb-help" data-tb="help" aria-expanded="false" aria-controls="tb-pop-help" aria-label="Hướng dẫn sử dụng" title="Hướng dẫn sử dụng">${ICON_HELP}</button>
@@ -153,8 +179,10 @@ export function setTopbarContext(html, openBbId = '') {
   live.save = null;
   const box = live.root?.querySelector('[data-tb-ctx]');
   if (!box) return;
-  box.innerHTML = html ?? defaultContext(live.route, live.user || {});
+  // Đang ở mặc định rồi thì để nguyên, khỏi ngắt hiệu ứng chuyển bước.
+  if (html != null || !box.hasAttribute('data-default')) box.innerHTML = html ?? defaultContext(live.route, live.user || {});
   box.toggleAttribute('data-default', html == null);
+  box.toggleAttribute('data-flow', html == null && flowIndex(live.route) >= 0);
   paintDrafts();
 }
 

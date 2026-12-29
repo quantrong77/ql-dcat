@@ -7,8 +7,8 @@ export const FEATURES = [
   ['dashboard', 'Tổng quan', 'Số dụng cụ đạt, không đạt, hư hỏng, chưa thí nghiệm; danh sách sắp đến hạn và quá hạn; biểu đồ và xuất Excel theo đơn vị.', '#/'],
   ['thietbi', 'Thiết bị', 'Sổ theo dõi từng dụng cụ an toàn theo đơn vị: tủ dụng cụ, giá nón, trạng thái theo màu, lịch sử thí nghiệm, báo hư hỏng, điều chuyển, hủy.', '#/thiet-bi'],
   ['kehoach', 'Kế hoạch', 'Tự tính hạn thí nghiệm theo chu kỳ từng loại, lập đợt thí nghiệm, đơn vị đăng ký dụng cụ gửi thí nghiệm; nhắc hạn qua email.', '#/ke-hoach'],
-  ['banhanh', 'Ban hành', 'Lập biên bản thí nghiệm, kiểm định từ mẫu Word, nhập kết quả, hoàn tất, nạp PDF đã ký; mỗi biên bản có mã QR để tra cứu.', '#/ban-hanh'],
   ['hientruong', 'Hiện trường', 'Nhập kết quả ngay trên điện thoại tại nơi thí nghiệm, đồng bộ vào biên bản.', '#/hien-truong'],
+  ['banhanh', 'Ban hành', 'Lập biên bản thí nghiệm, kiểm định từ mẫu Word, nhập kết quả, hoàn tất, nạp PDF đã ký; mỗi biên bản có mã QR để tra cứu.', '#/ban-hanh'],
   ['tieuchuan', 'Tiêu chuẩn', 'Tra cứu tiêu chuẩn áp dụng, mức thử và chu kỳ thí nghiệm của từng loại dụng cụ.', '#/tieu-chuan'],
   ['quantri', 'Quản trị', 'Người dùng và vai trò, phân công đơn vị thí nghiệm, danh mục, chu kỳ, mẫu biên bản, cấu hình nhắc hạn.', '#/quan-tri']
 ];

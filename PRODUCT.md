@@ -33,7 +33,7 @@ Gắn với quy trình thật của Công ty Truyền tải điện 3: chu kỳ 
 
 - Frontend Vite + JavaScript thuần, triển khai GitHub Pages; backend Google Apps Script; dữ liệu Google Sheets, file trên Google Drive; đăng nhập Google.
 - Vai trò cộng dồn: Quản trị > Kiểm định viên > Người thí nghiệm > Người quản lý DCAT; phạm vi theo đơn vị.
-- Trang: Tổng quan, Thiết bị (bảng và tủ dụng cụ), Kế hoạch (đến hạn, đợt và đăng ký), Ban hành (biên bản), Hiện trường (điện thoại), Tiêu chuẩn, Quản trị, Giới thiệu, Tra cứu QR, đăng nhập và đăng ký tài khoản.
+- Trang: Tổng quan, Thiết bị (bảng và tủ dụng cụ), Kế hoạch (đến hạn, đợt và đăng ký), Hiện trường (điện thoại), Ban hành (biên bản), Tiêu chuẩn, Quản trị, Giới thiệu, Tra cứu QR, đăng nhập và đăng ký tài khoản.
 - Thuật ngữ cố định: BBTN, BBKĐ, CNKĐ, DCAT, đợt thí nghiệm, đơn vị quản lý, đơn vị thí nghiệm, hạn thí nghiệm tiếp, quá hạn, sắp đến hạn.
 - Điện thoại: thanh menu dưới 5 mục, bảng lọc dạng tấm trượt, danh sách gọn thay bảng (đã làm từ 1.19.0).
 
