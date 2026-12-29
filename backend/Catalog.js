@@ -431,6 +431,59 @@ function planGop(giu, bo, ctx) {
   };
 }
 
+/** Số seri dùng để so: bỏ khoảng trắng, không phân biệt hoa thường; ghi "-", "không có" thì coi như trống. */
+function seriKey_(v) { var s = str_(v).replace(/\s+/g, '').toUpperCase(); return /\d/.test(s) ? s : ''; }
+function soCuoi_(ma) { var m = /(\d+)\D*$/.exec(str_(ma)); return m ? String(Number(m[1])) : ''; }
+
+/**
+ * Hàm thuần: với mỗi dụng cụ quá hạn (ids), tìm mã có thể là chính nó sau khi đổi mã hiệu.
+ * Mã ứng viên: cùng đơn vị, cùng loại, chưa hủy, thí nghiệm sau lần cuối của mã cũ, không cùng biên bản với mã cũ,
+ * số seri không mâu thuẫn, và chưa từng thí nghiệm khi mã cũ còn dùng (trừ khi trùng số seri).
+ * Trả [{ id, ung_vien: [{ id, trung_seri, giong: [nhãn], khac: [nhãn] }] }], ứng viên giống nhất đứng trước.
+ */
+function suspectRecodes(ids, tools, ketQua, bienBan) {
+  var bb = {}, lan = {}, dau = {}, by = {}, nhom = {};
+  (bienBan || []).forEach(function (b) { bb[str_(b.id)] = b; });
+  (ketQua || []).forEach(function (k) {
+    var id = str_(k.dung_cu_id), b = bb[str_(k.bien_ban_id)];
+    (lan[id] = lan[id] || {})[str_(k.bien_ban_id)] = true;
+    var ngay = b && str_(b.trang_thai) !== 'nhap' ? str_(b.ngay_tn) : '';
+    if (ngay && (!dau[id] || ngay < dau[id])) dau[id] = ngay;
+  });
+  (tools || []).forEach(function (t) {
+    by[str_(t.id)] = t;
+    if (str_(t.trang_thai) === 'da_huy') return;
+    var k = str_(t.don_vi_ql) + '|' + str_(t.loai);
+    (nhom[k] = nhom[k] || []).push(t);
+  });
+  var FIELDS = [['nam_sx', 'năm sản xuất', 4], ['hieu', 'hiệu', 2], ['kieu', 'kiểu', 2], ['cap_kv', 'cấp điện áp', 1]];
+  return (ids || []).filter(function (id) { return by[id]; }).map(function (id) {
+    var cu = by[id], cuoi = str_(cu.ngay_tn_gan_nhat), seri = seriKey_(cu.so_seri);
+    var list = (nhom[str_(cu.don_vi_ql) + '|' + str_(cu.loai)] || []).map(function (t) {
+      var tid = str_(t.id), s = seriKey_(t.so_seri), trung = Boolean(seri && s === seri);
+      if (tid === id || !(str_(t.ngay_tn_gan_nhat) > cuoi) || (seri && s && !trung)) return null;
+      if (Object.keys(lan[tid] || {}).some(function (b) { return (lan[id] || {})[b]; })) return null;
+      if (!trung && dau[tid] && dau[tid] <= cuoi) return null;
+      var u = { id: tid, trung_seri: trung, giong: trung ? ['số seri'] : [], khac: [] }, diem = trung ? 100 : 0;
+      FIELDS.forEach(function (f) {
+        var x = str_(cu[f[0]]).toUpperCase(), y = str_(t[f[0]]).toUpperCase();
+        if (!x || !y) return;
+        if (x === y) { u.giong.push(f[1]); diem += f[2]; } else { u.khac.push(f[1]); diem -= 2 * f[2]; }
+      });
+      if (soCuoi_(cu.ma_hieu) && soCuoi_(cu.ma_hieu) === soCuoi_(t.ma_hieu)) { u.giong.push('số cuối của mã'); diem += 3; }
+      return { diem: diem, ma: str_(t.ma_hieu), u: u };
+    }).filter(Boolean).sort(function (a, b) { return b.diem - a.diem || (a.ma < b.ma ? -1 : a.ma > b.ma ? 1 : 0); });
+    return { id: id, ung_vien: list.map(function (x) { return x.u; }) };
+  });
+}
+
+/** Dụng cụ đang báo quá hạn trong phạm vi của người dùng, kèm các mã nghi là mã mới của nó. Chỉ đọc. */
+function handleDungCuNghiDoiMa(payload, user) {
+  var ids = planRows_(user.scope, todayVN_(), 0).filter(function (r) { return r.muc === 'qua_han'; }).map(function (r) { return r.id; });
+  var rows = function (name) { return dbAll(name).map(plainRow_); };
+  return suspectRecodes(ids, rows('DungCu'), rows('KetQua'), rows('BienBan'));
+}
+
 function loadGop_(payload, user) {
   payload = payload || {};
   var pick = function (id) { var d = id ? dbFind('DungCu', function (r) { return str_(r.id) === id; })[0] : null; return d ? plainRow_(d) : null; };
@@ -709,7 +762,7 @@ function handleLoaiDCSave(payload, user) {
 
 if (typeof module !== 'undefined') {
   module.exports = {
-    vnDate_: vnDate_, plainRow_: plainRow_, validateDungCu: validateDungCu, applyBienDong: applyBienDong, planGop: planGop, changeNote: changeNote, oldCodeOf: oldCodeOf, withOldCodes: withOldCodes, validateDoiMa: validateDoiMa, codeInUse: codeInUse,
+    vnDate_: vnDate_, plainRow_: plainRow_, validateDungCu: validateDungCu, applyBienDong: applyBienDong, planGop: planGop, suspectRecodes: suspectRecodes, changeNote: changeNote, oldCodeOf: oldCodeOf, withOldCodes: withOldCodes, validateDoiMa: validateDoiMa, codeInUse: codeInUse,
     validateDonViQL: validateDonViQL, validateDonViTN: validateDonViTN, validateLoaiDC: validateLoaiDC, validateMucThu: validateMucThu, parseEmails: parseEmails,
     TRANG_THAI: TRANG_THAI, BIEN_DONG: BIEN_DONG, recomputeDue: recomputeDue,
     unitCodeTaken: unitCodeTaken, unitRenamePatches: unitRenamePatches, UNIT_REFS: UNIT_REFS

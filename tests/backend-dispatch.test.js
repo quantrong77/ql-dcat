@@ -39,6 +39,7 @@ beforeEach(() => {
     handleDungCuSave: vi.fn(() => ({})),
     handleDungCuGop: vi.fn(() => ({})),
     handleDungCuDoiMa: vi.fn(() => ({})),
+    handleDungCuNghiDoiMa: vi.fn(() => []),
     handleDungCuGopXem: vi.fn(() => ({})),
     handleBienDongList: vi.fn(() => ({})),
     handleBienDongSave: vi.fn(() => ({})),

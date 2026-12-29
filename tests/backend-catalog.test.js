@@ -169,6 +169,29 @@ describe('đổi mã đơn vị quản lý', () => {
   });
 });
 
+describe('suspectRecodes (rà dụng cụ nghi đổi mã)', () => {
+  const dc = (id, x = {}) => ({ id, don_vi_ql: 'A', loai: 'GANG', ma_hieu: id, so_seri: '', nam_sx: '', hieu: '', kieu: '', cap_kv: '', trang_thai: 'dang_dung', ngay_tn_gan_nhat: '2026-10-01', ...x });
+  const cu = dc('G-07', { ngay_tn_gan_nhat: '2026-01-01', so_seri: 'S 1', nam_sx: '2020' });
+  const bb = [{ id: 'B0', ngay_tn: '2025-06-01', trang_thai: 'ban_hanh' }, { id: 'B1', ngay_tn: '2026-01-01', trang_thai: 'ban_hanh' }, { id: 'B2', ngay_tn: '2026-10-01', trang_thai: 'ban_hanh' }, { id: 'BN', ngay_tn: '2025-01-01', trang_thai: 'nhap' }];
+  const kq = (dcId, b) => ({ dung_cu_id: dcId, bien_ban_id: b });
+  const ids = (tools, ketQua = []) => C.suspectRecodes(['G-07'], [cu, ...tools], ketQua, bb)[0].ung_vien.map((u) => u.id);
+  it('chỉ nhận mã cùng đơn vị, cùng loại, chưa hủy và thí nghiệm sau mã cũ', () => {
+    expect(ids([dc('X1'), dc('X2', { don_vi_ql: 'B' }), dc('X3', { loai: 'UNG' }), dc('X4', { trang_thai: 'da_huy' }), dc('X5', { ngay_tn_gan_nhat: '2026-01-01' }), dc('X6', { ngay_tn_gan_nhat: '' })])).toEqual(['X1']);
+  });
+  it('loại mã khác số seri, mã chung biên bản, mã đã thí nghiệm khi mã cũ còn dùng', () => {
+    const tools = [dc('X1', { so_seri: 'S2' }), dc('X2'), dc('X3'), dc('X4'), dc('X5', { so_seri: 's1' })];
+    expect(ids(tools, [kq('G-07', 'B1'), kq('X2', 'B1'), kq('X3', 'B0'), kq('X4', 'BN'), kq('X4', 'B2'), kq('X5', 'B0')])).toEqual(['X5', 'X4']);
+  });
+  it('xếp trùng số seri trước, rồi giống thông số và số cuối; nêu chỗ khác', () => {
+    const r = C.suspectRecodes(['G-07', 'KHONG-CO'], [cu, dc('M-09', { nam_sx: '2021' }), dc('M-007'), dc('M-10', { so_seri: 'S1' }), dc('M-11', { so_seri: '-' })], [], []);
+    expect(r).toHaveLength(1);
+    expect(r[0].ung_vien).toEqual([
+      { id: 'M-10', trung_seri: true, giong: ['số seri'], khac: [] }, { id: 'M-007', trung_seri: false, giong: ['số cuối của mã'], khac: [] },
+      { id: 'M-11', trung_seri: false, giong: [], khac: [] }, { id: 'M-09', trung_seri: false, giong: [], khac: ['năm sản xuất'] }
+    ]);
+  });
+});
+
 describe('planGop (gộp dụng cụ trùng)', () => {
   const cu = { id: 'DC-CU', don_vi_ql: 'ĐZLH', loai: 'GANG', ma_hieu: 'G-CU', so_seri: 'S1', nam_sx: '11-2019', trang_thai: 'dang_dung', ngay_tn_gan_nhat: '2025-06-01', ngay_tn_tiep: '2025-12-01' };
   const moi = { id: 'DC-MOI', don_vi_ql: 'ĐZLH', loai: 'GANG', ma_hieu: 'G-MOI', so_seri: '', nam_sx: '', trang_thai: 'dang_dung', ngay_tn_gan_nhat: '2026-10-01', ngay_tn_tiep: '2027-04-01' };

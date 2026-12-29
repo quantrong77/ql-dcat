@@ -5,6 +5,8 @@ describe('parseRoute', () => {
   it.each([
     ['#/', 'dashboard', {}],
     ['#/thiet-bi', 'thietbi', {}],
+    ['#/ra-doi-ma', 'thietbi', { ra: true }],
+    ['#/ra-doi-ma/dv-01', 'thietbi', { ra: true, donVi: 'dv-01' }],
     ['#/thiet-bi/dv-01', 'thietbi', { donVi: 'dv-01' }],
     ['#/thiet-bi/dv-01/DC-9', 'thietbi', { donVi: 'dv-01', toolId: 'DC-9' }],
     ['#/ke-hoach', 'kehoach', {}],

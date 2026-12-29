@@ -10,6 +10,9 @@ export function parseRoute(hash = '') {
   if (match) return { name: 'thietbi', params: { donVi: safeDecode(match[1]) } };
   match = path.match(/^\/thiet-bi\/([^/]+)\/([^/]+)$/);
   if (match) return { name: 'thietbi', params: { donVi: safeDecode(match[1]), toolId: safeDecode(match[2]) } };
+  if (path === '/ra-doi-ma') return { name: 'thietbi', params: { ra: true } };
+  match = path.match(/^\/ra-doi-ma\/([^/]+)$/);
+  if (match) return { name: 'thietbi', params: { ra: true, donVi: safeDecode(match[1]) } };
   if (path === '/ke-hoach') return { name: 'kehoach', params: {} };
   if (path === '/ban-hanh') return { name: 'banhanh', params: {} };
   match = path.match(/^\/ban-hanh\/([^/]+)$/);

@@ -1,11 +1,13 @@
 // Rà trợ năng tự động (axe-core, chuẩn WCAG 2.1 AA) trên các trang chính, dữ liệu giả.
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect } from '@playwright/test';
+import { reviewSim } from './radoima.data.js';
 import { openAs, pickUnit, seededSim } from './helpers.js';
 
 const PAGES = [
   ['admin', '#/', 'Tổng quan'],
   ['admin', '#/thiet-bi', 'Thiết bị'],
+  ['admin', '#/ra-doi-ma', 'Rà dụng cụ nghi đổi mã'],
   ['admin', '#/ke-hoach', 'Kế hoạch'],
   ['admin', '#/ban-hanh', 'Ban hành'],
   ['admin', '#/giay-cn', 'Giấy chứng nhận'],
@@ -24,7 +26,7 @@ const report = (r) => r.violations.filter((v) => ['serious', 'critical'].include
 
 for (const theme of ['co_dien', 'tem', 'mem']) {
   test(`các trang chính không có lỗi trợ năng nghiêm trọng (giao diện ${theme})`, async ({ page }) => {
-    const sim = seededSim();
+    const sim = reviewSim();
     sim.call('cauhinh.save', { gia_tri: { giao_dien: theme } });
     const found = [];
     let who = '';

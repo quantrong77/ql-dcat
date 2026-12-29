@@ -157,6 +157,7 @@ function dueMarkup(state) {
     <div class="kh-chips">${chips}</div>${filters}
     ${rangeNoteMarkup(rangeNote(f, 'Dụng cụ có hạn thí nghiệm', !f.tu_ngay && rows.some((r) => !r.ngay_tn_tiep) ? 'Gồm cả dụng cụ chưa có ngày thí nghiệm.' : ''))}
     <p role="status" class="kh-count">${rows.length} dụng cụ${groups.length ? ` ở ${groups.length} đơn vị` : ''}.</p>
+    ${rows.some((r) => r.muc === 'qua_han') ? `<p class="kh-ra">Dụng cụ báo quá hạn nhưng đã đổi mã và thí nghiệm lại? <a href="#/ra-doi-ma${f.donVi ? `/${encodeURIComponent(f.donVi)}` : ''}">Rà dụng cụ nghi đổi mã</a></p>` : ''}
     ${body || '<p>Không có dụng cụ phù hợp.</p>'}`;
 }
 

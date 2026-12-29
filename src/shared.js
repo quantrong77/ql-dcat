@@ -10,7 +10,7 @@ export const STALE_MS = 10 * 60_000;
 
 /** Lệnh đọc được nhớ (theo lệnh + tham số). */
 const READS = new Set([
-  'danhmuc.get', 'danhmuc.all', 'dungcu.list', 'bienban.list', 'giaycn.list', 'kehoach.due', 'thongke.data', 'dot.list',
+  'danhmuc.get', 'danhmuc.all', 'dungcu.list', 'dungcu.nghidoima', 'bienban.list', 'giaycn.list', 'kehoach.due', 'thongke.data', 'dot.list',
   'tieuchuan.list', 'users.list', 'phancong.list', 'yeucau.list', 'cauhinh.get', 'template.list'
 ]);
 /** Lệnh đọc khác: không nhớ, cũng không làm mất bản nhớ. */

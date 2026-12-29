@@ -25,7 +25,7 @@ export function alertMarkup(due, dm = {}) {
   return `<section class="dash-alert"><h2>Hạn thí nghiệm</h2>
     <p><strong class="dash-fail">${statusIcon('over', 18)}${c.qua_han} dụng cụ quá hạn</strong>, <strong class="dash-warn">${statusIcon('soon', 18)}${c.gap} dụng cụ đến hạn trong ${due.canh_bao_ngay} ngày</strong>.</p>
     <ul class="dash-due">${top.map((r) => `<li><a href="#/thiet-bi/${encodeURIComponent(r.don_vi_ql)}/${encodeURIComponent(r.id)}">${esc(r.ma_hieu)}</a><span>${esc(unit(r.don_vi_ql))} · hạn ${fmtDate(r.ngay_tn_tiep)}</span>${statusChip(r.muc === 'qua_han' ? 'over' : 'soon', esc(daysText(r.con_ngay)))}</li>`).join('')}</ul>
-    <p><a class="btn btn-primary" href="#/ke-hoach">Xem kế hoạch thí nghiệm</a></p></section>`;
+    <p><a class="btn btn-primary" href="#/ke-hoach">Xem kế hoạch thí nghiệm</a>${c.qua_han ? ' <a class="btn btn-secondary" href="#/ra-doi-ma">Rà dụng cụ nghi đổi mã</a>' : ''}</p></section>`;
 }
 
 /** Tên ngắn của đơn vị cho biểu đồ: bỏ tiền tố "Tổ/Đội QLVH", "Tổ/Đội". */

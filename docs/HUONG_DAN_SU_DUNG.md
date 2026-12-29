@@ -191,6 +191,16 @@ Khi dụng cụ được đổi mã hiệu rồi thí nghiệm lại theo mã m�
 
 Kết quả thí nghiệm, giấy chứng nhận, biến động và đăng ký thí nghiệm của mã cũ chuyển sang mã giữ lại. Hạn lấy theo lần thí nghiệm mới nhất, mã cũ không còn trong danh sách và không tính là hủy. Mã cũ được ghi trong mục Lịch sử thay đổi.
 
+![Màn hình Rà dụng cụ nghi đổi mã](img/39-ra-doi-ma.png)
+
+**Có nhiều dụng cụ báo quá hạn do đổi mã?** Bấm **Rà dụng cụ nghi đổi mã** ở thẻ Hạn thí nghiệm (Tổng quan), trang Thiết bị hoặc trang Kế hoạch. Màn hình này liệt kê mọi dụng cụ quá hạn trong phạm vi của bạn:
+
+- **Có mã nghi trùng**: bên cạnh mã cũ là các mã có thể là mã mới, kèm điểm giống và khác (số seri, năm sản xuất, hiệu, kiểu, cấp điện áp, số cuối của mã). Mã trùng số seri đứng đầu. Bấm **Gộp với mã này**, xem trước kết quả, xác nhận rồi gộp. Gộp xong, dụng cụ tự rời danh sách.
+- **Chưa thấy mã mới**: biên bản thí nghiệm mới có thể chưa nạp. Bấm **Đổi mã hiệu** rồi nạp biên bản đã ký (mục 6.8), hoặc đưa dụng cụ đi thí nghiệm.
+- Bấm vào **mã hiệu bất kỳ** để mở chi tiết và làm mọi thao tác như ở trang Thiết bị: sửa thông tin, đổi mã, điều chuyển, báo hư hỏng, hủy, gộp. Lưu xong danh sách tự tính lại, ví dụ bổ sung số seri thì gợi ý chính xác hơn.
+
+Phần mềm chỉ gợi ý mã cùng đơn vị, cùng loại, thí nghiệm sau mã cũ. Mã khác số seri, mã từng nằm chung biên bản với mã cũ và mã đã thí nghiệm từ khi mã cũ còn dùng bị loại. Người quản lý DCAT xem và sửa thông tin được, việc gộp cần người thí nghiệm trở lên.
+
 - Gộp xong **không tách lại được**. Nếu phần mềm cảnh báo số seri, năm sản xuất hoặc thông số khác nhau, kiểm tra dụng cụ thật trước khi gộp.
 - Hai mã cùng có trong một biên bản là hai dụng cụ khác nhau, phần mềm không cho gộp.
 - Nếu dụng cụ chỉ có một dòng mang mã cũ thì không cần gộp: bấm **Đổi mã hiệu**, rồi lập hoặc nạp biên bản thí nghiệm mới.
@@ -501,7 +511,7 @@ Chọn rồi bấm **Lưu giao diện**: máy của Quản trị đổi ngay. Ng
 
 **Không thấy dụng cụ của đơn vị?** Kiểm tra vai trò, đơn vị (người quản lý DCAT) hoặc phân công thí nghiệm (người thí nghiệm) trong Quản trị.
 
-**Dụng cụ đã đổi mã và thí nghiệm lại mà vẫn báo quá hạn?** Danh sách đang có cả mã cũ và mã mới. Người thí nghiệm gộp hai mã theo mục 4.2.
+**Dụng cụ đã đổi mã và thí nghiệm lại mà vẫn báo quá hạn?** Danh sách đang có cả mã cũ và mã mới. Mở **Rà dụng cụ nghi đổi mã** trên trang Tổng quan để xem mã nghi trùng và gộp (mục 4.2).
 
 **Bấm Hoàn tất báo thiếu mẫu?** Quản trị cần nạp mẫu biên bản cho loại đó (mục 9.5).
 

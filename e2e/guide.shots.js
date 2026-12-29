@@ -1,4 +1,5 @@
 // Chụp ảnh màn hình cho Hướng dẫn sử dụng (docs/img) bằng DỮ LIỆU GIẢ. Chạy: npm run shots
+import { reviewSim } from './radoima.data.js';
 import { test, expect, miniTemplate, openAs, pickUnit, seededSim, USERS } from './helpers.js';
 
 const OUT = 'docs/img';
@@ -235,6 +236,13 @@ test('ảnh hướng dẫn', async ({ browser }) => {
   await shot(kdv, '18-header-dang-nhap');
   await kdv.getByRole('button', { name: 'Hướng dẫn sử dụng' }).click();
   await shot(kdv, '19-header-huong-dan');
+
+  // Rà dụng cụ nghi đổi mã (dữ liệu riêng: một mã cũ quá hạn và mã mới cùng số seri).
+  const ra = await ctx.newPage();
+  await openAs(ra, reviewSim(), 'ntn', '#/ra-doi-ma');
+  await expect(ra.locator('.ra-item').first()).toBeVisible();
+  await shot(ra, '39-ra-doi-ma');
+  await ra.close();
 
   // Quản trị → Giao diện; chọn Tem kiểm định rồi chụp Tổng quan theo giao diện này (chụp cuối để các ảnh trên giữ giao diện Cổ điển).
   const gd = await ctx.newPage();
