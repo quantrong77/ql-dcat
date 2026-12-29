@@ -4,6 +4,7 @@ import { escapeHtml as esc } from '../util/html.js';
 import { fmtDate, normalizeText } from './thietbi.js';
 import { statusIcon } from '../components/icons3d.js';
 import { skeleton } from '../components/skeleton.js';
+import { bindRange, hasRange, inRange, rangeFields, rangeNote, rangeNoteMarkup, repaintAround } from '../components/dateinput.js';
 import { activeCount, compactRow, filterButton, filterSheet, isCompact, onCompactChange } from '../components/mobile.js';
 import { exportBytes, readDangKyXlsx, templateBytes } from '../report/dangky.js';
 import { XLSX_MIME } from '../report/xlsx.js';
@@ -33,12 +34,13 @@ export function daysText(n) {
   return `Còn ${n} ngày`;
 }
 
+/** Lọc dụng cụ đến hạn. Chỉ có Đến ngày thì vẫn gồm dụng cụ chưa có ngày thí nghiệm, vì cũng cần đưa đi thử. */
 export function filterDue(rows = [], f = {}, dm = {}) {
   const q = normalizeText(f.q || '').trim();
   return rows.filter((r) => (!f.muc || r.muc === f.muc) &&
     (!f.donVi || r.don_vi_ql === f.donVi) &&
     (!f.loai || r.loai === f.loai) &&
-    (!f.truoc || (r.ngay_tn_tiep && r.ngay_tn_tiep <= f.truoc) || !r.ngay_tn_tiep) &&
+    (inRange(r.ngay_tn_tiep, f) || (!r.ngay_tn_tiep && !f.tu_ngay)) &&
     (!q || normalizeText(`${r.ma_hieu} ${loaiName(dm, r.loai)} ${unitName(dm, r.don_vi_ql)}`).includes(q)));
 }
 
@@ -137,10 +139,10 @@ function dueMarkup(state) {
   const groups = groupByUnit(rows);
   const chips = Object.entries(BAND).map(([k, l]) => `<button type="button" class="kh-chip kh-${k}" data-muc="${k}" aria-pressed="${f.muc === k}"><span class="kh-chip-label">${statusIcon(MUC_ICON[k], 20)}<span class="st-l-full">${k === 'gap' ? `${l} (dưới ${due.canh_bao_ngay} ngày)` : l}</span><span class="st-l-short">${k === 'gap' ? `Gấp &lt; ${due.canh_bao_ngay} ngày` : MUC_SHORT[k]}</span></span><strong>${c[k]}</strong></button>`).join('');
   const filters = `<div class="tool-filters">
-    <label class="tool-q">Tìm kiếm<input name="q" type="search" value="${esc(f.q || '')}" placeholder="Mã hiệu, loại, đơn vị"></label>${filterButton(activeCount(f, ['donVi', 'loai', 'truoc']))}${filterSheet(`
+    <label class="tool-q">Tìm kiếm<input name="q" type="search" value="${esc(f.q || '')}" placeholder="Mã hiệu, loại, đơn vị"></label>${filterButton(activeCount(f, ['donVi', 'loai']) + (hasRange(f) ? 1 : 0))}${filterSheet(`
     <label>Đơn vị<select name="donVi"><option value="">Tất cả đơn vị</option>${(dm.donViQl || []).map((u) => `<option value="${esc(u.ma)}"${f.donVi === u.ma ? ' selected' : ''}>${esc(u.ten)}</option>`).join('')}</select></label>
     <label>Loại<select name="loai"><option value="">Tất cả loại</option>${(dm.loaiDc || []).map((l) => `<option value="${esc(l.ma)}"${f.loai === l.ma ? ' selected' : ''}>${esc(l.ten)}</option>`).join('')}</select></label>
-    <label>Hạn đến ngày<input name="truoc" type="date" value="${esc(f.truoc || '')}"></label>`, { title: 'Lọc dụng cụ đến hạn', result: `Xem ${rows.length} dụng cụ` })}</div>`;
+    ${rangeFields(f, [], ['Hạn từ ngày', 'Hạn đến ngày'])}`, { title: 'Lọc dụng cụ đến hạn', result: `Xem ${rows.length} dụng cụ` })}</div>`;
   const compact = isCompact();
   const mRow = (r) => compactRow({ tag: 'a', attrs: `href="#/thiet-bi/${encodeURIComponent(r.don_vi_ql)}/${encodeURIComponent(r.id || '')}"`, state: MUC_ICON[r.muc] || 'new', title: r.ma_hieu,
     sub: [loaiName(dm, r.loai), r.chu_ky_thang ? `${r.chu_ky_thang} tháng` : '', r.ngay_tn_gan_nhat ? `TN ${fmtDate(r.ngay_tn_gan_nhat)}` : ''].filter(Boolean).join(' · '),
@@ -153,6 +155,7 @@ function dueMarkup(state) {
       </tbody></table></div></section>`).join('');
   return `<p class="muted kh-lead">Tính đến ${fmtDate(due.today)}.<span class="m-hide"> Hạn thí nghiệm tiếp = lần thí nghiệm gần nhất + chu kỳ của loại dụng cụ. Không tính dụng cụ hư hỏng, không đạt, đã hủy.</span></p>
     <div class="kh-chips">${chips}</div>${filters}
+    ${rangeNoteMarkup(rangeNote(f, 'Dụng cụ có hạn thí nghiệm', !f.tu_ngay && rows.some((r) => !r.ngay_tn_tiep) ? 'Gồm cả dụng cụ chưa có ngày thí nghiệm.' : ''))}
     <p role="status" class="kh-count">${rows.length} dụng cụ${groups.length ? ` ở ${groups.length} đơn vị` : ''}.</p>
     ${body || '<p>Không có dụng cụ phù hợp.</p>'}`;
 }
@@ -275,14 +278,13 @@ function dangKyMarkup(state, user) {
 
 export function render(el, params = {}, { user = {}, call } = {}) {
   const state = { tab: 'due', dm: {}, due: null, dots: null, dk: null, dkdc: null, dkt: null, tools: null, dotForm: null, filters: {}, notice: '', busy: false };
-  const paint = () => {
-    el.innerHTML = `<section class="page kh-page"><h1>Kế hoạch thí nghiệm, kiểm định</h1>
+  const html = () => `<section class="page kh-page"><h1>Kế hoạch thí nghiệm, kiểm định</h1>
       <div class="kh-tabs" role="tablist">
         <button type="button" role="tab" data-tab="due" aria-selected="${state.tab === 'due'}">Dụng cụ đến hạn</button>
         <button type="button" role="tab" data-tab="dots" aria-selected="${state.tab === 'dots'}"><span class="st-l-full">Đợt thí nghiệm và đăng ký</span><span class="st-l-short">Đợt &amp; đăng ký</span></button></div>
       <p role="status" class="tool-notice" data-notice>${esc(state.notice)}</p>
       <div role="tabpanel">${state.tab === 'due' ? dueMarkup(state) : dotsMarkup(state, user)}</div></section>`;
-  };
+  const paint = () => { el.innerHTML = html(); };
   const setNotice = (t) => { state.notice = t; const n = el.querySelector('[data-notice]'); if (n) n.textContent = t; };
   const run = async (btn, fn) => {
     if (state.busy) return;
@@ -391,6 +393,7 @@ export function render(el, params = {}, { user = {}, call } = {}) {
   });
 
   el.addEventListener('mf-clear', () => { state.filters = { q: state.filters.q, muc: state.filters.muc }; paint(); });
+  bindRange(el, (patch) => { Object.assign(state.filters, patch); repaintAround(el, html()); });
   onCompactChange(el, () => paint());
 
   el.addEventListener('input', (e) => {

@@ -12,6 +12,7 @@ import { openDocPreview } from '../components/docpreview.js';
 import { skeleton } from '../components/skeleton.js';
 import { CERT_STATUS, certCandidates, certStatus } from './capgiay.js';
 import { duplicateGroups } from '../import/oldbb.js';
+import { bindRange, hasRange, inRange, rangeFields, rangeNote, rangeNoteMarkup, repaintAround } from '../components/dateinput.js';
 import { bindUnitCombo, filterUnits, unitComboMarkup } from '../components/unitcombo.js';
 import { defaultDienAp, judgeLeak, ketLuanMismatch, ketLuanOptions, leakHint, nextTestDate, rulesOf } from '../report/mucthu.js';
 import { activeCount, compactRow, filterButton, filterSheet, onCompactChange } from '../components/mobile.js';
@@ -79,9 +80,21 @@ export function tally(items = []) {
   return out;
 }
 
+/** Ngày ban hành thật: nháp và biên bản chờ ký chưa có (máy chủ ghi tạm ngày hoàn tất cho biên bản chờ ký). */
+const issuedDate = (b) => (statusOf(b) === 'ban_hanh' ? String(b.ngay_ban_hanh || '') : '');
+const rangeDate = (b, f) => (f.theo_ngay === 'ngay_tn' ? String(b.ngay_tn || '') : issuedDate(b));
+
+/** Lọc danh sách. Khoảng ngày tính cả hai đầu, theo ngày ban hành (mặc định) hoặc ngày thí nghiệm (theo_ngay = 'ngay_tn'). */
 export function filterList(list = [], f = {}) {
   return list.filter((b) => (!f.trang_thai || statusOf(b) === f.trang_thai)
-    && (!f.loai_bb || b.loai_bb === f.loai_bb) && (!f.don_vi_ql || b.don_vi_ql === f.don_vi_ql));
+    && (!f.loai_bb || b.loai_bb === f.loai_bb) && (!f.don_vi_ql || b.don_vi_ql === f.don_vi_ql) && inRange(rangeDate(b, f), f));
+}
+
+/** Câu tóm tắt khoảng ngày đang lọc; '' khi không lọc theo ngày. */
+export function listNote(list = [], f = {}) {
+  const kind = f.theo_ngay === 'ngay_tn' ? 'thí nghiệm' : 'ban hành';
+  const none = filterList(list, { ...f, tu_ngay: '', den_ngay: '' }).filter((b) => !rangeDate(b, f)).length;
+  return rangeNote(f, `${filterList(list, f).length} biên bản ${kind}`, none ? `Không tính ${none} biên bản chưa có ngày ${kind}.` : '');
 }
 
 /** Dữ liệu gửi bienban.save từ bản nháp đang sửa. */
@@ -127,20 +140,32 @@ export function mobileList(state, rows) {
     return compactRow({ tag: 'a', attrs: `href="#/ban-hanh/${encodeURIComponent(b.id)}" data-open="${esc(b.id)}"`, state: b.khong_dat ? 'bad' : BB_DOT[st] || 'new',
       title: b.so_bb || BB_SHORT[b.loai_bb] || BB_TYPES[b.loai_bb] || b.loai_bb,
       sub: [b.so_bb ? BB_SHORT[b.loai_bb] || BB_TYPES[b.loai_bb] : '', unitName(state.danhMuc, b.don_vi_ql), `${n} dụng cụ${b.khong_dat ? `, ${b.khong_dat} không đạt` : ''}`].filter(Boolean).join(' · '),
-      top: BB_STATE[st] || st, bottom: fmtDate(b.ngay_tn) });
+      top: BB_STATE[st] || st, bottom: hasRange(state.filters || {}) && state.filters.theo_ngay !== 'ngay_tn' ? `BH ${fmtDate(issuedDate(b))}` : fmtDate(b.ngay_tn) });
   }).join('')}</div>`;
 }
 
-function listMarkup(state, user, opts) {
+const filterCount = (f) => activeCount(f, ['trang_thai', 'loai_bb', 'don_vi_ql']) + (hasRange(f) ? 1 : 0);
+
+/** Bảng (máy tính) hoặc danh sách gọn (điện thoại) theo bộ lọc. */
+function resultsMarkup(state) {
   const rows = filterList(state.list, state.filters);
-  const sel = (name, options, label) => `<label>${label}<select name="${name}"><option value="">Tất cả</option>${options.map(([v, t]) => `<option value="${esc(v)}"${state.filters[name] === v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
   const body = rows.slice(0, state.visible).map((b) => `<tr data-open="${esc(b.id)}" tabindex="0">
     <td data-label="Ngày TN">${fmtDate(b.ngay_tn)}</td>
     <td data-label="Loại">${esc(BB_TYPES[b.loai_bb] || b.loai_bb)}</td>
     <td data-label="Đơn vị">${esc(unitName(state.danhMuc, b.don_vi_ql))}</td>
     <td data-label="Số">${esc(b.so_bb || '—')}</td>
+    <td data-label="Ngày ban hành">${fmtDate(issuedDate(b)) || '—'}</td>
     <td data-label="Dụng cụ">${Number(b.so_dc) || 0}${b.khong_dat ? ` <span class="bb-fail">${b.khong_dat} không đạt</span>` : ''}</td>
     <td data-label="Trạng thái">${stateBadge(b)}${b.de_xuat ? ` <span class="bb-flag">${b.de_xuat} đề xuất</span>` : ''}</td></tr>`).join('');
+  return `${isCompact() ? mobileList(state, rows) : `<div class="admin-table-wrap"><table class="admin-table bb-list"><thead><tr><th>Ngày TN</th><th>Loại</th><th>Đơn vị</th><th>Số biên bản</th><th>Ngày ban hành</th><th>Dụng cụ</th><th>Trạng thái</th></tr></thead>
+    <tbody>${body || '<tr><td colspan="7">Không có biên bản phù hợp.</td></tr>'}</tbody></table></div>`}
+    ${rows.length > state.visible ? '<button class="btn btn-secondary" type="button" data-act="more">Xem thêm 50</button>' : ''}`;
+}
+
+function listMarkup(state, user, opts) {
+  const f = state.filters;
+  const rows = filterList(state.list, f);
+  const sel = (name, options, label) => `<label>${label}<select name="${name}"><option value="">Tất cả</option>${options.map(([v, t]) => `<option value="${esc(v)}"${f[name] === v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
   const types = typesFor(user);
   const dups = (user.perms || []).includes('admin') ? duplicateGroups(state.list).reduce((n, g) => n + g.bo.length + g.khac.length, 0) : 0;
   const certs = (user.perms || []).includes('cnkd.write') && !opts.onlyDraft ? certCandidates(state.list, state.danhMuc.loaiDc) : [];
@@ -155,14 +180,13 @@ function listMarkup(state, user, opts) {
     ${opts.onlyDraft ? '' : '<a class="btn btn-secondary" href="#/giay-cn">Giấy chứng nhận sào</a>'}
     ${certs.length ? `<a class="btn btn-secondary" href="#/cap-giay">Cấp giấy chứng nhận: ${certs.length} BBKĐ còn thiếu giấy</a>` : ''}
     <div data-new></div>
-    <div class="tool-filters bb-filters"><p class="bb-count" aria-hidden="true">${rows.length} biên bản</p>${filterButton(activeCount(state.filters, ['trang_thai', 'loai_bb', 'don_vi_ql']))}${filterSheet(`
+    <div class="tool-filters bb-filters"><p class="bb-count" aria-hidden="true">${rows.length} biên bản</p>${filterButton(filterCount(f))}${filterSheet(`
       ${sel('trang_thai', Object.entries(BB_STATE), 'Trạng thái')}
       ${sel('loai_bb', Object.entries(BB_TYPES), 'Loại biên bản')}
-      ${sel('don_vi_ql', (state.danhMuc.donViQl || []).map((u) => [u.ma, u.ten]), 'Đơn vị')}`, { title: 'Lọc biên bản', result: `Xem ${rows.length} biên bản` })}
+      ${sel('don_vi_ql', (state.danhMuc.donViQl || []).map((u) => [u.ma, u.ten]), 'Đơn vị')}${opts.onlyDraft ? '' : rangeFields(f, [['', 'Ngày ban hành'], ['ngay_tn', 'Ngày thí nghiệm']])}`, { title: 'Lọc biên bản', result: `Xem ${rows.length} biên bản` })}
     </div>
-    ${isCompact() ? mobileList(state, rows) : `<div class="admin-table-wrap"><table class="admin-table bb-list"><thead><tr><th>Ngày TN</th><th>Loại</th><th>Đơn vị</th><th>Số biên bản</th><th>Dụng cụ</th><th>Trạng thái</th></tr></thead>
-    <tbody>${body || '<tr><td colspan="6">Không có biên bản phù hợp.</td></tr>'}</tbody></table></div>`}
-    ${rows.length > state.visible ? '<button class="btn btn-secondary" type="button" data-act="more">Xem thêm 50</button>' : ''}`;
+    ${rangeNoteMarkup(listNote(state.list, f))}
+    ${resultsMarkup(state)}`;
 }
 
 export { filterUnits };
@@ -383,6 +407,9 @@ function editorMarkup(state, user) {
 
 /* ---------- Trang ---------- */
 
+/** Bộ lọc của danh sách, giữ lại khi mở một biên bản rồi quay về. */
+let kept = null;
+
 export function render(el, params = {}, { user = {}, call } = {}, opts = {}) {
   const options = {
     title: 'Ban hành biên bản',
@@ -403,7 +430,10 @@ export function render(el, params = {}, { user = {}, call } = {}, opts = {}) {
       e.classList.toggle('ent-dirty', kind !== 'saved');
     }
   };
-  const page = (inner) => { el.innerHTML = `<section class="page bb-page">${inner}</section>`; };
+  if (!options.onlyDraft && kept && kept.email === user.email) state.filters = { ...kept.filters };
+  const keep = () => { if (!options.onlyDraft) kept = { email: user.email, filters: { ...state.filters } }; };
+  const wrap = (inner) => `<section class="page bb-page">${inner}</section>`;
+  const page = (inner) => { el.innerHTML = wrap(inner); };
   /** Header: loại biên bản, đơn vị, ngày thí nghiệm và trạng thái lưu của biên bản đang mở. */
   const syncTopbar = () => {
     if (!state.bb) { setTopbarContext(null); return; }
@@ -793,7 +823,8 @@ export function render(el, params = {}, { user = {}, call } = {}, opts = {}) {
   });
 
   onCompactChange(el, () => { if (!state.bb && state.list.length) paint(); });
-  el.addEventListener('mf-clear', () => { state.filters = { trang_thai: options.onlyDraft ? 'nhap' : '' }; state.visible = 50; paint(); });
+  el.addEventListener('mf-clear', () => { state.filters = { trang_thai: options.onlyDraft ? 'nhap' : '' }; state.visible = 50; keep(); paint(); });
+  bindRange(el, (patch) => { Object.assign(state.filters, patch); state.visible = 50; keep(); repaintAround(el, wrap(listMarkup(state, user, options))); });
   el.addEventListener('change', (e) => {
     const t = e.target;
     if (t.matches('[data-signed-file]') && t.files?.[0]) {
@@ -808,7 +839,7 @@ export function render(el, params = {}, { user = {}, call } = {}, opts = {}) {
       });
       return;
     }
-    if (t.matches('.bb-filters select')) { state.filters[t.name] = t.value; state.visible = 50; paint(); return; }
+    if (t.matches('.bb-filters select')) { state.filters[t.name] = t.value; state.visible = 50; keep(); paint(); return; }
     if (state.draft && (t.name === 'dong_ro' || t.name === 'kiem_tra_ngoai') && t.dataset.i !== undefined && t.closest('[data-entry]')) {
       const i = Number(t.dataset.i);
       if (applyLeak(state.draft.items[i], rulesOf(state.danhMuc))) {

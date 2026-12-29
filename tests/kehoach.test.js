@@ -22,7 +22,8 @@ describe('plan helpers', () => {
   it('filters by band, unit, type, date and accent-free text', () => {
     expect(filterDue(rows, { muc: 'gap' }).map((r) => r.id)).toEqual(['G']);
     expect(filterDue(rows, { donVi: 'U1', loai: 'SAO' }).map((r) => r.id)).toEqual(['C']);
-    expect(filterDue(rows, { truoc: '2027-01-31' }).map((r) => r.id)).toEqual(['D', 'A', 'G']);
+    expect(filterDue(rows, { den_ngay: '2027-01-31' }).map((r) => r.id)).toEqual(['D', 'A', 'G']);
+    expect(filterDue(rows, { tu_ngay: '2027-01-01', den_ngay: '2027-01-31' }).map((r) => r.id)).toEqual(['G']);
     expect(filterDue(rows, { q: 'sao cach' }, dm).map((r) => r.id)).toEqual(['C']);
     expect(filterDue(rows, { q: 'doi b' }, dm).map((r) => r.id)).toEqual(['D', 'G']);
     expect(countBands(rows)).toEqual({ qua_han: 1, gap: 1, con: 1, chua_co: 1 });

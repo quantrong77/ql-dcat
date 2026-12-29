@@ -145,7 +145,7 @@ Tỷ lệ đạt = số dụng cụ đạt / tổng số dụng cụ, giống c�
 
 ## 4. Thiết bị
 
-Trang **Thiết bị** liệt kê dụng cụ theo đơn vị. Có thể tìm theo mã hiệu, lọc theo loại và trạng thái (Đạt, Không đạt, Hư hỏng, Chưa thí nghiệm, Quá hạn).
+Trang **Thiết bị** liệt kê dụng cụ theo đơn vị. Có thể tìm theo mã hiệu, lọc theo loại và trạng thái (Đạt, Không đạt, Hư hỏng, Chưa thí nghiệm, Quá hạn). Nhập **Từ ngày**, **Đến ngày** để lọc theo lần thí nghiệm gần nhất hoặc theo hạn thí nghiệm tiếp theo (cách nhập ngày: mục 6).
 
 ![Danh sách thiết bị](img/04-thiet-bi.png)
 
@@ -197,7 +197,7 @@ Kết quả thí nghiệm, giấy chứng nhận, biến động và đăng ký 
 
 ### 5.1. Dụng cụ đến hạn
 
-Tab **Dụng cụ đến hạn** chia dụng cụ thành các nhóm Quá hạn, Gấp đến hạn, Còn thời gian và Chưa có ngày thí nghiệm. Hạn tính theo chu kỳ của từng loại (Danh mục → Loại dụng cụ). Lọc được theo đơn vị và loại.
+Tab **Dụng cụ đến hạn** chia dụng cụ thành các nhóm Quá hạn, Gấp đến hạn, Còn thời gian và Chưa có ngày thí nghiệm. Hạn tính theo chu kỳ của từng loại (Danh mục → Loại dụng cụ). Lọc được theo đơn vị, loại và khoảng ngày đến hạn (**Hạn từ ngày**, **Hạn đến ngày**; cách nhập ngày: mục 6). Chỉ nhập Hạn đến ngày thì danh sách gồm cả dụng cụ chưa có ngày thí nghiệm.
 
 ![Dụng cụ đến hạn](img/06-ke-hoach-den-han.png)
 
@@ -261,6 +261,8 @@ Quy trình một biên bản:
 6. Người thí nghiệm nạp PDF đã ký.
 7. Phần mềm lưu số và ngày ban hành.
 
+**Lọc biên bản theo khoảng ngày:** ở danh sách biên bản, nhập **Từ ngày**, **Đến ngày** để chỉ xem biên bản của một đợt ban hành (điện thoại: bấm **Lọc**). Gõ tay dạng *05/03/2026* (gõ *5/3* hoặc *05032026* cũng được, thiếu năm thì lấy năm nay) hoặc bấm biểu tượng lịch để chọn. Nhập một ô cũng lọc được; tính cả ngày đầu và ngày cuối. Khoảng ngày tính theo **Ngày ban hành**; muốn lọc theo ngày thí nghiệm thì đổi ở ô **Khoảng ngày tính theo**. Bản nháp và biên bản chờ ký chưa có ngày ban hành nên không hiện khi lọc theo ngày ban hành. Bộ lọc được giữ khi mở một biên bản rồi quay lại; bấm **Xóa khoảng ngày** để xem lại tất cả.
+
 ### 6.1. Lập biên bản nháp
 
 Vào **Ban hành** → **Lập biên bản mới**. Chọn loại biên bản (BBTN găng/ủng/bút, thảm, ghế, dây an toàn; BBKĐ sào), đơn vị, ngày thí nghiệm. Ô **Đơn vị quản lý** vừa tìm vừa chọn: bấm vào ô (hoặc mũi tên bên phải) để mở danh sách đơn vị chia theo khối Lâm Đồng, Khánh Hòa; hoặc gõ vài chữ (không cần dấu, tìm cả tên khối, ví dụ *lam ha*, *khanh hoa*) để danh sách chỉ còn các đơn vị khớp. Bấm vào đơn vị, hoặc dùng mũi tên lên/xuống rồi Enter để chọn. Gõ khớp đúng một đơn vị rồi rời ô thì phần mềm chọn luôn. Chưa chọn đơn vị thì phần mềm không tạo bản nháp và nhắc chọn. Bấm **Thêm dụng cụ** để chọn dụng cụ của đơn vị (hoặc **Thêm tất cả**); bấm **Bỏ** để bớt dụng cụ không thí nghiệm.
@@ -323,7 +325,7 @@ Với BBKĐ sào đã có số và ngày, kiểm định viên bấm **Cấp …
 
 Giấy có từ trước mà chưa có số được xếp vào Chờ số.
 
-**Xem và quản lý giấy đã cấp:** ở trang Ban hành bấm **Giấy chứng nhận sào** (điện thoại: **Thêm → Giấy chứng nhận**). Mục **Danh sách giấy** tìm theo mã sào, số giấy, số biên bản; lọc theo trạng thái, đơn vị. Bấm mã hiệu để mở giấy. Kiểm định viên làm được:
+**Xem và quản lý giấy đã cấp:** ở trang Ban hành bấm **Giấy chứng nhận sào** (điện thoại: **Thêm → Giấy chứng nhận**). Mục **Danh sách giấy** tìm theo mã sào, số giấy, số biên bản; lọc theo trạng thái, đơn vị, khoảng ngày (ngày ban hành BBKĐ, ngày thí nghiệm hoặc hiệu lực đến). Bấm mã hiệu để mở giấy. Kiểm định viên làm được:
 
 - **Đổi trạng thái:** giấy đang soạn đã ban hành trên D-Office thì chuyển sang chờ số; chuyển nhầm thì trả về đang soạn.
 - **Ghi số và bản đã ký:** bấm **Nạp PDF đã ký**, phần mềm đọc số trên bản ký D-Office; không đọc được thì nhập tay. Kiểm tra rồi bấm **Lưu**. Số trùng với giấy khác cùng năm thì phần mềm hỏi lại.

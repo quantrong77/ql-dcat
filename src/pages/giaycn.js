@@ -6,6 +6,7 @@ import { capGiayMarkup, capGiayNotice, CERT_STATUS, certReports, certStatus, run
 import { readSignedPdf } from '../docgen/signed.js';
 import { bytesToBase64, certValidUntil, generateGiayCnDocx } from '../docgen/index.js';
 import { skeleton } from '../components/skeleton.js';
+import { bindRange, hasRange, inRange, rangeFields, rangeNote, rangeNoteMarkup, repaintAround } from '../components/dateinput.js';
 import { activeCount, compactRow, filterButton, filterSheet, isCompact, onCompactChange } from '../components/mobile.js';
 
 const TITLE = 'Giấy chứng nhận kiểm định sào';
@@ -17,11 +18,15 @@ export const CERT_STATES = { soan: 'Đang soạn', cho_so: 'Chờ số', da_cap:
 const expired = (g, today) => Boolean(g.hieu_luc_den) && g.hieu_luc_den < today;
 const hasFile = (g) => isUrl(g.file_pdf) || isUrl(g.file_docx);
 
+/** Khoảng ngày tính theo: [giá trị, tên, cách gọi trong câu tóm tắt]. */
+const RANGE_BY = [['', 'Ngày ban hành BBKĐ', 'theo BBKĐ ban hành'], ['ngay_tn', 'Ngày thí nghiệm', 'của sào thí nghiệm'], ['hieu_luc_den', 'Hiệu lực đến', 'hết hiệu lực']];
+const rangeDate = (g, f) => (f.theo_ngay ? g[f.theo_ngay] : g.so_bb ? g.ngay_ban_hanh : '');
+
 /** Lọc theo biên bản (đúng mã), tình trạng, đơn vị và từ khóa (mã sào, số giấy, số biên bản; không phân biệt dấu). */
 export function filterCerts(list = [], f = {}, today = localToday()) {
   const words = normalizeText(f.q || '').split(/\s+/).filter(Boolean);
   const is = CERT_STATUS[f.tinh_trang] ? (g) => certStatus(g) === f.tinh_trang : { het_han: (g) => expired(g, today), thieu_file: (g) => !hasFile(g) }[f.tinh_trang];
-  return list.filter((g) => (!f.bien_ban_id || g.bien_ban_id === f.bien_ban_id) && (!is || is(g)) && (!f.don_vi_ql || g.don_vi_ql === f.don_vi_ql)
+  return list.filter((g) => (!f.bien_ban_id || g.bien_ban_id === f.bien_ban_id) && (!is || is(g)) && (!f.don_vi_ql || g.don_vi_ql === f.don_vi_ql) && inRange(rangeDate(g, f), f)
     && words.every((w) => normalizeText(`${g.ma_hieu} ${g.so_giay} ${g.so_bb}`).includes(w)));
 }
 
@@ -66,9 +71,9 @@ function resultsMarkup(state, today) {
       top: over ? 'Hết hiệu lực' : CERT_STATUS[certStatus(g)][0], bottom: fmtDate(g.hieu_luc_den) });
   }).join('')}</div>` : `<p class="m-empty">${empty}</p>`;
   const only = state.filters.bien_ban_id ? `<p class="gcn-only">Chỉ hiện giấy của biên bản <strong>${esc(state.filters.so_bb || '')}</strong> <button class="btn btn-secondary btn-sm" type="button" data-act="all-bb">Hiện mọi biên bản</button></p>` : '';
-  return `${only}<div class="tool-filters bb-filters gcn-filters"><p class="bb-count" aria-hidden="true">${rows.length} giấy</p>${filterButton(activeCount(state.filters, ['tinh_trang', 'don_vi_ql']))}${filterSheet(
-    sel('tinh_trang', 'Trạng thái', Object.entries(CERT_STATES)) + sel('don_vi_ql', 'Đơn vị', units), { title: 'Lọc giấy chứng nhận', result: `Xem ${rows.length} giấy` })}</div>
-    <p class="gcn-total">${rows.length} giấy chứng nhận</p>
+  return `${only}<div class="tool-filters bb-filters gcn-filters"><p class="bb-count" aria-hidden="true">${rows.length} giấy</p>${filterButton(activeCount(state.filters, ['tinh_trang', 'don_vi_ql']) + (hasRange(state.filters) ? 1 : 0))}${filterSheet(
+    sel('tinh_trang', 'Trạng thái', Object.entries(CERT_STATES)) + sel('don_vi_ql', 'Đơn vị', units) + rangeFields(state.filters, RANGE_BY), { title: 'Lọc giấy chứng nhận', result: `Xem ${rows.length} giấy` })}</div>
+    ${rangeNoteMarkup(rangeNote(state.filters, `${rows.length} giấy ${(RANGE_BY.find((r) => r[0] === (state.filters.theo_ngay || '')) || RANGE_BY[0])[2]}`)) || `<p class="gcn-total">${rows.length} giấy chứng nhận</p>`}
     ${isCompact() ? phone : table}
     ${rows.length > state.visible ? '<button class="btn btn-secondary" type="button" data-act="more">Xem thêm 50</button>' : ''}`;
 }
@@ -127,7 +132,8 @@ export function render(el, params = {}, { user = {}, call } = {}) {
   const today = localToday();
   const state = { list: [], dm: {}, bbs: [], bulk: { pick: new Set(), all: false, busy: false, stop: false }, filters: { ...kept }, visible: 50, notice: params.id ? '' : flash, cert: null, draft: draftOf(null), busy: false };
   if (!params.id) flash = '';
-  const page = (inner) => { el.innerHTML = `<section class="page bb-page gcn-page">${inner}</section>`; };
+  const wrap = (inner) => `<section class="page bb-page gcn-page">${inner}</section>`;
+  const page = (inner) => { el.innerHTML = wrap(inner); };
   const cap = Boolean(params.cap) && has(user, 'cnkd.write');
   const capMarkup = () => head(state, user, true) + capGiayMarkup(certReports(state.bbs, state.list, state.dm.loaiDc, today), state.bulk, (ma) => unitName(state.dm, ma),
     state.bbs.filter((b) => b.loai_bb === 'BBKD_SAO' && b.trang_thai === 'ban_hanh' && !b.so_bb).length);
@@ -240,6 +246,8 @@ export function render(el, params = {}, { user = {}, call } = {}) {
       });
     }
   });
+
+  bindRange(el, (patch) => { Object.assign(state.filters, patch); kept = { ...state.filters }; state.visible = 50; repaintAround(el, wrap(listMarkup(state, user, today))); });
 
   el.addEventListener('input', (e) => {
     const t = e.target;

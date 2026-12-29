@@ -11,7 +11,7 @@ vi.mock('../src/docgen/signed.js', () => ({
   readSignedPdf: vi.fn(async () => ({ so: '1853/BBTN-SCTNĐ3', ngay: '2026-12-14', signed: true }))
 }));
 const docgen = await import('../src/docgen/index.js');
-const { candidates, filterList, needsSignedInfo, newItem, render, savePayload, statusOf, tally, typesFor } = await import('../src/pages/banhanh.js');
+const { candidates, filterList, listNote, needsSignedInfo, newItem, render, savePayload, statusOf, tally, typesFor } = await import('../src/pages/banhanh.js');
 
 const loaiDc = [
   { ma: 'GANG', ten: 'Găng', mau_bien_ban: 'BBTN_GUB', chu_ky_thang: 6 },
@@ -41,6 +41,19 @@ describe('helpers', () => {
     const list = [{ trang_thai: 'nhap', loai_bb: 'BBTN_GUB', don_vi_ql: 'U1' }, { trang_thai: 'ban_hanh', loai_bb: 'BBKD_SAO', don_vi_ql: 'U1' }];
     expect(filterList(list, { trang_thai: 'nhap' })).toHaveLength(1);
     expect(filterList(list, { loai_bb: 'BBKD_SAO', don_vi_ql: 'U1' })).toHaveLength(1);
+  });
+  it('filters by issue date by default, or by test date, both ends included', () => {
+    const bb = (id, tn, bh, so = '1/BBTN') => ({ id, trang_thai: 'ban_hanh', so_bb: so, ngay_tn: tn, ngay_ban_hanh: bh });
+    const list = [bb('A', '2026-02-20', '2026-03-01'), bb('B', '2026-03-10', '2026-03-31'), bb('C', '2026-03-20', '2026-04-01'), bb('CHO', '2026-03-05', '2026-03-05', ''), { id: 'N', trang_thai: 'nhap', ngay_tn: '2026-03-06' }];
+    const ids = (f) => filterList(list, f).map((b) => b.id);
+    const range = { tu_ngay: '2026-03-01', den_ngay: '2026-03-31' };
+    expect(ids(range)).toEqual(['A', 'B']);
+    expect(ids({ ...range, theo_ngay: 'ngay_tn' })).toEqual(['B', 'C', 'CHO', 'N']);
+    expect(ids({ tu_ngay: '2026-04-01' })).toEqual(['C']);
+    expect(ids({ den_ngay: '2026-03-01' })).toEqual(['A']);
+    expect(listNote(list, range)).toBe('2 biên bản ban hành từ 01/03/2026 đến 31/03/2026. Không tính 2 biên bản chưa có ngày ban hành.');
+    expect(listNote(list, { tu_ngay: '2026-04-01', den_ngay: '2026-03-01' })).toContain('Sửa lại khoảng ngày');
+    expect(listNote(list, {})).toBe('');
   });
   it('treats finished reports without a D-Office number as waiting for signature', () => {
     const list = [{ id: 'A', trang_thai: 'ban_hanh', so_bb: '', file_pdf: 'https://drive/x' }, { id: 'B', trang_thai: 'ban_hanh', so_bb: '12/BBTN' }, { id: 'C', trang_thai: 'nhap' }];
