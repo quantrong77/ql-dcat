@@ -214,6 +214,8 @@ Phần mềm chỉ gợi ý mã cùng đơn vị, cùng loại, thí nghiệm sa
 
 Tab **Dụng cụ đến hạn** chia dụng cụ thành các nhóm Quá hạn, Gấp đến hạn, Còn thời gian và Chưa có ngày thí nghiệm. Hạn tính theo chu kỳ của từng loại (Danh mục → Loại dụng cụ). Lọc được theo đơn vị, loại và khoảng ngày đến hạn (**Hạn từ ngày**, **Hạn đến ngày**; cách nhập ngày: mục 6). Chỉ nhập Hạn đến ngày thì danh sách gồm cả dụng cụ chưa có ngày thí nghiệm.
 
+**Ghi lý do quá hạn:** dòng dụng cụ quá hạn có cột **Lý do quá hạn**. Bấm **Ghi lý do**, chọn lý do thường gặp hoặc tự nhập, rồi **Lưu lý do**. Người quản lý DCAT ghi cho đơn vị mình, người thí nghiệm ghi cho các đơn vị được phân công. Cũng ghi được trong chi tiết dụng cụ và ở màn hình Rà dụng cụ nghi đổi mã; lý do hiện thêm ở thẻ Hạn thí nghiệm (Tổng quan) và trong email nhắc hạn. Muốn sửa hoặc xóa, bấm **Sửa lý do** (để trống rồi lưu là xóa). Ghi lý do không làm đổi hạn, dụng cụ vẫn tính là quá hạn. Khi có kết quả thí nghiệm mới, lý do tự hết hiệu lực; mọi lần ghi vẫn lưu trong **Lịch sử thay đổi**.
+
 ![Dụng cụ đến hạn](img/06-ke-hoach-den-han.png)
 
 ### 5.2. Đợt thí nghiệm và đăng ký

@@ -1471,6 +1471,23 @@ body:has(.bb-actions) .btt { bottom: calc(96px + var(--foot-h)); }
 .ra-new li:last-child { border-bottom: 0; }
 .ra-new li .btn { margin-top: 6px; }
 .kh-ra { margin: 0 0 12px; }
+/* Lý do quá hạn */
+.ld { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.ld-text { min-width: 0; overflow-wrap: anywhere; }
+.ld-text small { color: var(--muted); white-space: nowrap; }
+.kh-table .ld { min-width: 180px; max-width: 320px; }
+.ld-m { padding: 2px 14px 12px 34px; border-bottom: 1px solid var(--line-soft); }
+.ld-box { display: grid; gap: 6px; margin: 12px 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+.ld-dlg { width: min(560px, calc(100vw - 32px)); }
+.ld-form { display: flex; flex-direction: column; min-height: 0; }
+.ld-form label { display: grid; gap: 6px; font-weight: 600; }
+.ld-form textarea { width: 100%; box-sizing: border-box; padding: 10px; font: inherit; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--panel); color: var(--ink); }
+.ld-form [role="alert"] { color: var(--fail); }
+.ld-common { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
+@media (max-width: 760px) {
+  .ld-dlg { width: 100vw; }
+  .ld .btn, .ld-common .btn { min-height: 44px; }
+}
 @media (max-width: 760px) {
   .ra-item { grid-template-columns: minmax(0, 1fr); padding: 14px; }
   .ra-item .btn { min-height: 44px; }

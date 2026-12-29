@@ -1,4 +1,4 @@
-var API_VERSION = '1.42.0';
+var API_VERSION = '1.43.0';
 
 /**
  * Bảng định tuyến. auth:false = không cần đăng nhập; auth:'token' = chỉ cần đăng nhập Google (chưa cần có trong Users,
@@ -29,6 +29,7 @@ function getRoutes_() {
     'dungcu.nghidoima': { perm: 'read', fn: handleDungCuNghiDoiMa },
     'dungcu.gop.xem': { perm: 'biendong.write', fn: handleDungCuGopXem },
     'dungcu.gop': { perm: 'biendong.write', fn: handleDungCuGop },
+    'dungcu.lydo': { perm: 'dungcu.write', fn: handleDungCuLyDo },
     'dungcu.xoa': { perm: 'biendong.write', fn: handleDungCuXoa },
     'biendong.list': { perm: 'read', fn: handleBienDongList },
     'biendong.save': { perm: 'biendong.write', fn: handleBienDongSave },

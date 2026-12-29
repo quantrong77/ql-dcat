@@ -170,7 +170,7 @@ function loaiMap_() {
 
 function planRows_(scope, today, warn) {
   var tools = dbAll('DungCu').filter(function (d) { return scope === '*' || inScope(scope, str_(d.don_vi_ql)); }).map(plainRow_);
-  return dueList(tools, today, loaiMap_(), warn);
+  return kemLyDo(dueList(tools, today, loaiMap_(), warn), dbAll('BienDong').map(plainRow_), today);
 }
 
 function todayVn_() { return vnDate_(new Date()); }
@@ -266,7 +266,7 @@ function reminderHtml_(m, loaiMap, today, appUrl) {
   var rows = m.tools.map(function (r) {
     var color = r.muc === 'qua_han' ? '#a63c00' : '#6b4e00'; // cam: quá hạn; vàng đậm: sắp đến hạn (màu tình trạng thống nhất)
     return '<tr><td>' + e(r.ma_hieu) + '</td><td>' + e((loaiMap[r.loai] || {}).ten || r.loai) + '</td><td>' + vn(r.ngay_tn_gan_nhat) + '</td><td>' + vn(r.ngay_tn_tiep) +
-      '</td><td style="color:' + color + '">' + (r.con_ngay < 0 ? 'Quá ' + (-r.con_ngay) + ' ngày' : 'Còn ' + r.con_ngay + ' ngày') + '</td></tr>';
+      '</td><td style="color:' + color + '">' + (r.con_ngay < 0 ? 'Quá ' + (-r.con_ngay) + ' ngày' : 'Còn ' + r.con_ngay + ' ngày') + (r.ly_do_qua_han ? '<br><span style="color:#10243d">Lý do: ' + e(r.ly_do_qua_han) + '</span>' : '') + '</td></tr>';
   }).join('');
   var dk = m.dots.map(function (d) { return '<li>' + e(d.ten) + ' (' + vn(d.tu_ngay) + ' – ' + vn(d.den_ngay) + '): hạn đăng ký ' + vn(d.han_dang_ky) + '</li>'; }).join('');
   return '<div style="font-family:Arial,sans-serif;font-size:14px;color:#10243d">' +

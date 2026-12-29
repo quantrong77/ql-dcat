@@ -1,5 +1,6 @@
 // Rà dụng cụ nghi đổi mã: mỗi dụng cụ báo quá hạn kèm các mã có thể là mã mới của nó.
 // Trang Thiết bị vẽ màn hình này và dùng chung khung chi tiết: bấm mã nào cũng xem, sửa, đổi mã, gộp được tại chỗ.
+import { reasonMarkup } from '../components/lydo.js';
 import { unitOptions } from '../components/unitselect.js';
 import { escapeHtml as esc } from '../util/html.js';
 import { statusChip } from '../components/icons3d.js';
@@ -38,6 +39,7 @@ function itemMarkup(r, ctx) {
     <div class="ra-old"><div class="ra-main">${code(t)}${chip(t, today)}</div>
       <p class="ra-info">${esc(types[t.loai] || t.loai)} · ${esc(units[t.don_vi_ql] || t.don_vi_ql)}</p>
       <p class="ra-info">Thí nghiệm ${fmtDate(t.ngay_tn_gan_nhat) || 'chưa có'} · ${esc(info(t))}</p>
+      <p class="ra-info"><strong>Lý do quá hạn</strong></p>${reasonMarkup(t, { canEdit, attr: 'data-action="ly_do"' })}
       ${canEdit ? `<div class="ra-act">${act('sua', 'Sửa thông tin')}${act('doi_ma', 'Đổi mã hiệu')}</div>` : ''}</div>
     ${cands ? `<div class="ra-new"><h3>Có thể là mã mới</h3><ul>${cands}</ul>${r.list.length > MAX ? `<p class="ra-info">Còn ${r.list.length - MAX} mã khác ít giống hơn.${canMerge ? ' Mở chi tiết, bấm Gộp dụng cụ trùng để chọn.' : ''}</p>` : ''}</div>` : ''}</article>`;
 }

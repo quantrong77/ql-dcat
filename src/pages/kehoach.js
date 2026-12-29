@@ -1,4 +1,5 @@
 // Kế hoạch thí nghiệm, kiểm định định kỳ: dụng cụ đến hạn theo đơn vị, đợt thí nghiệm, đăng ký số lượng.
+import { openReason, reasonMarkup } from '../components/lydo.js';
 import { unitOptions } from '../components/unitselect.js';
 import { byOldCode } from '../util/toolcode.js';
 import { escapeHtml as esc } from '../util/html.js';
@@ -130,7 +131,7 @@ export function nextDotName(dots = [], tuNgay = '') {
 
 /* ---------- Giao diện ---------- */
 
-function dueMarkup(state) {
+function dueMarkup(state, user = {}) {
   const { due, dm } = state;
   if (!due) return skeleton('table', 'Đang tải dụng cụ đến hạn…', 6);
   const f = state.filters;
@@ -145,20 +146,23 @@ function dueMarkup(state) {
     <label>Loại<select name="loai"><option value="">Tất cả loại</option>${(dm.loaiDc || []).map((l) => `<option value="${esc(l.ma)}"${f.loai === l.ma ? ' selected' : ''}>${esc(l.ten)}</option>`).join('')}</select></label>
     ${rangeFields(f, [], ['Hạn từ ngày', 'Hạn đến ngày'])}`, { title: 'Lọc dụng cụ đến hạn', result: `Xem ${rows.length} dụng cụ` })}</div>`;
   const compact = isCompact();
+  const late = rows.filter((r) => r.muc === 'qua_han');
+  const missing = late.filter((r) => !r.ly_do_qua_han).length;
+  const reason = (r) => (r.muc === 'qua_han' ? reasonMarkup(r, { canEdit: has(user, 'dungcu.write'), attr: 'data-act="ly-do"' }) : '');
   const mRow = (r) => compactRow({ tag: 'a', attrs: `href="#/thiet-bi/${encodeURIComponent(r.don_vi_ql)}/${encodeURIComponent(r.id || '')}"`, state: MUC_ICON[r.muc] || 'new', title: r.ma_hieu,
     sub: [loaiName(dm, r.loai), r.chu_ky_thang ? `${r.chu_ky_thang} tháng` : '', r.ngay_tn_gan_nhat ? `TN ${fmtDate(r.ngay_tn_gan_nhat)}` : ''].filter(Boolean).join(' · '),
-    top: r.ngay_tn_tiep ? daysText(r.con_ngay) : 'Chưa có ngày', bottom: r.ngay_tn_tiep ? `Hạn ${fmtDate(r.ngay_tn_tiep)}` : `${String(r.cap_kv).replace(".", ",")} kV` });
+    top: r.ngay_tn_tiep ? daysText(r.con_ngay) : 'Chưa có ngày', bottom: r.ngay_tn_tiep ? `Hạn ${fmtDate(r.ngay_tn_tiep)}` : `${String(r.cap_kv).replace(".", ",")} kV` }) + (r.muc === 'qua_han' ? `<div class="ld-m">${reason(r)}</div>` : '');
   const body = compact ? groups.map((g) => `<section class="m-group"><h3 class="m-group-h">${esc(unitName(dm, g.don_vi_ql))}<span>${g.rows.length} dụng cụ</span></h3><div class="m-list">${g.rows.map(mRow).join('')}</div></section>`).join('') : groups.map((g) => `<section class="kh-unit">
       <h3>${esc(unitName(dm, g.don_vi_ql))}</h3>
       <p class="kh-unit-meta">${[g.som_nhat ? `Sớm nhất ${fmtDate(g.som_nhat)} · ${esc(daysText(g.con_ngay))}` : '', g.undated ? `${g.undated} chưa có ngày thí nghiệm` : '', `${g.rows.length} dụng cụ`].filter(Boolean).join(' · ')}</p>
-      <div class="admin-table-wrap"><table class="admin-table kh-table"><thead><tr><th>Mã hiệu</th><th>Loại</th><th>Cấp kV</th><th>TN gần nhất</th><th>Hạn TN tiếp</th><th>Chu kỳ</th><th>Tình trạng</th></tr></thead><tbody>
-      ${g.rows.map((r) => `<tr class="kh-row kh-${r.muc}"><td data-label="Mã hiệu"><strong>${esc(r.ma_hieu)}</strong></td><td data-label="Loại">${esc(loaiName(dm, r.loai))}</td><td data-label="Cấp kV">${esc(r.cap_kv)}</td><td data-label="TN gần nhất">${fmtDate(r.ngay_tn_gan_nhat)}</td><td data-label="Hạn TN tiếp">${fmtDate(r.ngay_tn_tiep)}</td><td data-label="Chu kỳ">${r.chu_ky_thang ? `${r.chu_ky_thang} tháng` : ''}</td><td data-label="Tình trạng"><span class="kh-badge kh-${r.muc}">${statusIcon(MUC_ICON[r.muc], 14)}${esc(daysText(r.con_ngay))}</span></td></tr>`).join('')}
+      <div class="admin-table-wrap"><table class="admin-table kh-table"><thead><tr><th>Mã hiệu</th><th>Loại</th><th>Cấp kV</th><th>TN gần nhất</th><th>Hạn TN tiếp</th><th>Chu kỳ</th><th>Tình trạng</th>${late.length ? '<th>Lý do quá hạn</th>' : ''}</tr></thead><tbody>
+      ${g.rows.map((r) => `<tr class="kh-row kh-${r.muc}"><td data-label="Mã hiệu"><strong>${esc(r.ma_hieu)}</strong></td><td data-label="Loại">${esc(loaiName(dm, r.loai))}</td><td data-label="Cấp kV">${esc(r.cap_kv)}</td><td data-label="TN gần nhất">${fmtDate(r.ngay_tn_gan_nhat)}</td><td data-label="Hạn TN tiếp">${fmtDate(r.ngay_tn_tiep)}</td><td data-label="Chu kỳ">${r.chu_ky_thang ? `${r.chu_ky_thang} tháng` : ''}</td><td data-label="Tình trạng"><span class="kh-badge kh-${r.muc}">${statusIcon(MUC_ICON[r.muc], 14)}${esc(daysText(r.con_ngay))}</span></td>${late.length ? `<td data-label="Lý do quá hạn">${reason(r)}</td>` : ''}</tr>`).join('')}
       </tbody></table></div></section>`).join('');
   return `<p class="muted kh-lead">Tính đến ${fmtDate(due.today)}.<span class="m-hide"> Hạn thí nghiệm tiếp = lần thí nghiệm gần nhất + chu kỳ của loại dụng cụ. Không tính dụng cụ hư hỏng, không đạt, đã hủy.</span></p>
     <div class="kh-chips">${chips}</div>${filters}
     ${rangeNoteMarkup(rangeNote(f, 'Dụng cụ có hạn thí nghiệm', !f.tu_ngay && rows.some((r) => !r.ngay_tn_tiep) ? 'Gồm cả dụng cụ chưa có ngày thí nghiệm.' : ''))}
     <p role="status" class="kh-count">${rows.length} dụng cụ${groups.length ? ` ở ${groups.length} đơn vị` : ''}.</p>
-    ${rows.some((r) => r.muc === 'qua_han') ? `<p class="kh-ra">Dụng cụ báo quá hạn nhưng đã đổi mã và thí nghiệm lại? <a href="#/ra-doi-ma${f.donVi ? `/${encodeURIComponent(f.donVi)}` : ''}">Rà dụng cụ nghi đổi mã</a></p>` : ''}
+    ${late.length ? `<p class="kh-ra">${missing ? `<strong>${missing} dụng cụ quá hạn chưa ghi lý do.</strong> ` : ''}Dụng cụ báo quá hạn nhưng đã đổi mã và thí nghiệm lại? <a href="#/ra-doi-ma${f.donVi ? `/${encodeURIComponent(f.donVi)}` : ''}">Rà dụng cụ nghi đổi mã</a></p>` : ''}
     ${body || '<p>Không có dụng cụ phù hợp.</p>'}`;
 }
 
@@ -285,7 +289,7 @@ export function render(el, params = {}, { user = {}, call } = {}) {
         <button type="button" role="tab" data-tab="due" aria-selected="${state.tab === 'due'}">Dụng cụ đến hạn</button>
         <button type="button" role="tab" data-tab="dots" aria-selected="${state.tab === 'dots'}"><span class="st-l-full">Đợt thí nghiệm và đăng ký</span><span class="st-l-short">Đợt &amp; đăng ký</span></button></div>
       <p role="status" class="tool-notice" data-notice>${esc(state.notice)}</p>
-      <div role="tabpanel">${state.tab === 'due' ? dueMarkup(state) : dotsMarkup(state, user)}</div></section>`;
+      <div role="tabpanel">${state.tab === 'due' ? dueMarkup(state, user) : dotsMarkup(state, user)}</div></section>`;
   const paint = () => { el.innerHTML = html(); };
   const setNotice = (t) => { state.notice = t; const n = el.querySelector('[data-notice]'); if (n) n.textContent = t; };
   const run = async (btn, fn) => {
@@ -330,6 +334,16 @@ export function render(el, params = {}, { user = {}, call } = {}) {
     }
     if (t.dataset.muc) { state.filters.muc = state.filters.muc === t.dataset.muc ? '' : t.dataset.muc; paint(); return; }
     const act = t.dataset.act;
+    if (act === 'ly-do') {
+      const id = t.dataset.id;
+      openReason(state.due.rows.find((r) => r.id === id), { call, onSaved: (r, msg) => {
+        const { ly_do_qua_han, ly_do_ngay } = r.dungCu;
+        state.due.rows = state.due.rows.map((x) => (x.id === id ? { ...x, ly_do_qua_han, ly_do_ngay } : x));
+        state.notice = msg; paint();
+        el.querySelector(`[data-act="ly-do"][data-id="${CSS.escape(id)}"]`)?.focus();
+      } });
+      return;
+    }
     if (act === 'dot-add') {
       state.dotForm = { ten: nextDotName(state.dots || [], ''), trang_thai: 'mo' };
       paint(); el.querySelector('[data-form="dot"] input')?.focus(); return;

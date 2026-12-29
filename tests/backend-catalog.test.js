@@ -285,6 +285,22 @@ describe('loiXoaNham (xóa dụng cụ ghi nhầm)', () => {
   ])('chặn %#', (x, msg) => { expect(C.loiXoaNham({ id: 'D' }, { ...ctx, ...x })).toContain(msg); });
 });
 
+describe('kemLyDo (lý do quá hạn)', () => {
+  const t = (x) => ({ id: 'D', trang_thai: 'dang_dung', ngay_tn_tiep: '2026-12-01', ...x });
+  const r = (ngay, ghi_chu, loai = 'qua_han') => ({ dung_cu_id: 'D', loai, ngay, ghi_chu });
+  const ly = (tool, rows, today = '2026-12-29') => C.kemLyDo([tool], rows, today)[0].ly_do_qua_han;
+  it('lấy lần ghi mới nhất, cùng ngày thì dòng sau', () => {
+    expect(ly(t(), [r('2026-12-20', 'B'), r('2026-12-05', 'A')])).toBe('B');
+    expect(ly(t(), [r('2026-12-20', 'B'), r('2026-12-20', 'C'), r('2026-12-21', 'sửa', 'sua')])).toBe('C');
+  });
+  it('bỏ lý do đã xóa, của lần quá hạn trước, của dụng cụ còn hạn hoặc đã hủy', () => {
+    expect(ly(t(), [r('2026-12-20', 'B'), r('2026-12-21', '')])).toBeUndefined();
+    expect(ly(t(), [r('2026-06-20', 'Đợt trước')])).toBeUndefined();
+    expect(ly(t({ ngay_tn_tiep: '2027-06-01' }), [r('2026-12-20', 'B')])).toBeUndefined();
+    expect(ly(t({ trang_thai: 'da_huy' }), [r('2026-12-20', 'B')])).toBeUndefined();
+  });
+});
+
 describe('mã cũ', () => {
   it('đọc mã cũ từ lịch sử đổi mã, điều chuyển và gộp', () => {
     const t = C.withOldCodes([{ id: 'A', ma_hieu: 'M4' }], [

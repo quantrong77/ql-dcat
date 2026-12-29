@@ -4,7 +4,7 @@
  */
 var DC_FIELDS = ['vi_tri', 'ma_hieu', 'loai', 'ten', 'cap_kv', 'hieu', 'kieu', 'nam_sx', 'so_seri'];
 var TRANG_THAI = { chua_tn: 'Chưa thí nghiệm', dang_dung: 'Đang sử dụng', khong_dat: 'Không đạt', hu_hong: 'Hư hỏng', da_huy: 'Đã hủy' };
-var BIEN_DONG = { cap_moi: 'Cấp mới', hu_hong: 'Hư hỏng', dieu_chuyen: 'Điều chuyển', huy: 'Hủy', khoi_phuc: 'Đưa lại sử dụng', doi_ma: 'Đổi mã hiệu', gop: 'Gộp dụng cụ trùng', sua: 'Sửa thông tin' };
+var BIEN_DONG = { cap_moi: 'Cấp mới', hu_hong: 'Hư hỏng', dieu_chuyen: 'Điều chuyển', huy: 'Hủy', khoi_phuc: 'Đưa lại sử dụng', doi_ma: 'Đổi mã hiệu', gop: 'Gộp dụng cụ trùng', sua: 'Sửa thông tin', qua_han: 'Lý do quá hạn' };
 var DC_LABEL = { ten: 'Tên', vi_tri: 'Vị trí', loai: 'Loại', cap_kv: 'Cấp kV', hieu: 'Hiệu', kieu: 'Kiểu', nam_sx: 'Năm sản xuất', so_seri: 'Số seri' };
 var MAU_BIEN_BAN = ['BBTN_GUB', 'BBTN_THAM', 'BBTN_GHE', 'BBTN_DAY', 'BBKD_SAO'];
 var TRUC_THUOC = ['TTĐLĐ', 'TTĐKH'];
@@ -195,8 +195,42 @@ function dungCuKemMaCu_() { return withOldCodes(dbAll('DungCu').map(plainRow_), 
 
 /* ---------- Dụng cụ ---------- */
 
+/**
+ * Hàm thuần: gắn ly_do_qua_han, ly_do_ngay cho dụng cụ đang quá hạn, theo lần ghi mới nhất của đợt quá hạn này.
+ * Lý do ghi trước ngày hết hạn hiện tại thuộc lần quá hạn cũ (đã thí nghiệm lại) nên bỏ qua. Dòng sau cùng để trống là đã xóa lý do.
+ */
+function kemLyDo(tools, bienDong, today) {
+  var by = {};
+  (bienDong || []).forEach(function (r) { if (str_(r.loai) === 'qua_han') (by[str_(r.dung_cu_id)] = by[str_(r.dung_cu_id)] || []).push(r); });
+  (tools || []).forEach(function (t) {
+    var han = str_(t.ngay_tn_tiep), last = null;
+    if (!han || han >= today || str_(t.trang_thai) === 'da_huy') return;
+    (by[str_(t.id)] || []).forEach(function (r) { if (str_(r.ngay) > han && (!last || str_(r.ngay) >= str_(last.ngay))) last = r; });
+    if (last && str_(last.ghi_chu)) { t.ly_do_qua_han = str_(last.ghi_chu); t.ly_do_ngay = str_(last.ngay); }
+  });
+  return tools;
+}
+
+/** Ghi lý do quá hạn: payload { id, ly_do } (để trống là xóa lý do đang có). Lưu thành một dòng trong Lịch sử thay đổi. */
+function handleDungCuLyDo(payload, user) {
+  payload = payload || {};
+  var id = str_(payload.id), lyDo = str_(payload.ly_do), today = todayVN_();
+  var g = handleDungCuDetail({ id: id }, user), dc = g.dungCu;
+  if (str_(dc.trang_thai) === 'da_huy') throw vError_(['Dụng cụ đã hủy.']);
+  var han = str_(dc.ngay_tn_tiep);
+  if (!han) han = str_((planRows_(user.scope, today, 0).filter(function (r) { return r.id === id; })[0] || {}).ngay_tn_tiep);
+  if (!han || han >= today) throw vError_(['Dụng cụ không quá hạn thí nghiệm nên không cần ghi lý do.']);
+  if (lyDo.length > 300) throw vError_(['Lý do dài quá 300 ký tự.']);
+  if (!lyDo && !dc.ly_do_qua_han) throw vError_(['Nhập lý do quá hạn.']);
+  if (lyDo === str_(dc.ly_do_qua_han)) return g;
+  dbUpsertMany('BienDong', 'id', [{ id: newId_('BD-'), dung_cu_id: id, loai: 'qua_han', tu_don_vi: str_(dc.don_vi_ql), den_don_vi: str_(dc.don_vi_ql),
+    ngay: today, ghi_chu: lyDo, nguoi_ghi: user.email }], cell_);
+  logAction_(user, 'dungcu.lydo', id, str_(dc.ma_hieu) + ': ' + (lyDo || '(xóa lý do)'));
+  return handleDungCuDetail({ id: id }, user);
+}
+
 function handleDungCuList(payload, user) {
-  return dungCuKemMaCu_().filter(function (d) { return inScope(user.scope, str_(d.don_vi_ql)); });
+  return kemLyDo(dungCuKemMaCu_(), dbAll('BienDong').map(plainRow_), todayVN_()).filter(function (d) { return inScope(user.scope, str_(d.don_vi_ql)); });
 }
 
 function handleDungCuDetail(payload, user) {
@@ -220,7 +254,8 @@ function handleDungCuDetail(payload, user) {
     return { i: i, row: row };
   }).sort(function (a, b) { return a.row.ngay === b.row.ngay ? b.i - a.i : a.row.ngay < b.row.ngay ? 1 : -1; }).map(function (x) { return x.row; });
   var giayCn = dbFind('GiayCN', function (g) { return str_(g.dung_cu_id) === id; }).map(plainRow_);
-  return { dungCu: withOldCodes([plainRow_(dc)], bienDong)[0], ketQua: ketQua, bienDong: bienDong, giayCn: giayCn };
+  var goc = dbFind('BienDong', function (r) { return str_(r.dung_cu_id) === id; }).map(plainRow_);
+  return { dungCu: kemLyDo(withOldCodes([plainRow_(dc)], bienDong), goc, todayVN_())[0], ketQua: ketQua, bienDong: bienDong, giayCn: giayCn };
 }
 
 function handleDungCuSave(payload, user) {
@@ -605,7 +640,7 @@ function loiXoaNham(dc, ctx) {
   if (Object.keys(bbIds).length > 1) return 'Dụng cụ có trong ' + Object.keys(bbIds).length + ' biên bản nên không phải do đọc nhầm, không xóa được.' + huy;
   if (ctx.giayCn.some(of)) return 'Dụng cụ đã có giấy chứng nhận nên không xóa được.' + huy;
   if (ctx.dangKyDc.some(of)) return 'Dụng cụ đang có trong danh sách đăng ký thí nghiệm. Bỏ khỏi danh sách đăng ký trước khi xóa.';
-  if (ctx.bienDong.some(function (r) { return of(r) && ['cap_moi', 'sua', 'doi_ma'].indexOf(str_(r.loai)) < 0; })) return 'Dụng cụ đã có điều chuyển, hư hỏng, hủy hoặc gộp trong Lịch sử thay đổi nên không xóa được.' + huy;
+  if (ctx.bienDong.some(function (r) { return of(r) && ['cap_moi', 'sua', 'doi_ma', 'qua_han'].indexOf(str_(r.loai)) < 0; })) return 'Dụng cụ đã có điều chuyển, hư hỏng, hủy hoặc gộp trong Lịch sử thay đổi nên không xóa được.' + huy;
   return '';
 }
 
@@ -850,7 +885,7 @@ function handleLoaiDCSave(payload, user) {
 
 if (typeof module !== 'undefined') {
   module.exports = {
-    vnDate_: vnDate_, plainRow_: plainRow_, validateDungCu: validateDungCu, applyBienDong: applyBienDong, planGop: planGop, loiXoaNham: loiXoaNham, suspectRecodes: suspectRecodes, changeNote: changeNote, oldCodeOf: oldCodeOf, withOldCodes: withOldCodes, validateDoiMa: validateDoiMa, codeInUse: codeInUse,
+    vnDate_: vnDate_, plainRow_: plainRow_, validateDungCu: validateDungCu, applyBienDong: applyBienDong, planGop: planGop, loiXoaNham: loiXoaNham, kemLyDo: kemLyDo, suspectRecodes: suspectRecodes, changeNote: changeNote, oldCodeOf: oldCodeOf, withOldCodes: withOldCodes, validateDoiMa: validateDoiMa, codeInUse: codeInUse,
     validateDonViQL: validateDonViQL, validateDonViTN: validateDonViTN, validateLoaiDC: validateLoaiDC, validateMucThu: validateMucThu, parseEmails: parseEmails,
     TRANG_THAI: TRANG_THAI, BIEN_DONG: BIEN_DONG, recomputeDue: recomputeDue,
     unitCodeTaken: unitCodeTaken, unitRenamePatches: unitRenamePatches, UNIT_REFS: UNIT_REFS
