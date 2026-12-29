@@ -31,7 +31,7 @@ test('các ô lọc rộng, cao bằng nhau ở mọi trang; bảng có dòng xe
     await page.evaluate((h) => { location.hash = h; }, hash);
     const bar = page.locator('.tool-filters, .dash-filters, .admin-filters').first();
     await expect(bar).toBeVisible();
-    const sizes = await bar.locator('select, input[type="search"], input[data-df]').evaluateAll((l) => l.map((e) => { const r = e.getBoundingClientRect(); return `${Math.round(r.width)}x${Math.round(r.height)}`; }));
+    const sizes = await bar.locator('select:not(.us-select), .us-in, input[type="search"], input[data-df]').evaluateAll((l) => l.map((e) => { const r = e.getBoundingClientRect(); return `${Math.round(r.width)}x${Math.round(r.height)}`; }));
     expect(new Set(sizes).size, `${hash}: ${sizes}`).toBe(1);
   }
   const bg = (n) => page.locator('.admin-table tbody tr').nth(n).evaluate((e) => getComputedStyle(e).backgroundColor);

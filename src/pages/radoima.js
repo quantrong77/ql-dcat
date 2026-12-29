@@ -1,5 +1,6 @@
 // Rà dụng cụ nghi đổi mã: mỗi dụng cụ báo quá hạn kèm các mã có thể là mã mới của nó.
 // Trang Thiết bị vẽ màn hình này và dùng chung khung chi tiết: bấm mã nào cũng xem, sửa, đổi mã, gộp được tại chỗ.
+import { unitOptions } from '../components/unitselect.js';
 import { escapeHtml as esc } from '../util/html.js';
 import { statusChip } from '../components/icons3d.js';
 import { toolState } from '../components/cabinet.js';
@@ -52,7 +53,7 @@ export function reviewMarkup(state, user = {}, today = '') {
   return `<p><a href="#/thiet-bi${f.donVi ? `/${encodeURIComponent(f.donVi)}` : ''}">← Dụng cụ an toàn</a></p>
     <h1>Rà dụng cụ nghi đổi mã</h1><p role="status" class="tool-notice" tabindex="-1">${esc(state.notice)}</p>
     <p class="muted">Dụng cụ báo quá hạn có thể đã đổi mã và thí nghiệm lại theo mã mới. Bấm vào mã để xem và sửa thông tin ngay tại đây.</p>
-    <div class="tool-filters">${filterButton(activeCount(f, ['donVi', 'loai']))}${filterSheet(`<label>Đơn vị<select name="donVi"><option value="">Tất cả đơn vị</option>${opts(dm.donViQl, f.donVi)}</select></label><label>Loại<select name="loai"><option value="">Tất cả loại</option>${opts(dm.loaiDc, f.loai)}</select></label>`, { title: 'Lọc dụng cụ', result: `Xem ${rows.length} dụng cụ` })}</div>
+    <div class="tool-filters">${filterButton(activeCount(f, ['donVi', 'loai']))}${filterSheet(`<label>Đơn vị<select name="donVi" data-units><option value="">Tất cả đơn vị</option>${unitOptions(dm.donViQl, f.donVi)}</select></label><label>Loại<select name="loai"><option value="">Tất cả loại</option>${opts(dm.loaiDc, f.loai)}</select></label>`, { title: 'Lọc dụng cụ', result: `Xem ${rows.length} dụng cụ` })}</div>
     ${section('Có mã nghi trùng', ctx.canMerge ? 'Phần mềm chỉ gợi ý. Đối chiếu số seri, năm sản xuất trên dụng cụ thật rồi mới gộp.' : 'Phần mềm chỉ gợi ý. Nếu đúng là một dụng cụ, nhờ người thí nghiệm gộp hai mã.', found)}
     ${section('Chưa thấy mã mới', `Nếu đã thí nghiệm lại: ${ctx.canEdit ? 'bấm <strong>Đổi mã hiệu</strong> khi dụng cụ đã đổi mã, rồi ' : ''}${perms.includes('bbtn.write') ? '<a href="#/nap-bien-ban">nạp biên bản đã ký</a>' : 'nhờ người thí nghiệm nạp biên bản đã ký'}. Nếu chưa thì đưa đi thí nghiệm.`, none)}
     ${rows.length ? '' : `<p class="m-empty">${f.donVi || f.loai ? 'Không có dụng cụ quá hạn theo bộ lọc này.' : 'Không có dụng cụ nào quá hạn.'}</p>`}`;

@@ -1,4 +1,5 @@
 // Nạp biên bản cũ (DOCX/PDF): đọc trên trình duyệt, xem trước, rồi tạo biên bản hoặc gắn file vào biên bản đã có.
+import { unitOptions } from '../components/unitselect.js';
 import { escapeHtml as esc } from '../util/html.js';
 import { fmtDate } from './thietbi.js';
 import { BB_TYPES } from './banhanh.js';
@@ -187,7 +188,7 @@ function entryMarkup(e, i, state, user) {
   const n = { moi: 0, gan_giong: 0, ma_cu: 0, ma: 0 };
   e.rows.forEach((r) => { n[r.ghep]++; });
   const errs = entryErrors(e, user);
-  const unitOpts = (dm.donViQl || []).map((u) => `<option value="${esc(u.ma)}"${e.meta.don_vi_ql === u.ma ? ' selected' : ''}>${esc(u.ten)}</option>`).join('');
+  const unitOpts = unitOptions(dm.donViQl, e.meta.don_vi_ql);
   const st = e.status === 'xong' ? `<span class="nb-ok">${esc(e.message)}</span>` : e.status === 'loi' ? `<span class="nb-err">${esc(e.message)}</span>` : e.status === 'dang' ? 'Đang nạp…' : '';
   const files = [e.docx ? 'DOCX' : '', e.pdf ? 'PDF' : ''].filter(Boolean).join(' + ');
   const ex = e.existing;
@@ -195,7 +196,7 @@ function entryMarkup(e, i, state, user) {
   return `<article class="nb-entry nb-${e.action}${errs.length ? ' nb-bad' : ''}" data-i="${i}">
     <header><strong>${esc(e.name)}</strong> <span class="muted">${files}</span></header>
     <div class="nb-grid">
-      <label>Đơn vị<select name="don_vi_ql"${lock}><option value="">Chọn đơn vị…</option>${unitOpts}</select></label>
+      <label>Đơn vị<select name="don_vi_ql" data-units${lock}><option value="">Chọn đơn vị…</option>${unitOpts}</select></label>
       <label>Loại biên bản<select name="loai_bb"${lock}>${Object.entries(BB_TYPES).map(([k, v]) => `<option value="${k}"${e.meta.loai_bb === k ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select></label>
       <label>Ngày thí nghiệm<input type="date" name="ngay_tn" value="${esc(e.meta.ngay_tn)}"${lock}></label>
       <label>Số biên bản<input name="so_bb" maxlength="60" value="${esc(e.meta.so_bb)}" placeholder="Chưa có"${lock}></label>

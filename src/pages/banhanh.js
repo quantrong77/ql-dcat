@@ -13,6 +13,7 @@ import { skeleton } from '../components/skeleton.js';
 import { CERT_STATUS, certCandidates, certStatus } from './capgiay.js';
 import { duplicateGroups } from '../import/oldbb.js';
 import { bindRange, hasRange, inRange, rangeFields, rangeNote, rangeNoteMarkup, repaintAround } from '../components/dateinput.js';
+import { unitOptions } from '../components/unitselect.js';
 import { bindUnitCombo, filterUnits, unitComboMarkup } from '../components/unitcombo.js';
 import { defaultDienAp, judgeLeak, ketLuanMismatch, ketLuanOptions, leakHint, nextTestDate, rulesOf } from '../report/mucthu.js';
 import { activeCount, compactRow, filterButton, filterSheet, onCompactChange } from '../components/mobile.js';
@@ -183,7 +184,7 @@ function listMarkup(state, user, opts) {
     <div class="tool-filters bb-filters"><p class="bb-count" aria-hidden="true">${rows.length} biên bản</p>${filterButton(filterCount(f))}${filterSheet(`
       ${sel('trang_thai', Object.entries(BB_STATE), 'Trạng thái')}
       ${sel('loai_bb', Object.entries(BB_TYPES), 'Loại biên bản')}
-      ${sel('don_vi_ql', (state.danhMuc.donViQl || []).map((u) => [u.ma, u.ten]), 'Đơn vị')}${opts.onlyDraft ? '' : rangeFields(f, [['', 'Ngày ban hành'], ['ngay_tn', 'Ngày thí nghiệm']])}`, { title: 'Lọc biên bản', result: `Xem ${rows.length} biên bản` })}
+      <label>Đơn vị<select name="don_vi_ql" data-units><option value="">Tất cả đơn vị</option>${unitOptions(state.danhMuc.donViQl, f.don_vi_ql)}</select></label>${opts.onlyDraft ? '' : rangeFields(f, [['', 'Ngày ban hành'], ['ngay_tn', 'Ngày thí nghiệm']])}`, { title: 'Lọc biên bản', result: `Xem ${rows.length} biên bản` })}
     </div>
     ${rangeNoteMarkup(listNote(state.list, f))}
     ${resultsMarkup(state)}`;

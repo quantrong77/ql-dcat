@@ -1,3 +1,4 @@
+import { unitOptions } from '../components/unitselect.js';
 import { escapeHtml } from '../util/html.js';
 import { normalizeText } from './thietbi.js';
 import { statusChip } from '../components/icons3d.js';
@@ -105,9 +106,7 @@ export function formToPayload(formEl) {
 }
 
 function options(units, selected = '') {
-  return `<option value="">— Chọn đơn vị —</option>${(units || []).map((unit) =>
-    `<option value="${escapeHtml(unit.ma)}"${String(unit.ma) === String(selected || '') ? ' selected' : ''}>${escapeHtml(unit.ten)} (${escapeHtml(unit.ma)})</option>`
-  ).join('')}`;
+  return `<option value="">— Chọn đơn vị —</option>${unitOptions(units, selected, { code: true })}`;
 }
 
 const fmtDay = (iso) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || '')); return m ? `${m[3]}/${m[2]}/${m[1]}` : ''; };
@@ -151,8 +150,8 @@ function userForm(user, danhMuc, title = '') {
     <fieldset><legend>Vai trò</legend><div class="admin-role-list">${roles}</div>
       <p class="muted">Kiểm định viên và Người thí nghiệm cần đơn vị thí nghiệm. Người quản lý DCAT cần đơn vị quản lý.</p>
     </fieldset>
-    <label>Đơn vị thí nghiệm<select name="don_vi_tn">${options(danhMuc.donViTn, user?.don_vi_tn)}</select></label>
-    <label>Đơn vị quản lý<select name="don_vi_ql">${options(danhMuc.donViQl, user?.don_vi_ql)}</select></label>
+    <label>Đơn vị thí nghiệm<select name="don_vi_tn" data-units>${options(danhMuc.donViTn, user?.don_vi_tn)}</select></label>
+    <label>Đơn vị quản lý<select name="don_vi_ql" data-units>${options(danhMuc.donViQl, user?.don_vi_ql)}</select></label>
     <label class="admin-check"><input type="checkbox" name="active"${user ? (user.active ? ' checked' : '') : ' checked'}> Đang hoạt động</label>
     <div class="admin-form-error" role="alert" aria-live="polite"></div>
     <div class="admin-form-actions"><button class="btn btn-primary" type="submit">Lưu người dùng</button><button class="btn btn-secondary" type="button" data-action="cancel-user">Hủy</button></div>

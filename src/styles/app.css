@@ -1475,3 +1475,20 @@ body:has(.bb-actions) .btt { bottom: calc(96px + var(--foot-h)); }
   .ra-item { grid-template-columns: minmax(0, 1fr); padding: 14px; }
   .ra-item .btn { min-height: 44px; }
 }
+
+/* Ô chọn đơn vị có tìm kiếm (phủ lên <select data-units>) */
+.us { position: relative; display: block; min-width: 0; }
+.us .us-in.us-in { width: 100%; min-width: 0; min-height: 44px; padding: 8px 44px 8px 10px; border: 1px solid var(--line-strong); border-radius: 5px; background: var(--panel); color: var(--ink); font: inherit; text-overflow: ellipsis; box-sizing: border-box; }
+.us .us-in::placeholder { color: var(--ink-2); opacity: 1; }
+.us .us-in[aria-invalid="true"] { border-color: var(--fail); }
+.us .us-in:disabled { opacity: .7; }
+.us-in[aria-expanded="true"] + .ucb-tog svg { transform: rotate(180deg); }
+.us .ucb-tog { height: 44px; }
+.us .ucb-tog:focus-visible { outline: 2px solid var(--brand-700); outline-offset: -3px; border-radius: 6px; }
+.us .ucb-list { top: calc(100% + 4px); z-index: 20; min-width: min(300px, 80vw); scroll-margin: 70px; font-size: 1rem; font-weight: 400; }
+.us .us-all { padding-left: 12px; }
+.us select.us-select { position: absolute; left: 0; bottom: 0; width: 1px !important; height: 1px; min-height: 0 !important; min-width: 0 !important; padding: 0 !important; margin: 0; border: 0 !important; opacity: 0; pointer-events: none; }
+@media (max-width: 760px) {
+  .us .us-in.us-in { font-size: 16px; }
+  .mf-body .us .ucb-list { position: static; margin-top: 6px; max-height: 40vh; min-width: 0; }
+}

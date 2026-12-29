@@ -1,5 +1,5 @@
 // Đăng nhập, phân quyền theo vai trò và phạm vi đơn vị.
-import { test, expect, fakeToken, openAs, seededSim, USERS } from './helpers.js';
+import { test, expect, fakeToken, openAs, seededSim, USERS, searchUnit } from './helpers.js';
 
 test('chưa đăng nhập thì thấy màn hình đăng nhập', async ({ page }) => {
   const sim = seededSim();
@@ -19,7 +19,7 @@ test('email chưa có tài khoản: tự gửi yêu cầu, quản trị duyệt 
   await page.getByRole('button', { name: 'Gửi yêu cầu đăng ký' }).click();
   await expect(page.getByRole('alert')).toContainText('Chọn vai trò đề nghị');
   await page.getByLabel(/Người quản lý DCAT/).check();
-  await page.getByLabel('Đơn vị quản lý').selectOption('ĐZLH');
+  await searchUnit(page, 'lam ha', 'ĐZLH', 'Đơn vị quản lý');
   await page.getByLabel(/Điện thoại/).fill('0909 123 456');
   await page.getByRole('button', { name: 'Gửi yêu cầu đăng ký' }).click();
   await expect(page.getByRole('heading', { name: 'Đã gửi yêu cầu, đang chờ duyệt' })).toBeVisible();
@@ -36,7 +36,7 @@ test('email chưa có tài khoản: tự gửi yêu cầu, quản trị duyệt 
   await expect(admin.getByText('1 chờ duyệt')).toBeVisible();
   await admin.getByRole('button', { name: 'Duyệt và phân quyền' }).click();
   await expect(admin.getByRole('heading', { name: 'Duyệt và phân quyền: Người Lạ' })).toBeVisible();
-  await expect(admin.getByLabel('Đơn vị quản lý')).toHaveValue('ĐZLH');
+  await expect(admin.locator('select[name="don_vi_ql"]')).toHaveValue('ĐZLH');
   await admin.getByRole('button', { name: 'Lưu người dùng' }).click();
   await expect(admin.getByText('Đã duyệt và lưu người dùng la@example.com.')).toBeVisible();
   await expect(admin.getByText('Không có yêu cầu nào đang chờ duyệt.')).toBeVisible();
@@ -92,7 +92,7 @@ test('quản trị thêm người dùng mới qua giao diện', async ({ page })
   await form.getByLabel('Email').fill('moi@example.com');
   await form.getByLabel('Họ tên').fill('Người Dùng Mới');
   await form.getByLabel('Người quản lý DCAT').check();
-  await form.getByLabel('Đơn vị quản lý').selectOption('ĐZKN');
+  await searchUnit(form, 'krong no', 'ĐZKN', 'Đơn vị quản lý');
   await form.locator('[type="submit"]').click();
   await expect(page.getByRole('cell', { name: 'moi@example.com', exact: true })).toBeVisible();
   const u = sim.rows('Users').find((x) => x.email === 'moi@example.com');

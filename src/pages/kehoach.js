@@ -1,4 +1,5 @@
 // Kế hoạch thí nghiệm, kiểm định định kỳ: dụng cụ đến hạn theo đơn vị, đợt thí nghiệm, đăng ký số lượng.
+import { unitOptions } from '../components/unitselect.js';
 import { byOldCode } from '../util/toolcode.js';
 import { escapeHtml as esc } from '../util/html.js';
 import { fmtDate, normalizeText } from './thietbi.js';
@@ -140,7 +141,7 @@ function dueMarkup(state) {
   const chips = Object.entries(BAND).map(([k, l]) => `<button type="button" class="kh-chip kh-${k}" data-muc="${k}" aria-pressed="${f.muc === k}"><span class="kh-chip-label">${statusIcon(MUC_ICON[k], 20)}<span class="st-l-full">${k === 'gap' ? `${l} (dưới ${due.canh_bao_ngay} ngày)` : l}</span><span class="st-l-short">${k === 'gap' ? `Gấp &lt; ${due.canh_bao_ngay} ngày` : MUC_SHORT[k]}</span></span><strong>${c[k]}</strong></button>`).join('');
   const filters = `<div class="tool-filters">
     <label class="tool-q">Tìm kiếm<input name="q" type="search" value="${esc(f.q || '')}" placeholder="Mã hiệu, loại, đơn vị"></label>${filterButton(activeCount(f, ['donVi', 'loai']) + (hasRange(f) ? 1 : 0))}${filterSheet(`
-    <label>Đơn vị<select name="donVi"><option value="">Tất cả đơn vị</option>${(dm.donViQl || []).map((u) => `<option value="${esc(u.ma)}"${f.donVi === u.ma ? ' selected' : ''}>${esc(u.ten)}</option>`).join('')}</select></label>
+    <label>Đơn vị<select name="donVi" data-units><option value="">Tất cả đơn vị</option>${unitOptions(dm.donViQl, f.donVi)}</select></label>
     <label>Loại<select name="loai"><option value="">Tất cả loại</option>${(dm.loaiDc || []).map((l) => `<option value="${esc(l.ma)}"${f.loai === l.ma ? ' selected' : ''}>${esc(l.ten)}</option>`).join('')}</select></label>
     ${rangeFields(f, [], ['Hạn từ ngày', 'Hạn đến ngày'])}`, { title: 'Lọc dụng cụ đến hạn', result: `Xem ${rows.length} dụng cụ` })}</div>`;
   const compact = isCompact();

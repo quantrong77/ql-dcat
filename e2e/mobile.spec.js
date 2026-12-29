@@ -1,5 +1,5 @@
 // Trên điện thoại: người thí nghiệm mở trang Hiện trường, lập nháp, nhập kết quả, lưu.
-import { test, expect, openAs, pickUnit, seededSim } from './helpers.js';
+import { test, expect, openAs, pickUnit, seededSim, searchUnit } from './helpers.js';
 
 test('bấm nút phải chờ máy chủ: nút xoay, đầu màn hình báo Đang lưu rồi Đã xong', async ({ page }) => {
   const sim = seededSim();
@@ -105,7 +105,7 @@ test('điện thoại: thanh dưới 5 mục, trang Thêm, bảng lọc dụng c
   await page.getByRole('button', { name: /^Lọc/ }).click();
   const sheet = page.getByRole('group', { name: 'Lọc dụng cụ' });
   await expect(sheet).toBeVisible();
-  await sheet.getByLabel('Đơn vị').selectOption('ĐZKN');
+  await searchUnit(sheet, 'krong no', 'ĐZKN');
   await expect(sheet.getByRole('button', { name: 'Xem 2 dụng cụ' })).toBeVisible();
   await sheet.getByRole('button', { name: 'Xem 2 dụng cụ' }).click();
   await expect(sheet).toBeHidden();

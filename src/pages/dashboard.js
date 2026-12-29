@@ -1,4 +1,5 @@
 // Tổng quan: số liệu dụng cụ, tình trạng theo đơn vị/loại, nguyên nhân không đạt, kết quả theo tháng, xuất Excel.
+import { unitOptions } from '../components/unitselect.js';
 import { escapeHtml } from '../util/html.js';
 import { statusChip, statusIcon } from '../components/icons3d.js';
 import { getBienBanList, getDanhMuc } from '../shared.js';
@@ -231,7 +232,7 @@ export function filtersMarkup(dm = {}, years = [], f = {}) {
   const n = activeCount({ khoi: f.khoi, donVi: f.donVi, ky: f.ky && f.ky !== 'gan_nhat' ? f.ky : '' }, ['khoi', 'donVi', 'ky']);
   return `<form class="dash-filters" data-filters>${filterButton(n)}${filterSheet(`
     ${groups.length > 1 ? `<label>Khối<select name="khoi">${opt('', 'Tất cả', f.khoi || '')}${groups.map((g) => opt(g, g, f.khoi)).join('')}</select></label>` : ''}
-    ${units.length > 1 ? `<label>Đơn vị<select name="donVi">${opt('', 'Tất cả đơn vị', f.donVi || '')}${shown.map((u) => opt(u.ma, u.ten, f.donVi)).join('')}</select></label>` : ''}
+    ${units.length > 1 ? `<label>Đơn vị<select name="donVi" data-units>${opt('', 'Tất cả đơn vị', f.donVi || '')}${unitOptions(shown, f.donVi)}</select></label>` : ''}
     <label>Kết quả tính theo<select name="ky">${opt('gan_nhat', 'Lần thí nghiệm gần nhất', f.ky || 'gan_nhat')}${years.map((y) => opt(y, `Năm ${y}`, f.ky)).join('')}${opt('tat_ca', 'Mọi lần thí nghiệm', f.ky)}</select></label>
     <button type="button" class="btn btn-secondary" data-act="export">Xuất Excel</button>`, { title: 'Lọc số liệu', result: 'Xem số liệu' })}
   </form>`;

@@ -63,7 +63,7 @@ export function initFilterSheet(doc = document) {
     if (openBtn) {
       doc.body.classList.add(OPEN);
       openBtn.setAttribute('aria-expanded', 'true');
-      doc.getElementById(openBtn.getAttribute('aria-controls'))?.querySelector('select, input, button:not([data-mf-close])')?.focus();
+      doc.getElementById(openBtn.getAttribute('aria-controls'))?.querySelector('select, input:not(.us-in), button:not([data-mf-close])')?.focus();
       return;
     }
     if (e.target.closest?.('[data-mf-close]')) {

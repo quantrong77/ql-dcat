@@ -1,5 +1,6 @@
 // Giấy chứng nhận kiểm định sào (CNKĐ): tìm, xem; Kiểm định viên ghi số, hiệu lực, nạp PDF đã ký, cấp lại, xóa.
 // Mục Cấp giấy (#/cap-giay): chọn từng BBKĐ đã có số rồi cấp, đánh dấu đã đưa lên D-Office.
+import { unitOptions } from '../components/unitselect.js';
 import { escapeHtml as esc } from '../util/html.js';
 import { fmtDate, localToday, normalizeText } from './thietbi.js';
 import { capGiayMarkup, capGiayNotice, CERT_STATUS, certReports, certStatus, runCapGiay } from './capgiay.js';
@@ -54,7 +55,7 @@ function resultsMarkup(state, today) {
   const rows = filterCerts(state.list, state.filters, today);
   const shown = rows.slice(0, state.visible);
   const sel = (name, label, options) => `<label>${label}<select name="${name}"><option value="">Tất cả</option>${options.map(([v, t]) => `<option value="${esc(v)}"${state.filters[name] === v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
-  const units = [...new Set(state.list.map((g) => g.don_vi_ql))].filter(Boolean).map((ma) => [ma, unitName(state.dm, ma)]).sort((a, b) => a[1].localeCompare(b[1], 'vi'));
+  const units = [...new Set(state.list.map((g) => g.don_vi_ql))].filter(Boolean).map((ma) => ({ ma, ten: unitName(state.dm, ma), truc_thuoc: (state.dm.donViQl || []).find((u) => u.ma === ma)?.truc_thuoc || '' })).sort((a, b) => a.truc_thuoc.localeCompare(b.truc_thuoc, 'vi') || a.ten.localeCompare(b.ten, 'vi'));
   const empty = state.list.length ? 'Không có giấy phù hợp.' : 'Chưa có giấy chứng nhận nào.';
   const table = `<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Mã hiệu sào</th><th>Trạng thái</th><th>Số giấy</th><th>Hiệu lực đến</th><th>Biên bản kiểm định</th><th>Đơn vị</th><th>File</th></tr></thead><tbody>
     ${shown.map((g) => `<tr><td><a href="${hrefOf(g)}"><strong>${esc(g.ma_hieu || g.dung_cu_id)}</strong></a></td>
@@ -72,7 +73,7 @@ function resultsMarkup(state, today) {
   }).join('')}</div>` : `<p class="m-empty">${empty}</p>`;
   const only = state.filters.bien_ban_id ? `<p class="gcn-only">Chỉ hiện giấy của biên bản <strong>${esc(state.filters.so_bb || '')}</strong> <button class="btn btn-secondary btn-sm" type="button" data-act="all-bb">Hiện mọi biên bản</button></p>` : '';
   return `${only}<div class="tool-filters bb-filters gcn-filters"><p class="bb-count" aria-hidden="true">${rows.length} giấy</p>${filterButton(activeCount(state.filters, ['tinh_trang', 'don_vi_ql']) + (hasRange(state.filters) ? 1 : 0))}${filterSheet(
-    sel('tinh_trang', 'Trạng thái', Object.entries(CERT_STATES)) + sel('don_vi_ql', 'Đơn vị', units) + rangeFields(state.filters, RANGE_BY), { title: 'Lọc giấy chứng nhận', result: `Xem ${rows.length} giấy` })}</div>
+    sel('tinh_trang', 'Trạng thái', Object.entries(CERT_STATES)) + `<label>Đơn vị<select name="don_vi_ql" data-units><option value="">Tất cả đơn vị</option>${unitOptions(units, state.filters.don_vi_ql)}</select></label>` + rangeFields(state.filters, RANGE_BY), { title: 'Lọc giấy chứng nhận', result: `Xem ${rows.length} giấy` })}</div>
     ${rangeNoteMarkup(rangeNote(state.filters, `${rows.length} giấy ${(RANGE_BY.find((r) => r[0] === (state.filters.theo_ngay || '')) || RANGE_BY[0])[2]}`)) || `<p class="gcn-total">${rows.length} giấy chứng nhận</p>`}
     ${isCompact() ? phone : table}
     ${rows.length > state.visible ? '<button class="btn btn-secondary" type="button" data-act="more">Xem thêm 50</button>' : ''}`;

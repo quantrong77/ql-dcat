@@ -124,9 +124,12 @@ test('đăng ký từng dụng cụ, khung hướng dẫn, màn nhập: không l
   await page.getByRole('button', { name: 'Đăng ký', exact: true }).click();
   const total = page.getByRole('group', { name: 'Bảng Tổng đăng ký' });
   await expect(total).toHaveAttribute('tabindex', '0');
-  await total.focus();
-  await page.keyboard.press('ArrowRight');
-  await expect.poll(() => total.evaluate((e) => e.scrollLeft)).toBeGreaterThan(0);
+  // Phím bấm đúng lúc trang vẽ lại thì mất: bấm lại tới khi bảng cuộn.
+  await expect(async () => {
+    await total.focus();
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(() => total.evaluate((e) => e.scrollLeft), { timeout: 1000 }).toBeGreaterThan(0);
+  }).toPass({ timeout: 10_000 });
   await check('Đăng ký (điện thoại)');
   // Màn hình rộng: bảng vừa khung thì không thêm điểm dừng Tab.
   await total.evaluate((e) => e.blur());

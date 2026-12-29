@@ -48,6 +48,8 @@ Nếu báo "Tài khoản … đã bị khóa" hoặc "chưa được gán vai tr
 
 Thanh menu gồm: Tổng quan, Thiết bị, Kế hoạch, Ban hành, Hiện trường, Tiêu chuẩn và Quản trị (chỉ Quản trị thấy). Mỗi mục có icon riêng. Trên điện thoại, menu nằm ở cuối màn hình và chỉ có 5 mục: Tổng quan, Thiết bị, Kế hoạch, Hiện trường, **Thêm** (xem mục 2.2).
 
+**Ô chọn đơn vị** ở mọi trang (lọc, thêm dụng cụ, điều chuyển, nạp biên bản cũ, đăng ký tài khoản, Quản trị) cho gõ để tìm khi có từ 6 đơn vị trở lên: bấm vào ô rồi gõ một phần tên, mã hoặc khối, không cần dấu, ví dụ *lam ha*, *tba*. Chọn bằng chuột, hoặc phím mũi tên và **Enter**. Xóa hết chữ trong ô lọc là xem lại tất cả đơn vị.
+
 **Màu tình trạng dụng cụ** dùng giống nhau ở mọi trang (ô thống kê, bảng, tủ dụng cụ, chi tiết, Kế hoạch, Tổng quan). Mỗi màu luôn có icon và chữ đi kèm:
 
 | Màu | Tình trạng | Khi nào |

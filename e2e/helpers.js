@@ -86,3 +86,9 @@ export async function pickUnit(form, text, ma) {
   await box.fill(text);
   await form.locator(`[role="option"][data-ma="${ma}"]`).click();
 }
+
+/** Ô chọn đơn vị có tìm kiếm (<select data-units>): gõ chữ rồi bấm dòng có mã đó. */
+export async function searchUnit(root, text, ma, name = 'Đơn vị') {
+  await root.getByRole('combobox', { name, exact: true }).fill(text);
+  await root.locator(`.us [role="option"][data-ma="${ma}"]`).click();
+}

@@ -1,6 +1,6 @@
 // Chụp ảnh màn hình cho Hướng dẫn sử dụng (docs/img) bằng DỮ LIỆU GIẢ. Chạy: npm run shots
 import { reviewSim } from './radoima.data.js';
-import { test, expect, miniTemplate, openAs, pickUnit, seededSim, USERS } from './helpers.js';
+import { test, expect, miniTemplate, openAs, pickUnit, seededSim, USERS, searchUnit } from './helpers.js';
 
 const OUT = 'docs/img';
 
@@ -52,7 +52,7 @@ test('ảnh hướng dẫn', async ({ browser }) => {
   await openAs(reg, sim, 'nguoimoi@example.com');
   await reg.getByLabel('Họ tên').fill('Nguyễn Văn Mới');
   await reg.getByLabel(/Người quản lý DCAT/).check();
-  await reg.getByLabel('Đơn vị quản lý').selectOption('ĐZLH');
+  await searchUnit(reg, 'lam ha', 'ĐZLH', 'Đơn vị quản lý');
   await reg.getByLabel(/Điện thoại/).fill('0909 000 111');
   await shot(reg, '33-dang-ky-tai-khoan');
   await reg.getByRole('button', { name: 'Gửi yêu cầu đăng ký' }).click();
