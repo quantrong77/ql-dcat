@@ -351,7 +351,8 @@ function handleBienDongList(payload, user) {
  * Hàm thuần: kế hoạch gộp dụng cụ `bo` vào `giu` (cùng một dụng cụ ngoài thực tế, có hai mã do đổi mã hiệu).
  * ctx = { scope, ketQua, giayCn, bienDong, dangKyDc, bienBan } (dòng đã qua plainRow_).
  * Trả { errors, canh_bao, patch (thay đổi của giu), sau (giu sau khi gộp), ketQua, giayCn, bienDong (dòng cần sửa),
- *       dangKy (dòng DangKyDC mới thay cho dòng của bo), dangKyTrung (dòng bỏ vì giu đã đăng ký cùng đợt) }.
+ *       dangKy (dòng DangKyDC mới thay cho dòng của bo), dangKyTrung (dòng bỏ vì giu đã đăng ký cùng đợt),
+ *       trungBb (một dụng cụ bị ghi hai lần trong cùng biên bản: [{ so_bb, bo: dòng KetQua bỏ, sua: ô trống bù cho dòng giữ }]) }.
  */
 function planGop(giu, bo, ctx) {
   if (!giu || !bo || !inScope(ctx.scope, str_(giu.don_vi_ql)) || !inScope(ctx.scope, str_(bo.don_vi_ql))) return { errors: ['Không tìm thấy dụng cụ trong phạm vi của bạn.'] };
@@ -366,15 +367,18 @@ function planGop(giu, bo, ctx) {
   (ctx.bienBan || []).forEach(function (b) { bb[str_(b.id)] = b; });
   var kqGiu = (ctx.ketQua || []).filter(of(giuId)), kqBo = (ctx.ketQua || []).filter(of(boId));
   var inGiu = {};
-  kqGiu.forEach(function (k) { inGiu[str_(k.bien_ban_id)] = true; });
-  var chung = kqBo.filter(function (k) { return inGiu[str_(k.bien_ban_id)]; })[0];
-  if (chung) {
-    var b = bb[str_(chung.bien_ban_id)] || {};
-    errors.push('Hai mã cùng có trong biên bản ' + (str_(b.so_bb) || 'ngày ' + str_(b.ngay_tn).split('-').reverse().join('/')) + ' nên là hai dụng cụ khác nhau, không gộp được.');
-  }
+  kqGiu.forEach(function (k) { inGiu[str_(k.bien_ban_id)] = k; });
+  var canhBao = [], trungBb = [];
+  kqBo.forEach(function (k) {
+    var g = inGiu[str_(k.bien_ban_id)];
+    if (!g) return;
+    var t = trungTrongBb_(g, k, bb[str_(k.bien_ban_id)] || {}, ctx.giayCn || []);
+    if (t.loi) errors.push(t.loi);
+    canhBao = canhBao.concat(t.canh_bao);
+    trungBb.push({ so_bb: t.ten, bo: k, sua: t.sua });
+  });
   if (errors.length) return { errors: errors };
 
-  var canhBao = [];
   [['so_seri', 'Số seri'], ['nam_sx', 'Năm sản xuất'], ['cap_kv', 'Cấp điện áp'], ['hieu', 'Hiệu'], ['kieu', 'Kiểu']].forEach(function (f) {
     var x = str_(giu[f[0]]), y = str_(bo[f[0]]);
     if (x && y && x.toUpperCase() !== y.toUpperCase()) canhBao.push(f[1] + ' khác nhau: ' + str_(giu.ma_hieu) + ' là ' + x + ', ' + str_(bo.ma_hieu) + ' là ' + y + '.');
@@ -412,7 +416,8 @@ function planGop(giu, bo, ctx) {
   var trung = function (r) { return daDk[str_(r.dot_id) + '|' + str_(r.don_vi_ql)] === true; };
   return {
     errors: [], canh_bao: canhBao, patch: patch, sau: sau,
-    ketQua: kqBo.map(move),
+    ketQua: kqBo.filter(function (k) { return !inGiu[str_(k.bien_ban_id)]; }).map(move),
+    trungBb: trungBb,
     giayCn: (ctx.giayCn || []).filter(of(boId)).map(move),
     bienDong: (ctx.bienDong || []).filter(of(boId)).map(function (r) {
       var m = move(r);
@@ -429,6 +434,32 @@ function planGop(giu, bo, ctx) {
     }),
     dangKyTrung: dk.filter(trung)
   };
+}
+
+/**
+ * Hai mã cùng có trong một biên bản: chỉ coi là một dụng cụ bị ghi hai lần khi biên bản nạp từ ngoài vào, không dòng nào mâu thuẫn
+ * số đo, kết luận và không phải cả hai đã có giấy chứng nhận. giu, bo: hai dòng KetQua. Người dùng vẫn phải xác nhận riêng.
+ */
+function trungTrongBb_(giu, bo, bb, giayCn) {
+  var ten = 'biên bản ' + (str_(bb.so_bb) || 'ngày ' + str_(bb.ngay_tn).split('-').reverse().join('/'));
+  var dau = 'Hai mã cùng có trong ' + ten, cuoi = ' nên là hai dụng cụ khác nhau, không gộp được.';
+  var out = { ten: ten, loi: '', canh_bao: [], sua: null };
+  if (str_(bb.trang_thai) === 'nhap') { out.loi = dau + ' đang soạn. Bỏ một dòng khỏi biên bản nháp rồi gộp.'; return out; }
+  if (str_(bb.nguon) === 'app') { out.loi = dau + ' lập trong phần mềm' + cuoi; return out; }
+  var coGiay = function (id) { return giayCn.some(function (g) { return str_(g.bien_ban_id) === str_(bo.bien_ban_id) && str_(g.dung_cu_id) === id; }); };
+  if (coGiay(str_(giu.dung_cu_id)) && coGiay(str_(bo.dung_cu_id))) { out.loi = dau + ' và mỗi mã đã có một giấy chứng nhận' + cuoi; return out; }
+  var gon = function (v) { var s = str_(v).replace(/\s+/g, '').toUpperCase(); return s === '-' ? '' : s; };
+  var so = function (v) { return gon(v).replace(/,/g, '.').replace(/\.(?=\d{3}(\D|$))/g, ''); };
+  var khac = function (f) { var x = f[2](giu[f[0]]), y = f[2](bo[f[0]]); return x && y && x !== y && !(Number(x) === Number(y)); };
+  var ten1 = function (f) { return f[1]; };
+  var lech = [['ket_qua', 'kết luận', gon], ['dong_ro', 'dòng rò', function (v) { return gon(v).replace(',', '.'); }], ['r_truoc', 'R trước', so], ['r_sau', 'R sau', so]].filter(khac).map(ten1);
+  if (lech.length) { out.loi = dau + ' với ' + lech.join(', ') + ' khác nhau' + cuoi; return out; }
+  var nhe = [['kiem_tra_ngoai', 'kiểm tra ngoài', gon], ['dien_ap_thoi_gian', 'điện áp/thời gian', gon], ['nguyen_nhan', 'nguyên nhân', gon]].filter(khac).map(ten1);
+  if (nhe.length) out.canh_bao.push('Hai dòng trong ' + ten + ' khác nhau ở: ' + nhe.join(', ') + '. Phần mềm giữ dòng của mã giữ lại.');
+  ['kiem_tra_ngoai', 'r_truoc', 'r_sau', 'dien_ap_thoi_gian', 'dong_ro', 'ket_qua', 'nguyen_nhan'].forEach(function (k) {
+    if (!gon(giu[k]) && gon(bo[k])) (out.sua = out.sua || { id: str_(giu.id) })[k] = bo[k];
+  });
+  return out;
 }
 
 /** Số seri dùng để so: bỏ khoảng trắng, không phân biệt hoa thường; ghi "-", "không có" thì coi như trống. */
@@ -500,22 +531,32 @@ function handleDungCuGopXem(payload, user) {
   var p = loadGop_(payload, user).plan;
   return {
     sau: p.sau, canh_bao: p.canh_bao, so_ket_qua: p.ketQua.length, so_giay: p.giayCn.length, so_bien_dong: p.bienDong.length,
-    so_dang_ky: p.dangKy.length, so_dang_ky_trung: p.dangKyTrung.length
+    so_dang_ky: p.dangKy.length, so_dang_ky_trung: p.dangKyTrung.length,
+    trung_bb: p.trungBb.map(function (t) { return t.so_bb; })
   };
 }
 
 /**
- * Gộp: payload { giu_id, bo_id, xac_nhan: true }. Chuyển mọi dòng tham chiếu trước, xóa dòng dụng cụ trùng sau cùng:
+ * Gộp: payload { giu_id, bo_id, xac_nhan: true, ghi_hai_lan: true khi hai mã cùng có trong một biên bản }. Chuyển mọi dòng tham chiếu trước, xóa dòng dụng cụ trùng sau cùng:
  * lỗi giữa chừng thì gộp lại lần nữa để làm tiếp phần còn lại. Dữ liệu cũ của dụng cụ bị gộp ghi vào NhatKy.
  */
 function handleDungCuGop(payload, user) {
   if (!payload || payload.xac_nhan !== true) throw vError_(['Hãy xác nhận gộp hai dụng cụ.']);
   var g = loadGop_(payload, user);
   var p = g.plan, giuId = str_(g.giu.id), boId = str_(g.bo.id), today = todayVN_();
+  var tenBb = p.trungBb.map(function (t) { return t.so_bb; }).join(', ');
+  if (tenBb && payload.ghi_hai_lan !== true) throw vError_(['Hai mã cùng có trong ' + tenBb + '. Hãy xác nhận đã đối chiếu bản đã ký và đây là một dụng cụ bị ghi hai lần.']);
   var cu = {};
   ['id', 'ma_hieu', 'so_seri', 'hieu', 'kieu', 'nam_sx', 'cap_kv', 'vi_tri', 'ten', 'trang_thai', 'ngay_tn_gan_nhat', 'ngay_tn_tiep'].forEach(function (k) { if (str_(g.bo[k])) cu[k] = g.bo[k]; });
   logAction_(user, 'dungcu.gop', giuId, JSON.stringify(cu));
   logAction_(user, 'dungcu.gop.ketqua', giuId, p.ketQua.map(function (k) { return k.id; }).join(', '));
+  if (tenBb) {
+    var boKq = {};
+    p.trungBb.forEach(function (t) { boKq[str_(t.bo.id)] = true; logAction_(user, 'dungcu.gop.ghitrung', giuId, t.so_bb + ': ' + JSON.stringify(t.bo)); });
+    var bu = p.trungBb.map(function (t) { return t.sua; }).filter(Boolean);
+    if (bu.length) dbUpsertMany('KetQua', 'id', bu, cell_);
+    dbReplaceWhere('KetQua', function (k) { return str_(k.dung_cu_id) === boId && boKq[str_(k.id)] === true; }, []);
+  }
   if (p.ketQua.length) dbUpsertMany('KetQua', 'id', p.ketQua, cell_);
   if (p.giayCn.length) dbUpsertMany('GiayCN', 'id', p.giayCn, cell_);
   if (p.bienDong.length) dbUpsertMany('BienDong', 'id', p.bienDong, cell_);
@@ -525,7 +566,7 @@ function handleDungCuGop(payload, user) {
   p.patch.updated_at = new Date();
   dbUpsertMany('DungCu', 'id', [p.patch], cell_);
   dbUpsertMany('BienDong', 'id', [{ id: 'BD-gop-' + boId, dung_cu_id: giuId, loai: 'gop', tu_don_vi: str_(g.giu.don_vi_ql), den_don_vi: str_(g.giu.don_vi_ql),
-    ngay: today, ghi_chu: 'Gộp mã ' + str_(g.bo.ma_hieu) + ' vào ' + str_(g.giu.ma_hieu) + (boSung ? '. ' + boSung : ''), nguoi_ghi: user.email }], cell_);
+    ngay: today, ghi_chu: 'Gộp mã ' + str_(g.bo.ma_hieu) + ' vào ' + str_(g.giu.ma_hieu) + (tenBb ? '. Bỏ dòng ghi trùng trong ' + tenBb : '') + (boSung ? '. ' + boSung : ''), nguoi_ghi: user.email }], cell_);
   dbReplaceWhere('DungCu', function (d) { return str_(d.id) === boId; }, []);
   var out = handleDungCuDetail({ id: giuId }, user);
   out.gop = { bo_id: boId, ma_cu: str_(g.bo.ma_hieu) };
@@ -544,6 +585,53 @@ function gopDangKy_(g, boId, user, today) {
     dbReplaceWhere('DangKy', mine, rows.map(cells));
   });
   dbReplaceWhere('DangKyDC', function (r) { return str_(r.dung_cu_id) === boId; }, p.dangKy.map(cells));
+}
+
+/* ---------- Xóa dụng cụ ghi nhầm ---------- */
+
+/**
+ * Hàm thuần: lý do không được xóa hẳn dụng cụ dc ('' là được xóa). Chỉ xóa dòng do đọc hoặc gõ nhầm: nằm trong nhiều nhất
+ * một biên bản nạp từ ngoài, chưa có giấy chứng nhận, đăng ký thí nghiệm hay biến động nào chứng tỏ là dụng cụ thật.
+ * ctx = { ketQua, giayCn, bienDong, dangKyDc, bienBan } (dòng đã qua plainRow_).
+ */
+function loiXoaNham(dc, ctx) {
+  var id = str_(dc.id), of = function (r) { return str_(r.dung_cu_id) === id; };
+  var huy = ' Nếu dụng cụ không còn dùng, chọn Hủy dụng cụ.';
+  var bbIds = {};
+  ctx.ketQua.filter(of).forEach(function (k) { bbIds[str_(k.bien_ban_id)] = true; });
+  var bbs = ctx.bienBan.filter(function (b) { return bbIds[str_(b.id)]; });
+  if (bbs.some(function (b) { return str_(b.trang_thai) === 'nhap'; })) return 'Dụng cụ đang có trong biên bản nháp. Bỏ khỏi biên bản nháp trước khi xóa.';
+  if (bbs.some(function (b) { return str_(b.nguon) === 'app'; })) return 'Dụng cụ có kết quả trong biên bản lập trong phần mềm nên không phải do đọc nhầm, không xóa được.' + huy;
+  if (Object.keys(bbIds).length > 1) return 'Dụng cụ có trong ' + Object.keys(bbIds).length + ' biên bản nên không phải do đọc nhầm, không xóa được.' + huy;
+  if (ctx.giayCn.some(of)) return 'Dụng cụ đã có giấy chứng nhận nên không xóa được.' + huy;
+  if (ctx.dangKyDc.some(of)) return 'Dụng cụ đang có trong danh sách đăng ký thí nghiệm. Bỏ khỏi danh sách đăng ký trước khi xóa.';
+  if (ctx.bienDong.some(function (r) { return of(r) && ['cap_moi', 'sua', 'doi_ma'].indexOf(str_(r.loai)) < 0; })) return 'Dụng cụ đã có điều chuyển, hư hỏng, hủy hoặc gộp trong Lịch sử thay đổi nên không xóa được.' + huy;
+  return '';
+}
+
+/** Xóa hẳn dụng cụ ghi nhầm cùng kết quả ghi nhầm: payload { id, ly_do, xac_nhan: true }. Toàn bộ dòng bị xóa ghi vào NhatKy trước. */
+function handleDungCuXoa(payload, user) {
+  payload = payload || {};
+  var id = str_(payload.id), lyDo = str_(payload.ly_do).slice(0, 400);
+  var dc = id ? dbFind('DungCu', function (d) { return str_(d.id) === id; })[0] : null;
+  if (!dc || !inScope(user.scope, str_(dc.don_vi_ql))) throw appError_('VALIDATION', 'Không tìm thấy dụng cụ trong phạm vi của bạn.');
+  if (payload.xac_nhan !== true) throw vError_(['Hãy xác nhận xóa dụng cụ ghi nhầm.']);
+  if (!lyDo) throw vError_(['Nhập lý do xóa.']);
+  dc = plainRow_(dc);
+  var rows = function (name) { return dbAll(name).map(plainRow_); };
+  var ctx = { ketQua: rows('KetQua'), giayCn: rows('GiayCN'), bienDong: rows('BienDong'), dangKyDc: rows('DangKyDC'), bienBan: rows('BienBan') };
+  var loi = loiXoaNham(dc, ctx);
+  if (loi) throw vError_([loi]);
+  var of = function (r) { return str_(r.dung_cu_id) === id; };
+  var kq = ctx.ketQua.filter(of), bd = ctx.bienDong.filter(of);
+  logAction_(user, 'dungcu.xoa', id, str_(dc.ma_hieu) + ': ' + lyDo + ' | ' + JSON.stringify(dc));
+  kq.forEach(function (k) { logAction_(user, 'dungcu.xoa.ketqua', id, JSON.stringify(k)); });
+  bd.forEach(function (r) { logAction_(user, 'dungcu.xoa.biendong', id, JSON.stringify(r)); });
+  // Dòng dụng cụ xóa sau cùng: lỗi giữa chừng thì bấm xóa lại để làm tiếp.
+  if (kq.length) dbReplaceWhere('KetQua', of, []);
+  if (bd.length) dbReplaceWhere('BienDong', of, []);
+  dbReplaceWhere('DungCu', function (d) { return str_(d.id) === id; }, []);
+  return { id: id, ma_hieu: str_(dc.ma_hieu), so_ket_qua: kq.length };
 }
 
 /* ---------- Danh mục (ADMIN) ---------- */
@@ -762,7 +850,7 @@ function handleLoaiDCSave(payload, user) {
 
 if (typeof module !== 'undefined') {
   module.exports = {
-    vnDate_: vnDate_, plainRow_: plainRow_, validateDungCu: validateDungCu, applyBienDong: applyBienDong, planGop: planGop, suspectRecodes: suspectRecodes, changeNote: changeNote, oldCodeOf: oldCodeOf, withOldCodes: withOldCodes, validateDoiMa: validateDoiMa, codeInUse: codeInUse,
+    vnDate_: vnDate_, plainRow_: plainRow_, validateDungCu: validateDungCu, applyBienDong: applyBienDong, planGop: planGop, loiXoaNham: loiXoaNham, suspectRecodes: suspectRecodes, changeNote: changeNote, oldCodeOf: oldCodeOf, withOldCodes: withOldCodes, validateDoiMa: validateDoiMa, codeInUse: codeInUse,
     validateDonViQL: validateDonViQL, validateDonViTN: validateDonViTN, validateLoaiDC: validateLoaiDC, validateMucThu: validateMucThu, parseEmails: parseEmails,
     TRANG_THAI: TRANG_THAI, BIEN_DONG: BIEN_DONG, recomputeDue: recomputeDue,
     unitCodeTaken: unitCodeTaken, unitRenamePatches: unitRenamePatches, UNIT_REFS: UNIT_REFS

@@ -181,6 +181,7 @@ Người thí nghiệm trở lên còn ghi được:
 
 - **Biến động**: trong trang chi tiết, chọn **Báo hư hỏng**, **Điều chuyển** (sang đơn vị khác), **Hủy dụng cụ** hoặc **Đưa lại sử dụng**, nhập ngày và ghi chú. Dụng cụ hư hỏng được tính vào thống kê hư hỏng.
 - **Gộp dụng cụ trùng**: dùng khi một dụng cụ có hai mã, xem mục 4.2.
+- **Xóa dụng cụ ghi nhầm** (người thí nghiệm trở lên): dùng cho mã không có ngoài thực tế, ví dụ đọc nhầm từ biên bản cũ. Đối chiếu bản đã ký, nhập lý do rồi xác nhận; mã và kết quả ghi nhầm bị xóa hẳn, nội dung đã xóa được lưu trong nhật ký hệ thống. Phần mềm không cho xóa khi dụng cụ có trong từ hai biên bản trở lên, có trong biên bản lập trong phần mềm, đã có giấy chứng nhận, đang được đăng ký thí nghiệm, hoặc đã có điều chuyển, hư hỏng, hủy, gộp. Dụng cụ có thật nhưng không dùng nữa thì chọn **Hủy dụng cụ**.
 
 ### 4.2. Gộp dụng cụ trùng
 
@@ -204,7 +205,7 @@ Kết quả thí nghiệm, giấy chứng nhận, biến động và đăng ký 
 Phần mềm chỉ gợi ý mã cùng đơn vị, cùng loại, thí nghiệm sau mã cũ. Mã khác số seri, mã từng nằm chung biên bản với mã cũ và mã đã thí nghiệm từ khi mã cũ còn dùng bị loại. Người quản lý DCAT xem và sửa thông tin được, việc gộp cần người thí nghiệm trở lên.
 
 - Gộp xong **không tách lại được**. Nếu phần mềm cảnh báo số seri, năm sản xuất hoặc thông số khác nhau, kiểm tra dụng cụ thật trước khi gộp.
-- Hai mã cùng có trong một biên bản là hai dụng cụ khác nhau, phần mềm không cho gộp.
+- **Hai mã cùng có trong một biên bản** thường là hai dụng cụ khác nhau. Nếu là một dụng cụ bị ghi hai lần (ví dụ file Excel cũ và bản đã ký gõ mã khác nhau), mở bản đã ký để đối chiếu, đánh dấu thêm ô xác nhận **một dụng cụ bị ghi hai lần** rồi gộp. Phần mềm giữ một dòng kết quả, bỏ dòng ghi trùng và ghi vào Lịch sử thay đổi. Phần mềm vẫn không cho gộp khi hai dòng khác nhau về kết luận, dòng rò hoặc điện trở cách điện, khi cả hai mã đã có giấy chứng nhận theo biên bản đó, hoặc khi biên bản được lập trong phần mềm.
 - Nếu dụng cụ chỉ có một dòng mang mã cũ thì không cần gộp: bấm **Đổi mã hiệu**, rồi lập hoặc nạp biên bản thí nghiệm mới.
 
 ## 5. Kế hoạch thí nghiệm

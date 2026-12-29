@@ -21,7 +21,7 @@ describe('thiết bị', () => {
     expect(filterTools(tools, {}, '2026-12-25').some(x=>x.id===3)).toBe(false);
   });
   it('tổng hợp và sắp xếp', () => { expect(summarize(tools, '2026-12-25')).toMatchObject({ tong:3, dang_dung:1, hu_hong:1, da_huy:1, qua_han:1, sap_han:1 }); expect(sortTools(tools,'ma_hieu','asc').map(x=>x.id)).toEqual([1,2,3]); });
-  it('chỉ đưa ra thao tác được cấp quyền', () => { expect(actionsFor(tools[0], ['read'])).toEqual([]); expect(actionsFor(tools[0], ['dungcu.write','biendong.write'])).toEqual(['sua','doi_ma','hu_hong','dieu_chuyen','huy','gop']); expect(actionsFor(tools[1], ['dungcu.write','biendong.write'])).toContain('khoi_phuc'); expect(actionsFor(tools[2], ['dungcu.write','biendong.write'])).toEqual([]); });
+  it('chỉ đưa ra thao tác được cấp quyền', () => { expect(actionsFor(tools[0], ['read'])).toEqual([]); expect(actionsFor(tools[0], ['dungcu.write','biendong.write'])).toEqual(['sua','doi_ma','hu_hong','dieu_chuyen','huy','gop', 'xoa']); expect(actionsFor(tools[1], ['dungcu.write','biendong.write'])).toContain('khoi_phuc'); expect(actionsFor(tools[2], ['dungcu.write','biendong.write'])).toEqual([]); });
   it('mở chi tiết, điều chuyển và escape dữ liệu / giới hạn link PDF', async () => {
     let detail = { dungCu: { ...tools[0], ma_hieu:'<script>x</script>' }, ketQua:[{ ket_qua:'dat', bien_ban:{ file_pdf:'javascript:alert(1)', so_bb:'BB1' } }] };
     const call = vi.fn(async (a,p) => a==='danhmuc.get'?{donViQl:[{ma:'B',ten:'Đơn vị B'},{ma:'C',ten:'Đơn vị C'}],donViQlTatCa:[{ma:'B',ten:'Đơn vị B'},{ma:'C',ten:'Đội QLVH ĐZ Lâm Hà'}],loaiDc:[]}:a==='dungcu.list'?tools:a==='dungcu.detail'?detail:(detail={...detail,dungCu:{...detail.dungCu,don_vi_ql:'C'},bienDong:[]},detail));

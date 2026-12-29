@@ -234,11 +234,55 @@ describe('planGop (gộp dụng cụ trùng)', () => {
     [moi, { ...cu, loai: 'UNG' }, 'khác loại'],
     [{ ...moi, trang_thai: 'da_huy' }, cu, 'đã hủy']
   ])('chặn trường hợp sai %#', (giu, bo, msg) => { expect(C.planGop(giu, bo, ctx).errors.join(' ')).toContain(msg); });
-  it('chặn khi khác đơn vị và khi cùng có trong một biên bản', () => {
+  it('chặn khi khác đơn vị', () => {
     expect(C.planGop(moi, { ...cu, don_vi_ql: 'ĐZKN' }, { ...ctx, scope: '*' }).errors[0]).toContain('hai đơn vị');
-    const both = { ...ctx, ketQua: [...ctx.ketQua, { id: 'K3', bien_ban_id: 'B2', dung_cu_id: 'DC-CU' }] };
-    expect(C.planGop(moi, cu, both).errors[0]).toBe('Hai mã cùng có trong biên bản 5/BBTN nên là hai dụng cụ khác nhau, không gộp được.');
   });
+  describe('hai mã cùng có trong một biên bản', () => {
+    const plan = (a, b, extra = {}, bbExtra = {}) => C.planGop(moi, cu, {
+      ...ctx, ...extra, bienBan: [ctx.bienBan[0], { ...ctx.bienBan[1], nguon: 'excel', ...bbExtra }],
+      ketQua: [ctx.ketQua[0], { id: 'K2', bien_ban_id: 'B2', dung_cu_id: 'DC-MOI', ket_qua: 'dat', ...a }, { id: 'K3', bien_ban_id: 'B2', dung_cu_id: 'DC-CU', ket_qua: 'dat', ...b }]
+    });
+    it('ghi trùng: bỏ một dòng, bù ô trống, cách viết số khác nhau không tính là lệch', () => {
+      const p = plan({ r_truoc: '>100.000', dong_ro: 1.2, r_sau: '-' }, { r_truoc: '> 100000', dong_ro: '1,20', r_sau: '>100.000' });
+      expect(p.errors).toEqual([]);
+      expect(p.ketQua).toEqual([{ id: 'K1', dung_cu_id: 'DC-MOI' }]);
+      expect(p.trungBb).toMatchObject([{ so_bb: 'biên bản 5/BBTN', bo: { id: 'K3' }, sua: { id: 'K2', r_sau: '>100.000' } }]);
+      expect(p.canh_bao).toEqual([]);
+    });
+    it('khác cách ghi kiểm tra ngoài thì chỉ cảnh báo', () => {
+      const p = plan({ kiem_tra_ngoai: 'Tốt' }, { kiem_tra_ngoai: 'Bình thường' });
+      expect(p.errors).toEqual([]);
+      expect(p.canh_bao[0]).toContain('kiểm tra ngoài');
+    });
+    it.each([
+      [{}, { ket_qua: 'khong_dat' }, {}, {}, 'kết luận khác nhau'],
+      [{ dong_ro: 1.2 }, { dong_ro: 1.3 }, {}, {}, 'dòng rò khác nhau'],
+      [{ dong_ro: 1.234 }, { dong_ro: 1234 }, {}, {}, 'dòng rò khác nhau'],
+      [{ r_truoc: '>100.000' }, { r_truoc: '<100.000' }, {}, {}, 'R trước khác nhau'],
+      [{}, {}, {}, { nguon: 'app' }, 'lập trong phần mềm'],
+      [{}, {}, {}, { trang_thai: 'nhap' }, 'đang soạn'],
+      [{}, {}, { giayCn: ['DC-CU', 'DC-MOI'].map((d) => ({ id: d, dung_cu_id: d, bien_ban_id: 'B2' })) }, {}, 'giấy chứng nhận']
+    ])('vẫn chặn %#', (a, b, extra, bbExtra, msg) => { expect(plan(a, b, extra, bbExtra).errors.join(' ')).toContain(msg); });
+  });
+});
+
+describe('loiXoaNham (xóa dụng cụ ghi nhầm)', () => {
+  const k = (bb) => ({ dung_cu_id: 'D', bien_ban_id: bb });
+  const ctx = { ketQua: [k('B1')], giayCn: [], dangKyDc: [], bienDong: [{ dung_cu_id: 'D', loai: 'sua' }], bienBan: [{ id: 'B1', trang_thai: 'ban_hanh', nguon: 'excel' }, { id: 'B2', trang_thai: 'ban_hanh', nguon: 'nap_pdf' }] };
+  const bb = (x) => ({ bienBan: [{ ...ctx.bienBan[0], ...x }] });
+  it('cho xóa khi chỉ có trong một biên bản cũ hoặc chưa có kết quả', () => {
+    expect(C.loiXoaNham({ id: 'D' }, ctx)).toBe('');
+    expect(C.loiXoaNham({ id: 'D' }, { ...ctx, ketQua: [] })).toBe('');
+    expect(C.loiXoaNham({ id: 'D' }, { ...ctx, giayCn: [{ dung_cu_id: 'KHAC' }] })).toBe('');
+  });
+  it.each([
+    [{ ketQua: [k('B1'), k('B2')] }, '2 biên bản'],
+    [bb({ nguon: 'app' }), 'lập trong phần mềm'],
+    [bb({ trang_thai: 'nhap', nguon: 'app' }), 'biên bản nháp'],
+    [{ giayCn: [{ dung_cu_id: 'D' }] }, 'giấy chứng nhận'],
+    [{ dangKyDc: [{ dung_cu_id: 'D' }] }, 'đăng ký'],
+    [{ bienDong: [{ dung_cu_id: 'D', loai: 'gop' }] }, 'Lịch sử thay đổi']
+  ])('chặn %#', (x, msg) => { expect(C.loiXoaNham({ id: 'D' }, { ...ctx, ...x })).toContain(msg); });
 });
 
 describe('mã cũ', () => {
